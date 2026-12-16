@@ -485,6 +485,7 @@ def _active(paths):
 
 class Member(NamedTuple):
     path: Path
+    role: str
     branch: str
     head: str
     start: str
@@ -574,6 +575,7 @@ def _verify(root, home, topic, tip, proof, retired=()):
         members.append(
             Member(
                 path,
+                role,
                 branch,
                 row["HEAD"],
                 start,
@@ -597,13 +599,24 @@ def _verify(root, home, topic, tip, proof, retired=()):
     return (parent, head), members
 
 
-def _before_remove(root, member, tip, proof):
+def _before_remove(root, member, tip, proof, topic, integration):
     # A group scan can take time. Check the target again after its siblings,
     # especially ignored files that plain git worktree remove may discard.
-    marker = _marker(member.path, _common(root))
+    common = _common(root)
+    marker, start = _receipt(
+        member.path,
+        common,
+        topic,
+        member.role,
+        tip,
+        member.branch.removeprefix("refs/heads/"),
+    )
+    parent, head = integration
     if (
-        member.path.stat().st_ino != member.inode
+        start != member.start
+        or member.path.stat().st_ino != member.inode
         or marker.stat().st_ino != member.marker
+        or _ref(root, "refs/heads/" + topic) != head
         or _ref(root, MAIN) != tip
         or _ref(root, "HEAD") != tip
         or _ref(member.path, "HEAD") != member.head
@@ -617,7 +630,12 @@ def _before_remove(root, member, tip, proof):
         != proof.digest
     ):
         raise ValueError("retirement digest mismatch")
+    _private_refs(member.path, marker.parent, head)
+    _active({parent, member.path})
+    _idle(common)
     _idle(marker.parent)
+    if os.path.lexists(common / (member.branch + ".lock")):
+        raise ValueError("operation in progress")
     _clean(member.path)
 
 
@@ -641,7 +659,7 @@ def _prune(root, home, topic, tip, apply, proof):
                         members[i:],
                     ):
                         raise ValueError("checkout set or revision changed")
-                    _before_remove(root, member, tip, proof)
+                    _before_remove(root, member, tip, proof, name, integration)
                     _git(root, "worktree", "remove", str(member.path))
                     removed.append(member.path.name)
             results.append(

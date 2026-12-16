@@ -234,6 +234,45 @@ class Guards(fixtures.Repository):
         self.prune_during_change(lambda: private.write_text("late edit"), change_on=2)
         self.assertEqual(private.read_text(), "late edit")
 
+    def test_private_commit_after_final_group_check(self):
+        self.create()
+        self.merge()
+        unpublished = self.git(
+            "commit-tree",
+            "HEAD^{tree}",
+            "-p",
+            "HEAD",
+            "-m",
+            "late save",
+            cwd=self.testpath,
+        )
+        self.prune_during_change(
+            lambda: self.git("update-ref", "ORIG_HEAD", unpublished, cwd=self.testpath),
+            change_on=2,
+        )
+        self.assertEqual(
+            self.git("rev-parse", "ORIG_HEAD", cwd=self.testpath), unpublished
+        )
+        self.assertEqual(self.git("for-each-ref", "--contains", unpublished), "")
+
+    def test_marker_overwritten_after_final_group_check(self):
+        self.create()
+        self.merge()
+        marker = self.private(self.testpath) / worktrees.MARK
+        self.prune_during_change(lambda: marker.write_text("{}"), change_on=2)
+        self.assertTrue(self.testpath.is_dir())
+
+    def test_late_branch_lock(self):
+        self.create()
+        self.merge()
+        lock = (
+            self.repo
+            / ".git/refs/heads"
+            / ("pinnacle-test/" + fixtures.TOPIC + ".lock")
+        )
+        self.prune_during_change(lock.touch, change_on=2)
+        self.assertTrue(self.testpath.is_dir())
+
     def test_same_path_different_integrated_head(self):
         self.create(test=False)
         self.merge()
