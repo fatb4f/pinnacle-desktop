@@ -60,6 +60,65 @@ class Worktrees(unittest.TestCase):
         if hasattr(self, "testpath"):
             self.assertTrue(self.testpath.is_dir())
 
+    def group(self, merged=True):
+        self.topic = "integration/contract-model"
+        self.task = Path(self.run_cli("integration", "--topic", self.topic, "--apply")["path"])
+        self.git("commit", "--allow-empty", "-m", "interfaces", cwd=self.task)
+        row = self.run_cli("fragment", "--topic", self.topic, "--fragment", "worktrees", "--apply")
+        self.assertEqual(row["start"], self.git("rev-parse", self.topic))
+        self.assertEqual(row["branch"], "fragment/contract-model/worktrees")
+        self.assertEqual(row["prBase"], self.topic)
+        self.fragment = Path(row["path"])
+        (self.fragment / "file").write_text("implemented")
+        self.git("commit", "-am", "fragment", cwd=self.fragment)
+        if merged:
+            self.git("merge", "--no-ff", "-m", "reviewed", row["branch"], cwd=self.task)
+        else:
+            (self.task / "file").write_text("other")
+            self.git("commit", "-am", "unrelated", cwd=self.task)
+        self.pin = self.git("rev-parse", self.topic)
+        self.testpath = Path(self.run_cli("test", "--topic", self.topic, "--pin", self.pin,
+                                          "--apply")["path"])
+        self.git("merge", "--squash", self.topic)
+        self.git("commit", "-m", "final squash")
+        self.git("update-ref", MAIN, "HEAD")
+        self.retire = ["prune", "--topic", self.topic, "--pin", self.pin,
+                       "--squash", self.git("rev-parse", "HEAD"), "--apply"]
+
+    def test_verified_squash_group(self):
+        self.group()
+        self.hold("explicit squash")
+        self.git("worktree", "lock", self.fragment)
+        self.assertIn("locked", self.run_cli(*self.retire, fail=True)[0]["reason"])
+        self.git("worktree", "unlock", self.fragment)
+        (self.fragment / "ignored").touch()
+        self.assertIn("changes", self.run_cli(*self.retire, fail=True)[0]["reason"])
+        (self.fragment / "ignored").unlink()
+        self.assertTrue(self.testpath.exists())
+        result = self.run_cli(*self.retire)[0]
+        self.assertEqual(result["removed"], [self.testpath.name, self.fragment.name, self.task.name])
+        self.assertTrue(self.git("rev-parse", "fragment/contract-model/worktrees"))
+
+    def test_unmerged_fragment(self):
+        self.group(merged=False)
+        self.assertIn("unverified", self.run_cli(*self.retire, fail=True)[0]["reason"])
+        self.assertTrue(self.fragment.exists() and self.testpath.exists())
+
+    def test_wrong_squash_and_stale_pin(self):
+        self.group()
+        self.git("commit", "--allow-empty", "-m", "same tree")
+        self.git("update-ref", MAIN, "HEAD")
+        for index, value in [(4, self.seed), (6, self.git("rev-parse", "HEAD"))]:
+            args = self.retire.copy()
+            args[index] = value
+            self.assertEqual(self.run_cli(*args, fail=True)[0]["state"], "hold")
+        self.assertTrue(self.fragment.exists() and self.testpath.exists())
+
+    def test_bad_fragment(self):
+        for name in ("../outside", "main", "nested/name"):
+            self.assertIn("fragment name", self.run_cli("fragment", "--topic", "integration/demo",
+                                                       "--fragment", name, fail=True))
+
     def test_hook_retires_pair_retains_branches(self):
         hook = Path(self.run_cli("install-hook")["hook"])
         self.assertFalse(hook.exists())

@@ -1,6 +1,17 @@
 package worktrees
 
 instructions: {
+	workflow: """
+		Start with the proposal in main.cue and the integration contract's #Plan.
+		Reuse one integration/<topic> worktree per proposal. Declare interfaces there.
+		Give every fragment its own fragment/<topic>/<name> worktree based on integration.
+		Limit each change to its declared paths. Open a separate PR per fragment into
+		integration/<topic> and preserve commit ancestry when merging those PRs.
+		Recheck affected dependents after input drift. Hold promotion on blockers or
+		missing evidence. Test the full integration SHA in a named, commit-free
+		pinnacle-test/integration/<topic> worktree. Record reviewed PRs, SHAs, digests
+		and OTel receipts. Only the final integration PR targets main for squash merge.
+		"""
 	chatgpt: "Distinguish proposed changes from verified outcomes. Identify missing evidence."
 	project: """
 		For Pinnacle Desktop, name the owning CUE contract and the tracked issue when one exists. Keep private bindings, local paths, raw telemetry and conversations out of Git. Distinguish offline checks from observed desktop behavior.
@@ -14,11 +25,11 @@ instructions: {
 		\(instructions.codex)
 		\(instructions.project)
 
-		Use one named integration branch per topic. Reuse its worktree across sessions.
-		Create a separate test worktree at the full integration commit for isolated checks.
-		Keep both on named branches. Do not commit on the test branch.
+		\(instructions.workflow)
+
 		See [.admin/contracts/worktrees/README.md](.admin/contracts/worktrees/README.md)
 		for creation, locking and automatic cleanup. Lock active worktrees before updating main.
+		Verify the final squash and tested pin before retiring test, fragment and integration trees.
 		Never force removal, reset unrelated work or delete branches during cleanup.
 
 		Validate the owning CUE contract before exporting its projections. Keep generated
@@ -31,15 +42,17 @@ desktop: """
 	# Desktop instruction previews
 
 	Generated from instructions.cue. Merge only the relevant text into existing settings.
-	The two personal snippets apply beyond this repository. Keep Host guidance project-specific.
+	The two personal snippets apply beyond this repository. Keep Pinnacle guidance project-specific.
 
 	## ChatGPT personal instructions
 
 	\(instructions.chatgpt)
 
-	## Host project instructions
+	## ChatGPT Pinnacle Desktop project instructions
 
 	\(instructions.project)
+
+	\(instructions.workflow)
 
 	\(instructions.chatgpt)
 
@@ -48,6 +61,8 @@ desktop: """
 	\(instructions.codex)
 
 	## Codex repository instructions
+
+	\(instructions.workflow)
 
 	The [repository AGENTS.md](../../../AGENTS.md) contains the execution guidance.
 	Check for applicable overrides. These previews do not modify account or machine settings.

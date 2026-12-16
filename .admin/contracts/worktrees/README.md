@@ -23,10 +23,13 @@ For an existing hook manager, use the manual prune command after a main update.
 ## Start and verify a task
 
 ```sh
-topic=feat/123-example
+topic=integration/contract-model
 git fetch origin main
 python3 -I .admin/worktrees.py integration --topic "$topic" --apply
-# Commit the implementation in the printed integration checkout.
+# Declare interfaces on integration. Repeat for each fragment in #Plan.
+python3 -I .admin/worktrees.py fragment --topic "$topic" --fragment worktrees --apply
+# PR fragment/contract-model/worktrees into integration/contract-model.
+# Preserve ancestry and update local integration before creating dependents.
 # Back in the primary checkout, create the test checkout at that exact commit.
 pin=$(git rev-parse --verify "refs/heads/$topic")
 python3 -I .admin/worktrees.py test --topic "$topic" --pin "$pin" --apply
@@ -34,37 +37,61 @@ git worktree list
 ```
 
 The integration branch starts at cached `origin/main`. The optional test branch
-is `pinnacle-test/<topic>`. Keep that branch local and unchanged. Use a fresh
-topic for each task. Existing branches or occupied paths require inspection.
+is `pinnacle-test/<topic>`. Keep that branch local and unchanged. Reuse the integration checkout across sessions.
+Legacy issue branches remain supported for existing pairs. New fragments
+require an integration topic. Worktree names in #Plan are logical identifiers.
+Use the returned path and prBase for each physical checkout and PR.
+Create the pinned test tree once the integration candidate is assembled. Existing branches or occupied paths require inspection.
 Reuse the checkout across sessions. Store build caches and test artifacts outside
 the worktrees if you want automatic cleanup.
 
 ## After integration
 
 Before updating main, stop editors, agents and tests writing to these trees.
-Protect an active pair with `git worktree lock <path>` on either member.
+Protect an whole group with `git worktree lock <path>` on any member.
 Git cannot detect every running process. The adapter serializes its own runs.
 
 ```sh
 git pull --ff-only origin main
-# Review held pairs or retry after resolving the reason for a hold.
+# Review held groups or retry after resolving the reason for a hold.
 python3 -I .admin/worktrees.py prune
 python3 -I .admin/worktrees.py prune --topic "$topic" --apply
 ```
 
 On a normal post-merge invocation in the primary checkout the installed hook
-automatically checks all managed pairs. A fetch alone does not fire it.
-The primary must match cached `origin/main`. The adapter checks both linked
+automatically checks all managed groups. A fetch alone does not fire it.
+The primary must match cached `origin/main`. The adapter checks all linked
 worktrees before removal and repeats checks before each effect. Removal uses
-targeted `git worktree remove` in test-first order and preserves both branch refs.
+targeted `git worktree remove` in test, fragment, integration order and preserves all branch refs.
 
 Missing ownership, locks, operations in progress, ignored or untracked files,
 local edits, masked index entries, a changed test pin or an unchanged topic
-block cleanup. The integration tip and every observed HEAD reflog commit must
+block cleanup. For legacy automatic retirement, the integration tip and each HEAD reflog commit must
 be ancestors of the fetched main tip. Squash merges and rewritten commits can
 therefore require manual review. A failed check keeps the remaining checkout
 and reports a hold. Inspect stale registrations and interrupted creations
 separately. No forced cleanup, age-based eviction or remote deletion is used.
+
+## Final squash retirement
+
+Only the final integration PR targets main. After an eligible #Evaluate result
+and confirmed squash merge, verify the PR head and merge SHA from GitHub.
+Fetch and fast-forward main. The automatic hook always holds
+this group. Explicitly supply both full commit IDs from the reviewed PR.
+
+```sh
+python3 -I .admin/worktrees.py prune --topic "$topic" --pin "$pin" --squash "$squash"
+# After checking the plan, repeat with --apply.
+```
+
+The adapter verifies the unchanged integration and test refs, a single-parent
+commit reachable from cached main, the original baseline in its parent,
+a nonempty change and identical integration and squash trees. Fragment
+heads and reflog history must be reachable from integration. Diverged trees
+require review. This checks local Git facts only. PR approval, routing,
+evidence and merge identity remain the responsibility of the trusted caller.
+Refresh any previously installed hook using the procedure above before
+managing fragment groups.
 
 ## Contracts and Desktop instructions
 
