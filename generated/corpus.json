@@ -1,0 +1,81 @@
+[
+  [
+    {
+      "kind": "window.focused",
+      "window_id": 0
+    },
+    true
+  ],
+  [
+    {
+      "kind": "window.focused",
+      "window_id": 4294967295
+    },
+    true
+  ],
+  [
+    {
+      "kind": "window.created",
+      "window_id": 0
+    },
+    true
+  ],
+  [
+    {
+      "kind": "window.destroyed",
+      "window_id": 0
+    },
+    true
+  ],
+  [
+    {
+      "kind": "window.focused",
+      "window_id": -1
+    },
+    false
+  ],
+  [
+    {
+      "kind": "window.focused",
+      "window_id": 4294967296
+    },
+    false
+  ],
+  [
+    {
+      "kind": "window.focused",
+      "window_id": "1"
+    },
+    false
+  ],
+  [
+    {
+      "kind": "window.focused",
+      "window_id": true
+    },
+    false
+  ],
+  [
+    {
+      "kind": "window.focused",
+      "window_id": 0,
+      "title": "secret"
+    },
+    false
+  ],
+  [
+    {
+      "kind": "window.focused",
+      "window_id": 0,
+      "app_id": "x"
+    },
+    false
+  ],
+  [
+    {
+      "kind": "window.other",
+      "window_id": 0
+    },
+    false
+  ]
+]

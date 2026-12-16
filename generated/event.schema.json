@@ -1,0 +1,26 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "enum": [
+        "window.focused",
+        "window.created",
+        "window.destroyed"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "window_id": {
+      "maximum": 4294967295,
+      "minimum": 0,
+      "title": "Window Id",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "kind",
+    "window_id"
+  ],
+  "title": "Event",
+  "type": "object"
+}

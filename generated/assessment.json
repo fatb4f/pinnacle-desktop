@@ -1,0 +1,38 @@
+{
+    "pinnacle": {
+        "observation": {
+            "state": "unknown"
+        },
+        "decision": "observe"
+    },
+    "otel": {
+        "observation": {
+            "state": "unknown"
+        },
+        "decision": "observe"
+    },
+    "rust": {
+        "observation": {
+            "state": "unknown"
+        },
+        "decision": "observe"
+    },
+    "python": {
+        "observation": {
+            "state": "unknown"
+        },
+        "decision": "observe"
+    },
+    "notifications": {
+        "observation": {
+            "state": "unknown"
+        },
+        "decision": "observe"
+    },
+    "systemd": {
+        "observation": {
+            "state": "unknown"
+        },
+        "decision": "observe"
+    }
+}

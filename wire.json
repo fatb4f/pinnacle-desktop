@@ -1,0 +1,549 @@
+{
+  "wire": {
+    "OutputConnect": {
+      "path": "/pinnacle.signal.v1.SignalService/OutputConnect",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "output_name"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "output_name": {
+          "number": 1,
+          "type": "TYPE_STRING",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.OutputConnectRequest",
+      "output": ".pinnacle.signal.v1.OutputConnectResponse"
+    },
+    "OutputDisconnect": {
+      "path": "/pinnacle.signal.v1.SignalService/OutputDisconnect",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "output_name"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "output_name": {
+          "number": 1,
+          "type": "TYPE_STRING",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.OutputDisconnectRequest",
+      "output": ".pinnacle.signal.v1.OutputDisconnectResponse"
+    },
+    "OutputResize": {
+      "path": "/pinnacle.signal.v1.SignalService/OutputResize",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "logical_height",
+        "logical_width",
+        "output_name"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "output_name": {
+          "number": 1,
+          "type": "TYPE_STRING",
+          "repeated": false
+        },
+        "logical_width": {
+          "number": 2,
+          "type": "TYPE_UINT32",
+          "repeated": false
+        },
+        "logical_height": {
+          "number": 3,
+          "type": "TYPE_UINT32",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.OutputResizeRequest",
+      "output": ".pinnacle.signal.v1.OutputResizeResponse"
+    },
+    "OutputMove": {
+      "path": "/pinnacle.signal.v1.SignalService/OutputMove",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "output_name",
+        "x",
+        "y"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "output_name": {
+          "number": 1,
+          "type": "TYPE_STRING",
+          "repeated": false
+        },
+        "x": {
+          "number": 2,
+          "type": "TYPE_INT32",
+          "repeated": false
+        },
+        "y": {
+          "number": 3,
+          "type": "TYPE_INT32",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.OutputMoveRequest",
+      "output": ".pinnacle.signal.v1.OutputMoveResponse"
+    },
+    "OutputPointerEnter": {
+      "path": "/pinnacle.signal.v1.SignalService/OutputPointerEnter",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "output_name"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "output_name": {
+          "number": 1,
+          "type": "TYPE_STRING",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.OutputPointerEnterRequest",
+      "output": ".pinnacle.signal.v1.OutputPointerEnterResponse"
+    },
+    "OutputPointerLeave": {
+      "path": "/pinnacle.signal.v1.SignalService/OutputPointerLeave",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "output_name"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "output_name": {
+          "number": 1,
+          "type": "TYPE_STRING",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.OutputPointerLeaveRequest",
+      "output": ".pinnacle.signal.v1.OutputPointerLeaveResponse"
+    },
+    "OutputFocused": {
+      "path": "/pinnacle.signal.v1.SignalService/OutputFocused",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "output_name"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "output_name": {
+          "number": 1,
+          "type": "TYPE_STRING",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.OutputFocusedRequest",
+      "output": ".pinnacle.signal.v1.OutputFocusedResponse"
+    },
+    "WindowPointerEnter": {
+      "path": "/pinnacle.signal.v1.SignalService/WindowPointerEnter",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "window_id"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "window_id": {
+          "number": 1,
+          "type": "TYPE_UINT32",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.WindowPointerEnterRequest",
+      "output": ".pinnacle.signal.v1.WindowPointerEnterResponse"
+    },
+    "WindowPointerLeave": {
+      "path": "/pinnacle.signal.v1.SignalService/WindowPointerLeave",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "window_id"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "window_id": {
+          "number": 1,
+          "type": "TYPE_UINT32",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.WindowPointerLeaveRequest",
+      "output": ".pinnacle.signal.v1.WindowPointerLeaveResponse"
+    },
+    "WindowFocused": {
+      "path": "/pinnacle.signal.v1.SignalService/WindowFocused",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "window_id"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "window_id": {
+          "number": 1,
+          "type": "TYPE_UINT32",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.WindowFocusedRequest",
+      "output": ".pinnacle.signal.v1.WindowFocusedResponse"
+    },
+    "WindowTitleChanged": {
+      "path": "/pinnacle.signal.v1.SignalService/WindowTitleChanged",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "title",
+        "window_id"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "window_id": {
+          "number": 1,
+          "type": "TYPE_UINT32",
+          "repeated": false
+        },
+        "title": {
+          "number": 2,
+          "type": "TYPE_STRING",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.WindowTitleChangedRequest",
+      "output": ".pinnacle.signal.v1.WindowTitleChangedResponse"
+    },
+    "WindowLayoutModeChanged": {
+      "path": "/pinnacle.signal.v1.SignalService/WindowLayoutModeChanged",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "layout_mode",
+        "window_id"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "window_id": {
+          "number": 1,
+          "type": "TYPE_UINT32",
+          "repeated": false
+        },
+        "layout_mode": {
+          "number": 2,
+          "type": ".pinnacle.window.v1.LayoutMode",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.WindowLayoutModeChangedRequest",
+      "output": ".pinnacle.signal.v1.WindowLayoutModeChangedResponse"
+    },
+    "WindowCreated": {
+      "path": "/pinnacle.signal.v1.SignalService/WindowCreated",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "window_id"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "window_id": {
+          "number": 1,
+          "type": "TYPE_UINT32",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.WindowCreatedRequest",
+      "output": ".pinnacle.signal.v1.WindowCreatedResponse"
+    },
+    "WindowDestroyed": {
+      "path": "/pinnacle.signal.v1.SignalService/WindowDestroyed",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "app_id",
+        "title",
+        "window_id"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "window_id": {
+          "number": 1,
+          "type": "TYPE_UINT32",
+          "repeated": false
+        },
+        "title": {
+          "number": 2,
+          "type": "TYPE_STRING",
+          "repeated": false
+        },
+        "app_id": {
+          "number": 3,
+          "type": "TYPE_STRING",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.WindowDestroyedRequest",
+      "output": ".pinnacle.signal.v1.WindowDestroyedResponse"
+    },
+    "TagActive": {
+      "path": "/pinnacle.signal.v1.SignalService/TagActive",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "active",
+        "tag_id"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "tag_id": {
+          "number": 1,
+          "type": "TYPE_UINT32",
+          "repeated": false
+        },
+        "active": {
+          "number": 2,
+          "type": "TYPE_BOOL",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.TagActiveRequest",
+      "output": ".pinnacle.signal.v1.TagActiveResponse"
+    },
+    "TagCreated": {
+      "path": "/pinnacle.signal.v1.SignalService/TagCreated",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "tag_id"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "tag_id": {
+          "number": 1,
+          "type": "TYPE_UINT32",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.TagCreatedRequest",
+      "output": ".pinnacle.signal.v1.TagCreatedResponse"
+    },
+    "TagRemoved": {
+      "path": "/pinnacle.signal.v1.SignalService/TagRemoved",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "tag_id"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "tag_id": {
+          "number": 1,
+          "type": "TYPE_UINT32",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.TagRemovedRequest",
+      "output": ".pinnacle.signal.v1.TagRemovedResponse"
+    },
+    "InputDeviceAdded": {
+      "path": "/pinnacle.signal.v1.SignalService/InputDeviceAdded",
+      "client": true,
+      "server": true,
+      "reqNames": [
+        "control"
+      ],
+      "resNames": [
+        "device_sysname"
+      ],
+      "request": {
+        "control": {
+          "number": 1,
+          "type": ".pinnacle.signal.v1.StreamControl",
+          "repeated": false
+        }
+      },
+      "response": {
+        "device_sysname": {
+          "number": 1,
+          "type": "TYPE_STRING",
+          "repeated": false
+        }
+      },
+      "input": ".pinnacle.signal.v1.InputDeviceAddedRequest",
+      "output": ".pinnacle.signal.v1.InputDeviceAddedResponse"
+    }
+  },
+  "controls": {
+    "STREAM_CONTROL_UNSPECIFIED": 0,
+    "STREAM_CONTROL_READY": 1,
+    "STREAM_CONTROL_DISCONNECT": 2
+  }
+}

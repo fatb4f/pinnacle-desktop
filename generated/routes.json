@@ -1,0 +1,113 @@
+{
+    "policy": {
+        "destination": "local",
+        "persist": false,
+        "retain_title": false,
+        "retain_app_id": false
+    },
+    "methods": {
+        "WindowFocused": {
+            "client": true,
+            "path": "/pinnacle.signal.v1.SignalService/WindowFocused",
+            "reqNames": [
+                "control"
+            ],
+            "resNames": [
+                "window_id"
+            ],
+            "server": true,
+            "input": ".pinnacle.signal.v1.WindowFocusedRequest",
+            "output": ".pinnacle.signal.v1.WindowFocusedResponse",
+            "request": {
+                "control": {
+                    "number": 1,
+                    "type": ".pinnacle.signal.v1.StreamControl",
+                    "repeated": false
+                }
+            },
+            "response": {
+                "window_id": {
+                    "number": 1,
+                    "type": "TYPE_UINT32",
+                    "repeated": false
+                }
+            }
+        },
+        "WindowCreated": {
+            "client": true,
+            "path": "/pinnacle.signal.v1.SignalService/WindowCreated",
+            "reqNames": [
+                "control"
+            ],
+            "resNames": [
+                "window_id"
+            ],
+            "server": true,
+            "input": ".pinnacle.signal.v1.WindowCreatedRequest",
+            "output": ".pinnacle.signal.v1.WindowCreatedResponse",
+            "request": {
+                "control": {
+                    "number": 1,
+                    "type": ".pinnacle.signal.v1.StreamControl",
+                    "repeated": false
+                }
+            },
+            "response": {
+                "window_id": {
+                    "number": 1,
+                    "type": "TYPE_UINT32",
+                    "repeated": false
+                }
+            }
+        },
+        "WindowDestroyed": {
+            "client": true,
+            "path": "/pinnacle.signal.v1.SignalService/WindowDestroyed",
+            "reqNames": [
+                "control"
+            ],
+            "resNames": [
+                "app_id",
+                "title",
+                "window_id"
+            ],
+            "server": true,
+            "input": ".pinnacle.signal.v1.WindowDestroyedRequest",
+            "output": ".pinnacle.signal.v1.WindowDestroyedResponse",
+            "request": {
+                "control": {
+                    "number": 1,
+                    "type": ".pinnacle.signal.v1.StreamControl",
+                    "repeated": false
+                }
+            },
+            "response": {
+                "window_id": {
+                    "number": 1,
+                    "type": "TYPE_UINT32",
+                    "repeated": false
+                },
+                "title": {
+                    "number": 2,
+                    "type": "TYPE_STRING",
+                    "repeated": false
+                },
+                "app_id": {
+                    "number": 3,
+                    "type": "TYPE_STRING",
+                    "repeated": false
+                }
+            }
+        }
+    },
+    "events": {
+        "WindowFocused": "window.focused",
+        "WindowCreated": "window.created",
+        "WindowDestroyed": "window.destroyed"
+    },
+    "control": {
+        "STREAM_CONTROL_UNSPECIFIED": 0,
+        "STREAM_CONTROL_READY": 1,
+        "STREAM_CONTROL_DISCONNECT": 2
+    }
+}

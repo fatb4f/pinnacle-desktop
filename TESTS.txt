@@ -1,0 +1,113 @@
+cue version v0.18.0
+
+CUE language version v0.18.0
+
+Go version go1.27.4
+      -buildmode exe
+       -compiler gc
+       -trimpath true
+     CGO_ENABLED 0
+          GOARCH amd64
+            GOOS linux
+         GOAMD64 v1
+602b58e9e6573f5b0523dd7584027341ce70c6d397b75cb8b50913f4c008e296  checks/st/cue
+3 simulated streams, 11 paired CUE/Pydantic fixtures, 9 rejected policy or wire mutations
+   Compiling signal-contract v0.1.0 (PROJECT/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+     Running unittests src/lib.rs (rust/target/debug/deps/signal_contract-26b9ac6ee5a4814e)
+
+running 2 tests
+test names ... ok
+test parity ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests signal_contract
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+15 invalid desktop inputs rejected. Three decisions and D-Bus interface checked.
+7 notification contract fixtures passed
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.043s
+
+OK
+generated/assessment.json: OK
+generated/bus.py: OK
+generated/collector.yaml: OK
+generated/corpus.json: OK
+generated/desired.json: OK
+generated/desktop-collector.service: OK
+generated/desktop-notify.service: OK
+generated/desktop-signals.service: OK
+generated/desktop.lua: OK
+generated/event.schema.json: OK
+generated/events.py: OK
+generated/events.rs: OK
+generated/native.rs: OK
+generated/pinnacle.toml: OK
+generated/routes.json: OK
+cue version (devel)
+
+CUE language version v0.19.0
+
+Go version go1.26.5
+      -buildmode exe
+       -compiler gc
+       -trimpath true
+     CGO_ENABLED 0
+          GOARCH amd64
+            GOOS linux
+         GOAMD64 v1
+6aa3b7653257dee6bc4ee10544a90bcb2c76db780546be6ebf54f14fed6c015a  checks/edge/cue
+3 simulated streams, 11 paired CUE/Pydantic fixtures, 9 rejected policy or wire mutations
+   Compiling signal-contract v0.1.0 (PROJECT/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+     Running unittests src/lib.rs (rust/target/debug/deps/signal_contract-26b9ac6ee5a4814e)
+
+running 2 tests
+test names ... ok
+test parity ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests signal_contract
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+15 invalid desktop inputs rejected. Three decisions and D-Bus interface checked.
+7 notification contract fixtures passed
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.043s
+
+OK
+generated/assessment.json: OK
+generated/bus.py: OK
+generated/collector.yaml: OK
+generated/corpus.json: OK
+generated/desired.json: OK
+generated/desktop-collector.service: OK
+generated/desktop-notify.service: OK
+generated/desktop-signals.service: OK
+generated/desktop.lua: OK
+generated/event.schema.json: OK
+generated/events.py: OK
+generated/events.rs: OK
+generated/native.rs: OK
+generated/pinnacle.toml: OK
+generated/routes.json: OK
+🐍 Found CPython 3.12 at PROJECT/.venv/bin/python
+🔗 Found pyo3 bindings
+   Compiling signal-contract v0.1.0 (PROJECT/rust)
+   Compiling desktop-native v0.1.0 (PROJECT/native)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.64s
+📦 Built wheel for CPython 3.12 to BUILD/desktop_native-0.1.0-cp312-cp312-linux_x86_64.whl
+✏️ Setting installed package as editable
+🛠 Installed desktop-native-0.1.0
+PyO3 rejection and shutdown checks passed

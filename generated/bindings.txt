@@ -1,0 +1,27 @@
+Layer            | Key or button            | Group    | Action
+-----------------+--------------------------+----------+-------------------------------------
+default          | Super+Return             | Apps     | Open WezTerm
+default          | Super+Space              | Apps     | Launch an application
+default          | Super+o                  | Apps     | Pick a visible window
+default          | Super+q                  | Window   | Close focused window
+default          | Super+v                  | Window   | Toggle floating
+default          | Super+f                  | Window   | Toggle maximized
+default          | Super+Shift+f            | Window   | Toggle fullscreen
+default          | Super+Left               | Focus    | Focus Left
+default          | Super+Right              | Focus    | Focus Right
+default          | Super+Up                 | Focus    | Focus Up
+default          | Super+Down               | Focus    | Focus Down
+default          | Super+Shift+h            | Output   | Move and follow to internal display
+default          | Super+Shift+l            | Output   | Move and follow to external display
+default          | Super+Mouse1             | Window   | Drag window
+default          | Super+Mouse3             | Window   | Resize window
+default          | XF86MonBrightnessUp      | Hardware | Increase brightness
+default          | XF86MonBrightnessDown    | Hardware | Decrease brightness
+default          | XF86AudioRaiseVolume     | Hardware | Increase volume
+default          | XF86AudioLowerVolume     | Hardware | Decrease volume
+default          | XF86AudioMute            | Hardware | Toggle mute
+default          | Super+Ctrl+r             | Session  | Reload configuration
+default          | Super+Shift+e            | Session  | Quit Pinnacle
+
+In a nested window use Alt in place of Super.
+

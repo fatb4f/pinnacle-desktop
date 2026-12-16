@@ -1,0 +1,19 @@
+[Unit]
+Description=Pinnacle desktop signals
+Wants=desktop-collector.service
+After=desktop-collector.service
+PartOf=graphical-session.target
+After=dbus.socket
+
+[Service]
+Type=exec
+WorkingDirectory=%h/.local/share/pinnacle-desktop
+ExecStart=%h/.local/share/pinnacle-desktop/.venv/bin/python -u signals.py
+TimeoutStartSec=15s
+TimeoutStopSec=15s
+Restart=on-failure
+Environment=PYTHONUNBUFFERED=1
+RestartSec=4s
+UMask=0077
+NoNewPrivileges=true
+

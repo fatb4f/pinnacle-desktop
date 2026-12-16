@@ -1,0 +1,1 @@
+{"observed":{"otel":{"state":"failed","evidence":"fixture:receiver-down"},"pinnacle":{"state":"healthy","evidence":"fixture:stream-ready"}}}
