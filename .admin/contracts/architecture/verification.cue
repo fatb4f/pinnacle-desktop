@@ -3,16 +3,17 @@
 package architecture
 
 #Verification: {
-	contract: ["check-finite-projection", "evaluate-dispatch-guards"]
+	reference: evaluation
+	contract:  ["check-finite-projection", "evaluate-dispatch-guards", "check-policy-membership", "reconstruct-proposal"]
 	runtimePending: [
-		"compare-generated-rust-to-reference",
-		"roundtrip-serde-and-dbus",
-		"reject-narrowing-and-unknown-identifiers",
-		"check-epoch-and-lock-again-at-execution",
-		"read-back-focus-after-mutation",
-		"qualify-nested-session-and-rollback",
+		"Compare Rust and Python projections with the reference and check for generated drift.",
+		"Round-trip the Serde models and D-Bus messages against the declared signatures.",
+		"Reject narrowing conversions, unrecognized IDs and requests with untrusted authority fields.",
+		"Check caller, epoch and verified unlock again at execution.",
+		"Read back focus and test ambiguous results without replay.",
+		"Exercise native recovery and rollback inside a nested session.",
 	]
-	ifSteelEnabled: ["roundtrip-supported-values", "test-cycles-stale-handles-and-limits", "test-reload-rollback"]
+	ifSteelEnabled: ["Round-trip supported Scheme types without erasing their distinctions.", "Reject cycles and stale handles and verify execution limits.", "Inject reload failures and confirm the last working policy survives."]
 	targets:        {mappingCoveragePercent: 100, silentTruncations: 0, unauthorizedMutations: 0, generatedDrift: 0}
 }
 _verification: #Verification
@@ -61,5 +62,39 @@ evaluation: {
 	cases: {for name, test in _cases {
 		(name): test.want & _decide(_sample & test.change)
 	}}
-	counts: {mappings: len(mapping), dispatch: len(cases)}
+	liveGate: "deny" & _live(_sample)
+	policy: {
+		let snapshot = {epoch: 10, eligible: ["focus_left"]}
+		eligible:   "candidate" & _policyCheck(snapshot, {action: "focus_left"}, 10)
+		ineligible: "reject" & _policyCheck(snapshot, {action: "focus_down"}, 10)
+		stale:      "reject" & _policyCheck(snapshot, {action: "focus_left"}, 11)
+		abstain:    "abstain" & _policyCheck(snapshot, {abstain: true}, 10)
+	}
+	counts: {mappings: len(mapping), dispatch: len(cases), policyChecks: len(policy)}
+}
+
+// These references fail on unresolved ownership, invalid transitions or
+// an exception to the separation between the observed and target stacks.
+_integrity: {
+	for i, edge in _delivery.edges {
+		"edge_\(i)": {
+			source:      _delivery.owners[edge.from]
+			destination: _delivery.owners[edge.to]
+			distinct:    true & (edge.from != edge.to)
+		}
+	}
+	for phase, events in _control.transitions for event, target in events {
+		"transition_\(phase)_\(event)": {
+			from:     #Phase & phase
+			to:       #Phase & target
+			resolved: _control.transitions[target]
+		}
+	}
+	for phase, events in _extensions.steel.reload for event, target in events {
+		"reload_\(phase)_\(event)": _extensions.steel.reload[target]
+	}
+	profileCount:      1 & _baseline.controller.configOwners
+	referenceGate:     "deny" & evaluation.liveGate
+	preserveConsumers: false & _baseline.migration.removeExistingExtension
+	allow:             [for row in _expected {row.id}] & _projections.bus.allow
 }

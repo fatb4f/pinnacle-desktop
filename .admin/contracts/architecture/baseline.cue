@@ -2,12 +2,15 @@ package architecture
 
 // Snapshot and migration target are distinct. This package owns no session.
 #Repository: {
-	commit:     "131fa08c7d4d650d1d1b4242ff709383e19c95a4"
-	apiVersion: "0.2.4"
-	launch:     "generated/desktop.lua"
-	binding:    "pyo3"
-	builder:    "maturin"
-	evidence:   [...string]
+	commit:             "131fa08c7d4d650d1d1b4242ff709383e19c95a4"
+	apiVersion:         "0.2.4"
+	launch:             "generated/desktop.lua"
+	binding:            "pyo3"
+	builder:            "maturin"
+	adapter:            "The Rust registration adapter is a probe. No Rust controller is installed by that configuration"
+	telemetryConsumers: ["signal", "notification"]
+	scope:              "Repository snapshot, not a live host observation"
+	evidence:           [...string]
 }
 _repository: {
 	evidence: ["app.cue", "platform/main.cue", "native/Cargo.toml", "pyproject.toml", "README.md"]
@@ -52,10 +55,15 @@ _repository: {
 	migration: {
 		beforeRemovingExtension: [...string]
 		cutover:                 "replace-single-owner-after-parity"
+		parityVerified:          false
+		nestedSessionVerified:   false
+		revisionReconciled:      false
+		removeExistingExtension: parityVerified && nestedSessionVerified && revisionReconciled
+		rollbackWhen:            "Recovery, observed focus or telemetry regresses after cutover."
 		rollback:                "restore-previous-config-and-telemetry-path"
 	}
 }
-_baseline: {
+_baseline: #Baseline & {
 	migration: beforeRemovingExtension: [
 		"Replace the native telemetry calls in the signal and notification consumers.",
 		"Compare redaction, error, backpressure and shutdown behavior.",

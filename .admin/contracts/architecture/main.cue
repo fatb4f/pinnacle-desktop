@@ -1,10 +1,13 @@
 // Evaluate this directory as a package. No imports into the live desktop.
 // cue vet -c . && cue export . -e architecture
-// cue export . -e evaluation
+// cue export . -e proposal --out text
+// python3 verify.py checks round-trip fidelity and negative overlays.
 package architecture
 
 #Proposal: {
-	revision:     1
+	revision:     2
+	intent:       #Intent
+	delivery:     #Delivery
 	status:       "proposed"
 	profile:      "arch-wayland-pinnacle"
 	observed:     #Repository
@@ -16,6 +19,8 @@ package architecture
 }
 
 architecture: #Proposal & {
+	intent:       _intent
+	delivery:     _delivery
 	observed:     _repository
 	baseline:     _baseline
 	projections:  _projections
