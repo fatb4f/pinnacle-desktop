@@ -11,15 +11,18 @@ Distinguish proposed changes from verified outcomes. Identify missing evidence.
 
 For Pinnacle Desktop, name the owning CUE contract and the tracked issue when one exists. Keep private bindings, local paths, raw telemetry and conversations out of Git. Distinguish offline checks from observed desktop behavior.
 
-Start with the proposal in main.cue and the integration contract's #Plan.
-Reuse one integration/<topic> worktree per proposal. Declare interfaces there.
-Give every fragment its own fragment/<topic>/<name> worktree based on integration.
-Limit each change to its declared paths. Open a separate PR per fragment into
-integration/<topic> and preserve commit ancestry when merging those PRs.
-Recheck affected dependents after input drift. Hold promotion on blockers or
-missing evidence. Test the full integration SHA in a named, commit-free
-pinnacle-test/integration/<topic> worktree. Record reviewed PRs, SHAs, digests
-and OTel receipts. Only the final integration PR targets main for squash merge.
+Consult the integration contract's #Plan and name the owning fragment, target
+and dependencies. Reuse one locked integration/<topic> checkout per proposal.
+Declare interfaces there. Start each named fragment from its approved full
+integration pin. Keep implementation, tests and projections within its ownership.
+Update one branch and PR per fragment, including corrections. Merge fragment
+PRs into integration with ancestry intact. Only the final integration PR
+targets main for squash merge.
+Lock active worktrees. Test the exact candidate in a separate locked, named
+test checkout. Never commit there. Recheck affected dependents after drift.
+Record the reviewed revisions, digests and trusted OTel receipts privately.
+Governance is advisory. Hold on blockers or missing evidence. Separate current
+eligibility from historical promotion and offline checks from deployment.
 
 Distinguish proposed changes from verified outcomes. Identify missing evidence.
 
@@ -29,15 +32,18 @@ Before editing, check the selected machine, checkout and applicable repository i
 
 ## Codex repository instructions
 
-Start with the proposal in main.cue and the integration contract's #Plan.
-Reuse one integration/<topic> worktree per proposal. Declare interfaces there.
-Give every fragment its own fragment/<topic>/<name> worktree based on integration.
-Limit each change to its declared paths. Open a separate PR per fragment into
-integration/<topic> and preserve commit ancestry when merging those PRs.
-Recheck affected dependents after input drift. Hold promotion on blockers or
-missing evidence. Test the full integration SHA in a named, commit-free
-pinnacle-test/integration/<topic> worktree. Record reviewed PRs, SHAs, digests
-and OTel receipts. Only the final integration PR targets main for squash merge.
+Consult the integration contract's #Plan and name the owning fragment, target
+and dependencies. Reuse one locked integration/<topic> checkout per proposal.
+Declare interfaces there. Start each named fragment from its approved full
+integration pin. Keep implementation, tests and projections within its ownership.
+Update one branch and PR per fragment, including corrections. Merge fragment
+PRs into integration with ancestry intact. Only the final integration PR
+targets main for squash merge.
+Lock active worktrees. Test the exact candidate in a separate locked, named
+test checkout. Never commit there. Recheck affected dependents after drift.
+Record the reviewed revisions, digests and trusted OTel receipts privately.
+Governance is advisory. Hold on blockers or missing evidence. Separate current
+eligibility from historical promotion and offline checks from deployment.
 
 The [repository AGENTS.md](../../../AGENTS.md) contains the execution guidance.
 Check for applicable overrides. These previews do not modify account or machine settings.
