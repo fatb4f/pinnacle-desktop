@@ -1,6 +1,9 @@
 package architecture
 
-import "strings"
+import (
+	"strings"
+	"list"
+)
 
 // This file also works alone with a JSON object containing "architecture".
 // It reads no private definitions, issue body, repository files or chat.
@@ -40,6 +43,35 @@ proposal: {
 	let outputs = {for target, items in a.projections.generators {
 		(target): strings.Join([for item in items {names[item]}], ", ")
 	}}
+	let client = a.client
+	let deploy = client.deployment
+	let pin = a.pinnacle
+	let upstream = pin.audit
+	let audit = upstream.qualification
+	let preview = pin.preview
+	let safety = pin.resilience
+	let budget = safety.targetBudgets
+	let root = "\(upstream.repository)/blob/\(upstream.revision)"
+	let comparisons = strings.Join([for item in client.assessment.ratings {
+		"| \(item.criterion) | \(item.rust) | \(item.lua) |"
+	}], "\n")
+	let domains = strings.Join([for d in pin.domains {
+		"| [\(d.id)](\(root)/wiki/\(d.wiki).md) | [\(d.source)](\(root)/\(d.source)) | \(d.rule) |"
+	}], "\n")
+	let crates = strings.Join([for dep in client.candidates {
+		"| \(dep.crate) | \(dep.purpose) |"
+	}], "\n")
+	let layout = strings.Join([for file in client.layout {
+		"| \(file.path) | \(file.purpose) |"
+	}], "\n")
+	let layers = strings.Join([for change in preview.modal.transitions {
+		"| \(change.from) | \(change.binding) | \(change.to) |"
+	}], "\n")
+	let processRows = strings.Join([for name in list.SortStrings([for name, _ in preview.processes {name}]) {
+		let proc = preview.processes[name]
+		"| \(name) | \(proc.owner) | \(*proc.unit | proc.argv[0]) |"
+	}], "\n")
+	let qualify = strings.Join([for condition in pin.compatibility.verification {"- \(condition)"}], "\n")
 	let decisions = strings.Join([for choice in intent.choices {
 		"### \(choice.topic)\n\n\(choice.decision) \(choice.reason)\n\n\(choice.tradeoff)"
 	}], "\n\n")
@@ -82,6 +114,74 @@ proposal: {
 		\(intent.objective)
 
 		The repository snapshot targets Pinnacle \(old.apiVersion) and launches \(old.launch). Its \(strings.Join(old.telemetryConsumers, " and ")) consumers use the \(names[old.binding]) extension built with \(names[old.builder]). \(old.adapter).
+
+		## Why Rust over Lua for Pinnacle?
+
+		\(client.decision)
+
+		\(client.transport) \(client.tradeoff) Lua remains optional for \(strings.Join(client.lua.uses, " and ")).
+
+		These scores are the original design estimates out of \(client.assessment.maximum). No benchmark was run.
+
+		| Criterion | Rust | Lua |
+		| --- | --- | --- |
+		\(comparisons)
+
+		### Build and launch
+
+		Build ahead of time with \(deploy.lockfile). Have Pinnacle run the compiled client from \(deploy.launcher) without invoking Cargo at login. Resolve the placeholder to the actual absolute executable path before use.
+
+		    run = ["\(deploy.command[0])"]
+
+		CUE projects \(deploy.manifest). \(deploy.valueOnly) \(deploy.rebuild) \(deploy.fallback)
+
+		The following paths describe the proposed layout. Reuse existing modules where their roles coincide.
+
+		| Path | Role |
+		| --- | --- |
+		\(layout)
+
+		| Candidate crate | Role |
+		| --- | --- |
+		\(crates)
+
+		## Pinnacle source and scope
+
+		The [\(upstream.branch) audit snapshot](\(upstream.repository)/commit/\(upstream.revision)) is pinned to \(upstream.revision). \(upstream.basis) The repository's \(old.apiVersion) implementation remains a separate reference. Compatibility with the proposed client is unverified.
+
+		| Wiki topic | Pinned source | Contract |
+		| --- | --- | --- |
+		\(domains)
+
+		### Provisional input and session example
+
+		The audit preview contains \(len(preview.bindings)) bindings and \(len(preview.actions)) actions. Only \(len(wire.allow)) focus IDs are exposed for dispatch. This is an inactive test fixture for a single desktop. It does not supersede the repository's bindings, application choices or tag layout.
+
+		The modal state machine starts in \(preview.modal.initial) and runs independently of controller health. Super+n enters navigation. Unmodified Escape exits. H/J/K/L select left/down/up/right within an output. Shift selects an output instead. Both layers retain native Ctrl+Super+r for reload and Ctrl+Shift+Super+q for quit.
+
+		| From | Binding | To |
+		| --- | --- | --- |
+		\(layers)
+
+		Super, Shift, Ctrl, Alt, ISO Level 3 and ISO Level 5 each have required, forbidden and ignored states. An ignored modifier matches either value. Two registrations with the same layer, device and code conflict if any physical modifier state satisfies both masks.
+
+		The preview uses \(len(preview.tags)) tags, \(preview.layout), Xwayland compatibility and no initial window rules. Its replaceable examples include Alacritty, Waybar and Mako. Unit names below are placeholders.
+
+		| Process | Owner | Command or unit |
+		| --- | --- | --- |
+		\(processRows)
+
+		### Runtime failure and qualification
+
+		\(safety.crash) \(safety.hang)
+
+		\(safety.blocking) \(safety.reconcile)
+
+		Initial budget targets are \(budget.enqueueMs) ms for callback enqueue, \(budget.asyncRpcMs) ms for deadline-capable RPCs and \(budget.exportMs) ms for telemetry export with a queue of \(budget.telemetryCapacity). These limits require host measurements.
+
+		The original \(upstream.source) recorded \(audit.pythonPassed)/\(audit.pythonTotal) Python policy cases and \(audit.maskPairs) modifier comparisons with \(audit.disagreements) disagreements. Reproducible preview generation and TOML/XML parsing passed. The archive reported these checks as pending — \(strings.Join(audit.untested, ", ")). This document's CUE checks cover the architecture package only.
+
+		\(qualify)
 
 		## Decisions and alternatives
 

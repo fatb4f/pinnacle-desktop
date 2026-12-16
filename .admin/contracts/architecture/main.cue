@@ -5,7 +5,9 @@
 package architecture
 
 #Proposal: {
-	revision:     2
+	revision:     3
+	client:       #Client
+	pinnacle:     #Pinnacle
 	intent:       #Intent
 	delivery:     #Delivery
 	status:       "proposed"
@@ -19,6 +21,8 @@ package architecture
 }
 
 architecture: #Proposal & {
+	client:       _client
+	pinnacle:     _pinnacle
 	intent:       _intent
 	delivery:     _delivery
 	observed:     _repository

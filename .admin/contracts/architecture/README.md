@@ -1,6 +1,6 @@
 # Pinnacle desktop control and language boundaries
 
-**proposed · revision 2 · arch-wayland-pinnacle**
+**proposed · revision 3 · arch-wayland-pinnacle**
 
 [Umbrella #1](https://github.com/fatb4f/pinnacle-desktop/issues/1) · [Proposal #2](https://github.com/fatb4f/pinnacle-desktop/issues/2) · [Starting snapshot](https://github.com/fatb4f/pinnacle-desktop/tree/131fa08c7d4d650d1d1b4242ff709383e19c95a4)
 
@@ -13,6 +13,111 @@ Maintaining separate action tables and conversion rules across languages risks i
 Define each desktop operation once, make Rust responsible for checking and applying it, and let Python administer the session independently. The first reference example is directional focus on the current output.
 
 The repository snapshot targets Pinnacle 0.2.4 and launches generated/desktop.lua. Its signal and notification consumers use the PyO3 extension built with Maturin. The Rust registration adapter is a probe. No Rust controller is installed by that configuration.
+
+## Why Rust over Lua for Pinnacle?
+
+Choose Rust for the persistent configuration client. Generated domain types, exhaustive state transitions, typed handles and Result-based errors make API migrations easier to check during compilation and testing.
+
+Both clients run outside the compositor and use gRPC over a Unix socket. The choice concerns control and maintenance. No rendering or input-latency gain is assumed. Lua is simpler to edit and useful for standalone probes. Rust adds compilation and tooling overhead but provides compiler-assisted refactoring, Tokio, typed D-Bus integration, instrumentation and Cargo tests. Lua remains optional for probes and experimental scripts.
+
+These scores are the original design estimates out of 10. No benchmark was run.
+
+| Criterion | Rust | Lua |
+| --- | --- | --- |
+| Contract enforcement | 10 | 6 |
+| Runtime orchestration | 9 | 6 |
+| Observability | 9 | 5 |
+| Rapid iteration | 6 | 10 |
+| Deployment reproducibility | 9 | 7 |
+| Implementation simplicity | 5 | 10 |
+
+### Build and launch
+
+Build ahead of time with Cargo.lock. Have Pinnacle run the compiled client from pinnacle.toml without invoking Cargo at login. Resolve the placeholder to the actual absolute executable path before use.
+
+    run = ["<absolute-user-bin>/pinnacle-config"]
+
+CUE projects generated/desktop.json. For compatible value changes, re-export and validate the manifest, then reload the client without recompiling. Rebuild and requalify when executable behavior, generated types, compiled identifier sets or API bindings change. Keep the last known good executable and its matching manifest together. Reject an incompatible pair before activation.
+
+The following paths describe the proposed layout. Reuse existing modules where their roles coincide.
+
+| Path | Role |
+| --- | --- |
+| app.cue | Select the one desktop profile |
+| platform/pinnacle/ | Schema, domain policies and projections |
+| runtime/Cargo.toml | Build the proposed client |
+| runtime/src/main.rs | Bootstrap the client |
+| runtime/src/contract.rs | Decode and validate the manifest |
+| runtime/src/state.rs | Track epochs, mode and health separately |
+| runtime/src/reconcile.rs | Compare observations with intended changes |
+| runtime/src/adapters/ | Separate Pinnacle, D-Bus, systemd and telemetry integration |
+| tests/ | Exercise invariants and adapter parity |
+
+| Candidate crate | Role |
+| --- | --- |
+| pinnacle-api | Pinned compositor adapter |
+| serde | Typed projections |
+| serde_json | Validated JSON configuration boundary |
+| tokio | Async control and reconciliation |
+| zbus | User bus and systemd integration |
+| zvariant | D-Bus wire types |
+| tracing | Structured instrumentation |
+| tracing-opentelemetry | Tracing integration |
+| opentelemetry-otlp | Local export |
+| thiserror | Domain errors |
+| proptest | Property-based invariant tests |
+| schemars | Optional JSON Schema interoperability |
+
+## Pinnacle source and scope
+
+The [main audit snapshot](https://github.com/pinnacle-comp/pinnacle/commit/12d0241ea6ef612d7e31596e4b2efb4c38565e83) is pinned to 12d0241ea6ef612d7e31596e4b2efb4c38565e83. Pinned wiki, Rust API and compositor implementation. The earlier v0.2.0 documentation links were superseded. The repository's 0.2.4 implementation remains a separate reference. Compatibility with the proposed client is unverified.
+
+| Wiki topic | Pinned source | Contract |
+| --- | --- | --- |
+| [session](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/wiki/usage/important-software.md) | [resources/pinnacle-portals.conf](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/resources/pinnacle-portals.conf) | Declare terminal, panel, notifications, portals, authentication, lock and optional secret services. Check capabilities before launch. |
+| [input](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/wiki/getting-started/running.md) | [api/rust/examples/default_config/main.rs](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/api/rust/examples/default_config/main.rs) | Super for native input. Test nested input separately to avoid host conflicts. Normalize keysyms and mouse button codes. |
+| [focus](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/wiki/usage/focus.md) | [api/rust/src/output.rs](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/api/rust/src/output.rs) | Keep window focus on its current output. Switching outputs requires an explicit action. Pinnacle controls lock and non-window focus. |
+| [ipc](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/wiki/usage/ipc.md) | [api/rust/src/client.rs](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/api/rust/src/client.rs) | Use PINNACLE_GRPC_SOCKET for native IPC. Only typed, allowlisted operations cross the proposed local D-Bus boundary. |
+| [binds.groups](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/wiki/configuration/binds.md) | [api/rust/src/input.rs](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/api/rust/src/input.rs) | Resolve every binding to a defined group, description and action capability. |
+| [binds.layers](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/wiki/configuration/binds.md) | [src/api/input/v1.rs](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/src/api/input/v1.rs) | Map the default layer to the native default. Require an exit from every modal layer and compositor-native quit and reload in each layer. |
+| [binds.keys](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/wiki/configuration/binds.md) | [api/rust/src/input.rs](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/api/rust/src/input.rs) | Reject overlapping modifier masks within a layer for the same device and code, even across press and release. Disable binds while locked. |
+| [windows.navigation](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/wiki/configuration/windows.md) | [api/rust/src/window.rs](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/api/rust/src/window.rs) | Use the first eligible geometry-ranked candidate. No candidate means no action. Keep exact app-ID rules local and nonblocking. |
+| [processes](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/wiki/configuration/processes.md) | [api/rust/src/process.rs](https://github.com/pinnacle-comp/pinnacle/blob/12d0241ea6ef612d7e31596e4b2efb4c38565e83/api/rust/src/process.rs) | Pinnacle spawns interactive argv directly. Only systemd supervises services. Never launch the same process through both. |
+
+### Provisional input and session example
+
+The audit preview contains 29 bindings and 27 actions. Only 4 focus IDs are exposed for dispatch. This is an inactive test fixture for a single desktop. It does not supersede the repository's bindings, application choices or tag layout.
+
+The modal state machine starts in default and runs independently of controller health. Super+n enters navigation. Unmodified Escape exits. H/J/K/L select left/down/up/right within an output. Shift selects an output instead. Both layers retain native Ctrl+Super+r for reload and Ctrl+Shift+Super+q for quit.
+
+| From | Binding | To |
+| --- | --- | --- |
+| default | enter_nav | navigate |
+| navigate | exit_nav | default |
+
+Super, Shift, Ctrl, Alt, ISO Level 3 and ISO Level 5 each have required, forbidden and ignored states. An ignored modifier matches either value. Two registrations with the same layer, device and code conflict if any physical modifier state satisfies both masks.
+
+The preview uses 4 tags, MasterStack, Xwayland compatibility and no initial window rules. Its replaceable examples include Alacritty, Waybar and Mako. Unit names below are placeholders.
+
+| Process | Owner | Command or unit |
+| --- | --- | --- |
+| notifications | systemd | host-notifications.service |
+| panel | systemd | host-panel.service |
+| terminal | pinnacle | alacritty |
+
+### Runtime failure and qualification
+
+A client crash can trigger built-in fallback. Do not assume the intended bindings survived. A deadlock may leave callbacks unresponsive without triggering fallback. Register native recovery first and retain an independent session recovery path.
+
+Synchronous wrappers can block and RPC failures can panic. Bound callbacks, prefer deadline-capable async calls and isolate blocking work. Timeout cannot reliably cancel it. Subscribe before taking the initial snapshot. On a new epoch discard stale events. Track requested and confirmed layers separately when readback is unavailable.
+
+Initial budget targets are 5 ms for callback enqueue, 1000 ms for deadline-capable RPCs and 2000 ms for telemetry export with a queue of 256. These limits require host measurements.
+
+The original pinnacle-main-contract.zip recorded 27/27 Python policy cases and 531441 modifier comparisons with 0 disagreements. Reproducible preview generation and TOML/XML parsing passed. The archive reported these checks as pending — original CUE module, Rust compilation, nested compositor integration. This document's CUE checks cover the architecture package only.
+
+- Reconcile the audited pin with the repository API and descriptor versions before selecting a build.
+- Validate the original module, generated Rust types and async API adapter against matching pinned sources.
+- In a nested session test native recovery, input collisions, focus, session ownership, telemetry and rollback before installation.
 
 ## Decisions and alternatives
 
