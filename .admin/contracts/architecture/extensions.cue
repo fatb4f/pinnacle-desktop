@@ -65,14 +65,19 @@ _extensions: #Extensions
 #PolicyOutput: {action: #ActionID} | {abstain: true}
 #PolicyFn:     func(snapshot: #PolicyInput) -> #PolicyOutput
 
-// Membership is necessary but never sufficient for a compositor mutation.
-_policyCheck: func(snapshot: #PolicyInput, result: #PolicyOutput, current: uint64) -> ("candidate" | "reject" | "abstain"): {
-	if snapshot.epoch != current {"reject"}
-	if snapshot.epoch == current {
+// The reference and fresh snapshot are supplied by the controller, never by
+// the worker. Eligibility can change without advancing the session epoch.
+#PolicyVerdict: "candidate" | "reject" | "abstain"
+#CheckPolicy:   func(snapshot: #PolicyInput, result: #PolicyOutput, current: #PolicyInput, reference: #PolicyOutput | "adaptive") -> #PolicyVerdict
+_policyCheck: #CheckPolicy & (func(snapshot: #PolicyInput, result: #PolicyOutput, current: #PolicyInput, reference: #PolicyOutput | "adaptive") -> #PolicyVerdict: {
+	let valid = snapshot.epoch == current.epoch && (reference == "adaptive" || result == reference)
+	if !valid {"reject"}
+	if valid {
 		if result.abstain != _|_ {"abstain"}
 		if result.action != _|_ {
-			if list.Contains(snapshot.eligible, result.action) {"candidate"}
-			if !list.Contains(snapshot.eligible, result.action) {"reject"}
+			let eligible = list.Contains(snapshot.eligible, result.action) && list.Contains(current.eligible, result.action)
+			if eligible {"candidate"}
+			if !eligible {"reject"}
 		}
 	}
-}
+})

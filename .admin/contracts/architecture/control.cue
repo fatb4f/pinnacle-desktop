@@ -35,8 +35,7 @@ _guards: [
 	{check: "sameOutput", onFailure: "noop", condition: "The target is on the current output."},
 	{check: "capacity", onFailure: "busy", condition: "The bounded queue has space at admission."},
 ]
-#Decide: func(r: #Request) -> #Decision
-_decide: #Decide & (func(r: #Request) -> #Decision: {
+_check: func(r: #Request, admission: bool) -> #Decision: {
 	let facts = {
 		authorized:   r.authorized
 		ready:        r.phase == "ready"
@@ -46,11 +45,45 @@ _decide: #Decide & (func(r: #Request) -> #Decision: {
 		allowed:      list.Contains(_ids, r.action)
 		eligible:     r.eligible
 		sameOutput:   r.sameOutput
-		capacity:     !r.queueFull
+		capacity:     !admission || !r.queueFull
 	}
 	let failed = [for g in _guards if !facts[g.check] {g.onFailure}]
 	if len(failed) > 0 {failed[0]}
 	if len(failed) == 0 {"enqueue"}
+}
+
+#Decide: func(r: #Request) -> #Decision
+_decide: #Decide & (func(r: #Request) -> #Decision: _check(r, true))
+
+// These values belong to the controller. They never come from the wire DTO.
+#Accepted: {ticket: uint64, action_id: #ActionID, epoch: uint64}
+#Readback: "confirmed" | "failed" | "mismatch" | "unknown"
+#Result: {
+	completion: #Completion
+	attempts:   0 | 1
+	phase:      #Phase
+	replay:     false
+}
+#Complete: func(q: #Accepted, r: #Request, readback: #Readback) -> #Result
+_complete: #Complete & (func(q: #Accepted, r: #Request, readback: #Readback) -> #Result: {
+	let decision = _check(r, false)
+	let reject = q.epoch != r.epoch || q.action_id != r.action || decision == "deny"
+	completion: {ticket: q.ticket, action_id: q.action_id}
+	if reject || decision == "noop" {
+		attempts: 0
+		phase:    r.phase
+		if reject {completion: outcome: "denied"}
+		if !reject {completion: outcome: "noop"}
+	}
+	if !reject && decision == "enqueue" {
+		attempts: 1
+		if readback == "confirmed" {phase: r.phase, completion: outcome: "applied"}
+		if readback == "failed" {phase: r.phase, completion: outcome: "failed"}
+		if readback == "mismatch" || readback == "unknown" {
+			phase: _control.transitions.ready.uncertain
+			completion: outcome: "uncertain"
+		}
+	}
 })
 
 #Control: {

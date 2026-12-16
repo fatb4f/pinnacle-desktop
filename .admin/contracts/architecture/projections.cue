@@ -51,7 +51,7 @@ _ids:        [for row in _rows {row.id}]
 		methods: {
 			GetStatus:      {in: "", out: "tsssb", fields: ["epoch", "phase", "requested_layer", "confirmed_layer", "observation_fresh"]}
 			ListBindings:   {in: "", out: "a(ssss)", fields: ["id", "layer", "group", "description"]}
-			DispatchAction: {in: types.actionID.dbus, out: types.ticket.dbus, receipt: "accepted"}
+			DispatchAction: {in: types.actionID.dbus, out: types.ticket.dbus, receipt: "accepted", reuseWithinOwner: false}
 		}
 		signals: ActionCompleted: {signature: "tss", fields: ["ticket", "action_id", "outcome"]}
 	}

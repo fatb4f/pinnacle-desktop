@@ -4,7 +4,7 @@ package architecture
 
 #Verification: {
 	reference: evaluation
-	contract:  ["check-finite-projection", "evaluate-dispatch-guards", "check-policy-membership", "reconstruct-proposal"]
+	contract:  ["check-finite-projection", "evaluate-dispatch-guards", "recheck-before-mutation", "check-policy-membership", "reconstruct-proposal", "reconstruct-artifacts"]
 	runtimePending: [
 		"Compare Rust and Python projections with the reference and check for generated drift.",
 		"Round-trip the Serde models and D-Bus messages against the declared signatures.",
@@ -56,21 +56,67 @@ _cases: {
 	denyFirst:       {change: {queueFull: true, authorized: false}, want: "deny"}
 }
 
+// Acceptance captures the original epoch. Fresh observations from a new
+// session must never authorize an old ticket.
+_accepted: #Accepted & {ticket: 18446744073709551615, action_id: "focus_left", epoch: 10}
+_execution: {
+	confirmed:   {change: {}, readback: "confirmed", want: "applied"}
+	fullNow:     {change: {queueFull: true}, readback: "confirmed", want: "applied"}
+	newSession:  {change: {epoch: 11, observedEpoch: 11}, readback: "confirmed", want: "denied"}
+	substituted: {change: {action: "focus_right"}, readback: "confirmed", want: "denied"}
+	failure:     {change: {}, readback: "failed", want: "failed"}
+	mismatch:    {change: {}, readback: "mismatch", want: "uncertain"}
+	unknownRead: {change: {}, readback: "unknown", want: "uncertain"}
+	for name, test in _cases if test.want == "deny" || test.want == "noop" {
+		(name): {
+			change:   test.change
+			readback: "confirmed"
+			if test.want == "deny" {want: "denied"}
+			if test.want == "noop" {want: "noop"}
+		}
+	}
+}
+
 evaluation: {
 	scope:   "synthetic-reference-only"
 	mapping: _rows & _expected
+	requests: {for name, test in _cases {
+		(name): _sample & test.change
+	}}
 	cases: {for name, test in _cases {
-		(name): test.want & _decide(_sample & test.change)
+		(name): test.want & _decide(requests[name])
+	}}
+	accepted: _accepted
+	execution: {for name, test in _execution {
+		(name): {
+			request:  _sample & test.change
+			readback: test.readback
+			result: _complete(_accepted, request, test.readback) & {
+				completion: outcome: test.want
+				if test.want == "denied" || test.want == "noop" {attempts: 0}
+				if test.want == "uncertain" {phase: "degraded"}
+			}
+		}
 	}}
 	liveGate: "deny" & _live(_sample)
 	policy: {
 		let snapshot = {epoch: 10, eligible: ["focus_left"]}
-		eligible:   "candidate" & _policyCheck(snapshot, {action: "focus_left"}, 10)
-		ineligible: "reject" & _policyCheck(snapshot, {action: "focus_down"}, 10)
-		stale:      "reject" & _policyCheck(snapshot, {action: "focus_left"}, 11)
-		abstain:    "abstain" & _policyCheck(snapshot, {abstain: true}, 10)
+		eligible:   "candidate" & _policyCheck(snapshot, {action: "focus_left"}, snapshot, "adaptive")
+		ineligible: "reject" & _policyCheck(snapshot, {action: "focus_down"}, snapshot, "adaptive")
+		stale:      "reject" & _policyCheck(snapshot, {action: "focus_left"}, {epoch: 11, eligible: snapshot.eligible}, "adaptive")
+		abstain:    "abstain" & _policyCheck(snapshot, {abstain: true}, snapshot, "adaptive")
 	}
-	counts: {mappings: len(mapping), dispatch: len(cases), policyChecks: len(policy)}
+	policyParity: {
+		let snapshot = {epoch: 10, eligible: ["focus_left", "focus_down"]}
+		let expected = {action: "focus_left"}
+		let alternate = {action: "focus_down"}
+		deterministic:   "candidate" & _policyCheck(snapshot, expected, snapshot, expected)
+		wrongResult:     "reject" & _policyCheck(snapshot, alternate, snapshot, expected)
+		wrongAbstention: "reject" & _policyCheck(snapshot, {abstain: true}, snapshot, expected)
+		adaptive:        "candidate" & _policyCheck(snapshot, alternate, snapshot, "adaptive")
+		lostTarget:      "reject" & _policyCheck(snapshot, expected, {epoch: 10, eligible: []}, "adaptive")
+	}
+	counts: {mappings: len(mapping), dispatch: len(cases), execution: len(_execution), policyChecks: len(policy), parity: len(policyParity)}
 }
 
 // These references fail on unresolved ownership, invalid transitions or
