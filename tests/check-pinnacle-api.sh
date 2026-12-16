@@ -29,9 +29,9 @@ tmp=$(mktemp -d /tmp/pinnacle-api.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 root=$(realpath -- "$(dirname "$0")/..")
 mkdir -p "$tmp/source" "$tmp/cargo/registry" "$tmp/cargo/git" \
-    "$tmp/examples/pinnacle_api" "$tmp/examples/rust/src" "$tmp/examples/generated"
+    "$tmp/examples/pinnacle_api" "$tmp/examples/crates/signal-contract/src" "$tmp/examples/generated"
 cp "$root/tests/pinnacle_api.rs" "$tmp/examples/pinnacle_api/main.rs"
-cp "$root/rust/src/register.rs" "$tmp/examples/rust/src/"
+cp "$root/crates/signal-contract/src/register.rs" "$tmp/examples/crates/signal-contract/src/"
 cp "$root/generated/pinnacle.rs" "$tmp/examples/generated/"
 # Re-extract crates and check out Git dependencies in scratch space.
 cp -R "$cache/registry/index" "$cache/registry/cache" "$tmp/cargo/registry/"

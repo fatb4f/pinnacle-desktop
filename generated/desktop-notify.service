@@ -8,7 +8,8 @@ After=dbus.socket
 [Service]
 Type=notify
 WorkingDirectory=%h/.local/share/pinnacle-desktop
-ExecStart=%h/.local/share/pinnacle-desktop/.venv/bin/python -u notify_demo.py --native --claim
+Environment=PYTHONPATH=%h/.local/share/pinnacle-desktop/src:%h/.local/share/pinnacle-desktop/generated
+ExecStart=%h/.local/share/pinnacle-desktop/.venv/bin/python -u -m pinnacle_desktop.notify_demo --native --claim
 TimeoutStartSec=15s
 TimeoutStopSec=15s
 Restart=on-failure

@@ -43,14 +43,14 @@ The following paths describe the proposed layout. Reuse existing modules where t
 
 | Path | Role |
 | --- | --- |
-| app.cue | Select the one desktop profile |
-| platform/pinnacle/ | Schema, domain policies and projections |
-| runtime/Cargo.toml | Build the proposed client |
-| runtime/src/main.rs | Bootstrap the client |
-| runtime/src/contract.rs | Decode and validate the manifest |
-| runtime/src/state.rs | Track epochs, mode and health separately |
-| runtime/src/reconcile.rs | Compare observations with intended changes |
-| runtime/src/adapters/ | Separate Pinnacle, D-Bus, systemd and telemetry integration |
+| src/cue/app.cue | Select the one desktop profile |
+| src/cue/platform/pinnacle/ | Schema, domain policies and projections |
+| crates/runtime/Cargo.toml | Build the proposed client |
+| crates/runtime/src/main.rs | Bootstrap the client |
+| crates/runtime/src/contract.rs | Decode and validate the manifest |
+| crates/runtime/src/state.rs | Track epochs, mode and health separately |
+| crates/runtime/src/reconcile.rs | Compare observations with intended changes |
+| crates/runtime/src/adapters/ | Separate Pinnacle, D-Bus, systemd and telemetry integration |
 | tests/ | Exercise invariants and adapter parity |
 
 | Candidate crate | Role |

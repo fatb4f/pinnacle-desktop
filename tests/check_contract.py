@@ -15,7 +15,7 @@ def validate(profile):
         path = Path(directory) / "candidate.json"
         path.write_text(json.dumps(profile))
         result = subprocess.run(
-            ["cue", "export", "./platform/pinnacle", "-d", "#Contract", str(path)],
+            ["cue", "export", "./src/cue/platform/pinnacle", "-d", "#Contract", str(path)],
             capture_output=True, text=True, cwd=ROOT,
         )
     if "panic:" in result.stderr or result.returncode not in (0, 1):

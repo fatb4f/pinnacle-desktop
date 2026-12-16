@@ -1,0 +1,29 @@
+name: Repository layout
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install CUE v0.18.0
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 https://github.com/cue-lang/cue/releases/download/v0.18.0/cue_v0.18.0_linux_amd64.tar.gz -o cue.tar.gz
+          echo "6f763cc20c42174344fbead70737714d63a50c3fa7ec71179e67974c4f9c5f81  cue.tar.gz" | sha256sum -c -
+          tar -xzf cue.tar.gz cue
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Check repository and layout regression cases
+        run: |
+          python3 -I .admin/contracts/tree/check.py --index
+          python3 -I .admin/contracts/tree/check.py
+          python3 -I .admin/contracts/tree/test_tree.py
