@@ -23,7 +23,7 @@ def verify(source, pin, profile, wire):
     check_mutations(profile["ipc"], methods)
     for name in ("signal", "util", "window"):
         relative = Path("pinnacle") / name / "v1" / f"{name}.proto"
-        local = ROOT / "proto" / relative
+        local = ROOT / "src/proto" / relative
         upstream = source / "api/protobuf" / relative
         if local.read_bytes() != upstream.read_bytes():
             raise ValueError(f"Vendored protobuf differs at {local.name}")

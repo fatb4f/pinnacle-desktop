@@ -56,14 +56,14 @@ _client: #Client & {
 		{crate: "schemars", purpose: "Optional JSON Schema interoperability"},
 	]
 	layout: [
-		{path: "app.cue", purpose: "Select the one desktop profile"},
-		{path: "platform/pinnacle/", purpose: "Schema, domain policies and projections"},
-		{path: "runtime/Cargo.toml", purpose: "Build the proposed client"},
-		{path: "runtime/src/main.rs", purpose: "Bootstrap the client"},
-		{path: "runtime/src/contract.rs", purpose: "Decode and validate the manifest"},
-		{path: "runtime/src/state.rs", purpose: "Track epochs, mode and health separately"},
-		{path: "runtime/src/reconcile.rs", purpose: "Compare observations with intended changes"},
-		{path: "runtime/src/adapters/", purpose: "Separate Pinnacle, D-Bus, systemd and telemetry integration"},
+		{path: "src/cue/app.cue", purpose: "Select the one desktop profile"},
+		{path: "src/cue/platform/pinnacle/", purpose: "Schema, domain policies and projections"},
+		{path: "crates/runtime/Cargo.toml", purpose: "Build the proposed client"},
+		{path: "crates/runtime/src/main.rs", purpose: "Bootstrap the client"},
+		{path: "crates/runtime/src/contract.rs", purpose: "Decode and validate the manifest"},
+		{path: "crates/runtime/src/state.rs", purpose: "Track epochs, mode and health separately"},
+		{path: "crates/runtime/src/reconcile.rs", purpose: "Compare observations with intended changes"},
+		{path: "crates/runtime/src/adapters/", purpose: "Separate Pinnacle, D-Bus, systemd and telemetry integration"},
 		{path: "tests/", purpose: "Exercise invariants and adapter parity"},
 	]
 }

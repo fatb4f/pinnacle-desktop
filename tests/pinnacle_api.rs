@@ -3,7 +3,7 @@
 #![allow(dead_code)]
 
 include!("../generated/pinnacle.rs");
-#[path = "../rust/src/register.rs"]
+#[path = "../crates/signal-contract/src/register.rs"]
 mod register;
 
 use pinnacle_api::{

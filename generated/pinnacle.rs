@@ -1,4 +1,4 @@
-// Generated from platform/pinnacle/binds.cue.
+// Generated from src/cue/platform/pinnacle/binds.cue.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Terminal,

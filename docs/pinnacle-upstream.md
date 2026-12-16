@@ -6,7 +6,7 @@ The nine links below point to the wiki **at the v0.2.4 tag**. Its [wiki index](h
 
 ## Documentation mapped to Rust
 
-Rust paths below are relative to `pinnacle_api`. The table describes upstream capabilities. The [desktop profile](../platform/pinnacle/) uses only the default layer with one internal tag per output, no numbered navigation and no visible tag names. [Directional navigation](../platform/pinnacle/focus.cue) stays on the same output. The overview can select visible windows across outputs. [Future modes](../platform/pinnacle/policy.cue) must bind Escape directly to the default layer.
+Rust paths below are relative to `pinnacle_api`. The table describes upstream capabilities. The [desktop profile](../src/cue/platform/pinnacle/) uses only the default layer with one internal tag per output, no numbered navigation and no visible tag names. [Directional navigation](../src/cue/platform/pinnacle/focus.cue) stays on the same output. The overview can select visible windows across outputs. [Future modes](../src/cue/platform/pinnacle/policy.cue) must bind Escape directly to the default layer.
 
 | Domain | Tagged v0.2.4 wiki | Verified API and consequence |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Rust paths below are relative to `pinnacle_api`. The table describes upstream ca
 
 ## Registration, IPC and observable effects
 
-[The CUE operation list](../platform/pinnacle/ipc.cue) selects **43 RPCs across eight services**. It records the fully qualified method path, request and response message types, and streaming flags. The descriptor digest covers all fields and enum values in the eight service packages and their shared util package. [The wire probe](../tests/check_pinnacle_wire.py) sorts those nine descriptor files by name before deterministic serialization and SHA-256. A change to an unused method in one of those files also requires review. Other upstream operations such as setting the XKB configuration or querying output focus are outside that list.
+[The CUE operation list](../src/cue/platform/pinnacle/ipc.cue) selects **43 RPCs across eight services**. It records the fully qualified method path, request and response message types, and streaming flags. The descriptor digest covers all fields and enum values in the eight service packages and their shared util package. [The wire probe](../tests/check_pinnacle_wire.py) sorts those nine descriptor files by name before deterministic serialization and SHA-256. A change to an unused method in one of those files also requires review. Other upstream operations such as setting the XKB configuration or querying output focus are outside that list.
 
 | Wire service | Request and response | What the result establishes |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ The candidate `generated/desktop.json` and terminal matrix `generated/bindings.t
 - [`toggle_maximized()` and `toggle_fullscreen()`](https://github.com/pinnacle-comp/pinnacle/blob/v0.2.4/api/rust/src/window.rs#L328-L366) control distinct window states. Neither guarantees browser UI behavior. [`window::begin_move(button)` and `window::begin_resize(button)`](https://github.com/pinnacle-comp/pinnacle/blob/v0.2.4/api/rust/src/window.rs#L91-L143) act on the window under the pointer while the button is held.
 - [Directional search](https://github.com/pinnacle-comp/pinnacle/blob/v0.2.4/src/api/window/v1.rs#L239-L275) considers mapped geometry across outputs. Filter candidates for a same-output policy and retain focus if none qualify. [`WindowHandle::output()`](https://github.com/pinnacle-comp/pinnacle/blob/v0.2.4/api/rust/src/window.rs#L707-L720) reports first-tag ownership. [Focus eligibility](https://github.com/pinnacle-comp/pinnacle/blob/v0.2.4/src/api/window.rs#L99-L142) uses geometric overlap. These can differ for spanning windows.
 - A desktop without visible tag names or numbered navigation still needs [internal tags for window mapping](https://github.com/pinnacle-comp/pinnacle/blob/v0.2.4/src/handlers.rs#L187-L197). [One active tag per output](https://github.com/pinnacle-comp/pinnacle/blob/v0.2.4/api/rust/src/output.rs#L113-L142) is a local policy. Check output reconnects, missing destinations, focused-window actions and hardware keys in a separate runtime test.
-- The [telemetry contract](../platform/pinnacle/schema.cue) permits only a bounded, nonblocking `try_send` of an action ID from a callback. Drop events on overflow or disconnect. [Queue tests](../rust/src/pinnacle.rs) cover full and disconnected channels. Action export is disabled. A complete exporter and its shutdown behavior remain untested.
+- The [telemetry contract](../src/cue/platform/pinnacle/schema.cue) permits only a bounded, nonblocking `try_send` of an action ID from a callback. Drop events on overflow or disconnect. [Queue tests](../crates/signal-contract/src/pinnacle.rs) cover full and disconnected channels. Action export is disabled. A complete exporter and its shutdown behavior remain untested.
 
 ## Reproduction
 
