@@ -1,0 +1,51 @@
+{
+  "request": {
+    "desired": {
+      "route": "otel-exposed",
+      "role": "child",
+      "title": "Investigate an apparently frozen WezTerm viewport",
+      "scope": "Reproduce a synthetic display incident. A mux disconnect alone does not prove causality.",
+      "issue": {
+        "apiVersion": "factory.tracker/v1",
+        "kind": "EvidenceDerivedIssue",
+        "origin": "evidence-derived",
+        "entity": {
+          "kind": "runtime",
+          "id": "wezterm"
+        },
+        "issue_class": "display",
+        "slug": "viewport-stall",
+        "state": "backlog",
+        "priority": "p2",
+        "runs": [
+          {
+            "kind": "run",
+            "ref": "synthetic-run-1"
+          }
+        ],
+        "evidence": [
+          {
+            "kind": "evidence",
+            "ref": "synthetic-observation-1"
+          }
+        ],
+        "admission": {
+          "authority": "testdata/exposed.json",
+          "decision": "Admit the synthetic symptom for investigation only."
+        }
+      },
+      "resolutionPolicy": "A controlled replay must verify viewport and PTY alignment and responsiveness."
+    },
+    "observed": {
+      "complete": true,
+      "matches": [],
+      "parents": [
+        {
+          "key": "engineering:project:otel-exposed:architecture:umbrella",
+          "number": 102,
+          "state": "open"
+        }
+      ]
+    }
+  }
+}

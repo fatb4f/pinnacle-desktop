@@ -1,0 +1,50 @@
+{
+  "request": {
+    "desired": {
+      "route": "otel-native",
+      "role": "child",
+      "title": "Record numeric terminal geometry",
+      "scope": "Extend the diagnostic event contract. Exclude terminal content and user input.",
+      "issue": {
+        "apiVersion": "factory.tracker/v1",
+        "kind": "EngineeringWorkIssue",
+        "origin": "engineering-intent",
+        "entity": {
+          "kind": "contract",
+          "id": "desktop.events"
+        },
+        "work": {
+          "class": "schema",
+          "slug": "terminal-geometry"
+        },
+        "state": "ready",
+        "priority": "p1",
+        "objective": "Capture a viewport change with dimensions only.",
+        "authority": [
+          {
+            "role": "semantic",
+            "path": "policy.cue"
+          }
+        ],
+        "acceptance": [
+          {
+            "id": "numeric-only",
+            "statement": "The fixture exports only numeric dimensions.",
+            "state": "pending"
+          }
+        ]
+      }
+    },
+    "observed": {
+      "complete": true,
+      "matches": [],
+      "parents": [
+        {
+          "key": "engineering:project:otel:architecture:umbrella",
+          "number": 101,
+          "state": "open"
+        }
+      ]
+    }
+  }
+}
