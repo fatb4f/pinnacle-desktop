@@ -5,11 +5,13 @@ import "example.org/desktop/.admin/contracts/pilot/modules"
 
 #Architecture:        modules.#Architecture
 #Edge:                modules.#Edge
+#Grant:               modules.#Grant
 #Identity:            modules.#Identity
 #Issue:               modules.#Issue
 #Label:               modules.#Label
 #Message:             modules.#Message
 #Milestone:           modules.#Milestone
+#Page:                modules.#Page
 #Plan:                modules.#Plan
 #Provenance:          modules.#Provenance
 #Request:             modules.#Request

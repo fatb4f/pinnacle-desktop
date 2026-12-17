@@ -20,6 +20,8 @@ import model "example.org/desktop/.admin/contracts/template"
 			{name: "#Snapshot", kind: "schema", doc: "Snapshot wire contract."},
 			{name: "#Message", kind: "schema", doc: "Message wire contract."},
 			{name: "#Provenance", kind: "schema", doc: "Provenance wire contract."},
+			{name: "#Page", kind: "schema", doc: "Ordered message identifiers and pagination cursor receipt."},
+			{name: "#Grant", kind: "schema", doc: "Operator-approved additions for one pinned source."},
 			{name: "#Request", kind: "schema", doc: "Request wire contract."},
 			{name: "#Plan", kind: "schema", doc: "Plan wire contract."},
 			{name: "edges", kind: "value", doc: "Ordered set of seven permitted additions."},
