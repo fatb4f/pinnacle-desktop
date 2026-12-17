@@ -1,0 +1,81 @@
+name: Contract assets
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'integration/**', 'fragment/**']
+    paths:
+      - '.admin/contracts/ci/**'
+      - '.github/workflows/contract-assets.yml'
+  pull_request:
+    paths:
+      - '.admin/contracts/ci/**'
+      - '.github/workflows/contract-assets.yml'
+permissions:
+  contents: read
+
+jobs:
+  inputs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify cache handling
+        run: python3 -IB .admin/contracts/ci/test_cache.py
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Restore exact Linux inputs
+        id: restore
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ runner.temp }}/pinnacle-cache
+          key: pinnacle-v1-linux-amd64-${{ hashFiles('.admin/contracts/ci/assets/assets.cue', '.admin/contracts/ci/cache.py') }}
+      - name: Verify pins, build missing compiler and replay offline
+        run: |
+          set -euo pipefail
+          cache="$RUNNER_TEMP/pinnacle-cache"
+          python3 -IB .admin/contracts/ci/cache.py --cache "$cache" --out "$RUNNER_TEMP/tools"
+          python3 -IB .admin/contracts/ci/cache.py --cache "$cache" --out "$RUNNER_TEMP/replay" --offline
+          for asset in cue cue-edge otelcol-contrib pinnacle/Cargo.lock; do
+            cmp "$RUNNER_TEMP/tools/$asset" "$RUNNER_TEMP/replay/$asset"
+          done
+      - name: Save verified inputs on push
+        if: github.event_name == 'push' && steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ runner.temp }}/pinnacle-cache
+          key: ${{ steps.restore.outputs.cache-primary-key }}
+      - name: Compile matching Pinnacle without Snowcap
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          # Pinnacle's API imports empty.proto, shipped separately from protoc.
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config \
+            protobuf-compiler libprotobuf-dev libwayland-dev libxkbcommon-dev libudev-dev \
+            libinput-dev libgbm-dev libseat-dev libsystemd-dev libegl-dev xwayland \
+            liblua5.4-dev libdisplay-info-dev libdrm-dev libxcb1-dev
+          test -r /usr/include/google/protobuf/empty.proto
+          cd "$RUNNER_TEMP/tools"
+          rust=$(python3 -I -c 'import json;print(json.load(open("build-inputs.json"))["plan"]["pinnacle"]["rust"])')
+          rustup toolchain install "$rust" --profile minimal --no-self-update
+          export RUSTUP_TOOLCHAIN="$rust" CARGO_PROFILE_DEV_DEBUG=0
+          cd pinnacle
+          cargo fetch --locked
+          cargo build --frozen -p pinnacle --bin pinnacle --no-default-features --message-format=json-render-diagnostics > ../cargo.jsonl
+          sha256sum target/debug/pinnacle > ../pinnacle.sha256
+          rustc -vV > ../rustc.txt
+      - name: Record build metadata only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: pinnacle-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/tools/build-inputs.json
+            ${{ runner.temp }}/tools/pinnacle.sha256
+            ${{ runner.temp }}/tools/rustc.txt
+          retention-days: 7
+          if-no-files-found: warn
