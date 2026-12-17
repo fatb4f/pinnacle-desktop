@@ -17,6 +17,8 @@ Each `main.cue` binds an umbrella, milestone, source pin, issue, combined checks
 
 Worktrees derives its lifecycle fragment from the existing package entry point and retains the separate instructions authority. Template examples remain fixtures. The proposals describe work and its verification obligations. The scope does not imply that outstanding changes have landed. In particular, [#7](https://github.com/fatb4f/pinnacle-desktop/pull/7), [#8](https://github.com/fatb4f/pinnacle-desktop/pull/8) and the [integration model](https://github.com/fatb4f/pinnacle-desktop/issues/9) remain separate. No issue creation is a review or a passing runtime observation.
 
+The local #53 extension proposes ownership of the private plugin alongside the projected guidance. The pilot requires #52. Keep the draft #8 adapter on its own proposal and check both pinned interfaces. Validate all plugin paths and evidence before seeking approval. This declaration alone grants no new authority.
+
 ## Offline verification
 
 From a checkout with the pinned commit available, use CUE v0.18.0 and Python 3.12 or newer.
