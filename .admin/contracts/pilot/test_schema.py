@@ -1,8 +1,9 @@
 """Projection and closed input checks. No credentials or provider required."""
+
 import json
-from pathlib import Path
 import subprocess
 import unittest
+from pathlib import Path
 
 from pydantic import ValidationError
 
@@ -12,10 +13,12 @@ from generated import Edge, Identity, Snapshot
 class Schema(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.data = json.loads(subprocess.check_output(
-            ["cue", "export", ".", "-e", "{ids:pins, links:edges}"],
-            cwd=Path(__file__).parent,
-        ))
+        cls.data = json.loads(
+            subprocess.check_output(
+                ["cue", "export", ".", "-e", "{ids:pins, links:edges}"],
+                cwd=Path(__file__).parent,
+            )
+        )
 
     def test_public_inventory(self):
         pins = Identity.model_validate(self.data["ids"])
@@ -28,8 +31,14 @@ class Schema(unittest.TestCase):
 
     def test_closed_wire_types(self):
         links = self.data["links"]
-        state = dict(complete=True, errors=[], revision="r", identity=self.data["ids"],
-                     forward=links, reverse=links)
+        state = {
+            "complete": True,
+            "errors": [],
+            "revision": "r",
+            "identity": self.data["ids"],
+            "forward": links,
+            "reverse": links,
+        }
         self.assertEqual(Snapshot.model_validate(state).model_dump(), state)
         for defect in ({"complete": 1}, {"complete": "false"}, {"apply": True}):
             with self.assertRaises(ValidationError):

@@ -95,12 +95,29 @@ ports: {
 }
 
 #ValidateDiscoveryFn: func(r: #Request) -> bool
-_discovery:           func(r: #Request) -> bool: r.snapshot.complete && len(r.snapshot.errors) == 0 && r.snapshot.revision != "" && r.observed.complete && r.observed.matches == 1 && r.observed.turns == 1 && r.observed.status == "completed"
-#ValidateDiscovery:   #ValidateDiscoveryFn & _discovery
+_discovery: func(r: #Request) -> bool: {
+	let s = r.snapshot
+	let ids = s.identity
+	let source = r.observed
+	result: s.complete && len(s.errors) == 0 && s.revision != "" &&
+		len(ids.issues) == len(pins.issues) && len(ids.labels) == len(pins.labels) &&
+		len(ids.milestones) == len(pins.milestones) &&
+		source.complete && source.matches == 1 && source.turns == 1 &&
+		source.status == "completed"
+}.result
+#ValidateDiscovery: #ValidateDiscoveryFn & _discovery
 
 #ValidateIdentityFn: func(r: #Request) -> bool
-_identity:           func(r: #Request) -> bool: r.snapshot.identity == pins && r.observed == r.trusted && r.trusted.thread != "" && r.trusted.project != "" && r.trusted.title == "Host | Pilot | Governance" && r.trusted.intent =~ "^[0-9a-f]{64}$" && [for m in r.trusted.messages {m.role}] == ["user", "assistant"] && list.UniqueItems([for m in r.trusted.messages {m.id}]) && len([for m in r.trusted.messages if m.id == "" || m.digest !~ "^[0-9a-f]{64}$" {m}]) == 0
-#ValidateIdentity:   #ValidateIdentityFn & _identity
+_identity: func(r: #Request) -> bool: {
+	let t = r.trusted
+	let bad = [for m in t.messages if m.id == "" || m.digest !~ "^[0-9a-f]{64}$" {m}]
+	result: r.snapshot.identity == pins && r.observed == t &&
+		t.thread != "" && t.project != "" && t.title == "Host | Pilot | Governance" &&
+		t.intent =~ "^[0-9a-f]{64}$" &&
+		[for m in t.messages {m.role}] == ["user", "assistant"] &&
+		list.UniqueItems([for m in t.messages {m.id}]) && len(bad) == 0
+}.result
+#ValidateIdentity: #ValidateIdentityFn & _identity
 
 #ValidateGraphFn: func(s: #Snapshot) -> bool
 _graph:           func(s: #Snapshot) -> bool: s.forward == s.reverse && list.UniqueItems(s.forward) && len([for e in s.forward if !list.Contains(edges, e) {e}]) == 0
