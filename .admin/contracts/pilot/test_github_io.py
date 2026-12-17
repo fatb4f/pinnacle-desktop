@@ -27,7 +27,7 @@ def responses(pins, edges):
         "number": m.number,
         "title": m.title,
         "state": m.state,
-        "updated_at": "t",
+        "updated_at": "2026-12-17T01:02:03Z",
         "open_issues": 4,
         "closed_issues": 0,
     }
@@ -48,7 +48,7 @@ def responses(pins, edges):
             "title": r.title,
             "state": "open",
             "url": gh.ISSUES + str(n),
-            "updated_at": "t",
+            "updated_at": "2026-12-17T01:02:03Z",
             "body": "test",
             "labels": [tags[k] for k in r.labels],
             "milestone": ms if r.milestone else None,
@@ -59,7 +59,7 @@ def responses(pins, edges):
             "fullDatabaseId": str(r.id),
             "title": r.title,
             "state": "OPEN",
-            "updatedAt": "t",
+            "updatedAt": "2026-12-17T01:02:03Z",
             "body": "test",
             "labels": connection([labels[k] for k in r.labels]),
             "milestone": milestone if r.milestone else None,
@@ -67,7 +67,7 @@ def responses(pins, edges):
     graph["issues"] = connection(list(nodes.values()))
     graph["milestone"] = dict(
         milestone,
-        updatedAt="t",
+        updatedAt="2026-12-17T01:02:03Z",
         state="OPEN",
         pullRequests={"totalCount": 0},
         issues=connection([nodes[n] for n in m.members]),
@@ -259,6 +259,45 @@ class Transport(unittest.TestCase):
                 with self.assertRaises(gh.GitHubError):
                     self.raw_api("graphql")
                 run.assert_called_once()
+
+    def test_disagreeing_relationship_records(self):
+        for route, key, wrong in (
+            ("issues/11/sub_issues", "state", "closed"),
+            ("issues/13/dependencies/blocked_by", "title", "renamed"),
+            ("issues/12/dependencies/blocking", "body", "moved"),
+            (
+                "issues/11/sub_issues",
+                "repository_url",
+                "https://api.github.com/repos/other/project",
+            ),
+            ("issues/12/parent", "updated_at", "2026-12-17T02:03:04Z"),
+        ):
+            with self.subTest(route=route, key=key):
+                self.rest, _ = responses(self.pins, self.edges)
+                if route.endswith("/parent"):
+                    self.rest[route] = self.rest[route] | {key: wrong}
+                else:
+                    rows = self.rest[route]
+                    rows[0] = rows[0] | {key: wrong}
+                with self.assertRaises(gh.GitHubError):
+                    self.observer.read()
+
+    def test_malformed_versions_do_not_produce_a_revision(self):
+        for stamp in (
+            " ",
+            "\u200b",
+            "unknown",
+            None,
+            "2026-12-17T00:00:00",
+            "2026-13-32T05:00:00Z",
+        ):
+            with self.subTest(stamp=stamp):
+                self.graph["i12"]["updatedAt"] = stamp
+                self.rest["issues/12"]["updated_at"] = stamp
+                with self.assertRaises(gh.GitHubError):
+                    self.observer.independent()
+                with self.assertRaises(gh.GitHubError):
+                    self.observer.read()
 
     def test_incomplete_or_inconsistent_edges(self):
         self.rest["issues/11/sub_issues"].pop()

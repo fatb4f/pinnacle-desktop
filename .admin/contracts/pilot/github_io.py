@@ -8,6 +8,7 @@ Do not treat an exception during apply as evidence that nothing was written.
 import hashlib
 import json
 import subprocess
+from datetime import datetime
 from functools import wraps
 from pathlib import Path
 
@@ -15,7 +16,8 @@ from generated import Edge, Identity, Snapshot
 
 REPO = "fatb4f/pinnacle-desktop"
 ROOT = "repos/" + REPO
-ISSUES = "https://api.github.com/" + ROOT + "/issues/"
+REPOSITORY_URL = "https://api.github.com/" + ROOT
+ISSUES = REPOSITORY_URL + "/issues/"
 NUMBERS = range(10, 15)
 COUNTS = """query {
   repository(owner:"fatb4f", name:"pinnacle-desktop") {
@@ -217,7 +219,12 @@ def _snapshot(issues, labels, milestone, times, forward, reverse):
         _require(len(edges) == len(set(edges)))
         return [{"kind": k, "source": a, "target": b} for k, a, b in sorted(edges)]
 
-    _require(all(isinstance(t, str) and t for t in times))
+    # Hash only valid, timezone-aware provider versions. A nonempty hash
+    # of a missing or invalid updatedAt is not a usable precondition.
+    _require(len(times) == 1 + len(NUMBERS))
+    for value in times:
+        _require(isinstance(value, str) and "T" in value and value.isascii())
+        _require(datetime.fromisoformat(value).tzinfo is not None)
     return Snapshot.model_validate(
         {
             "complete": True,
@@ -275,6 +282,7 @@ class GitHub:
                 row["node_id"] == pin["node"]
                 and _number(row["id"]) == pin["id"]
                 and row["url"] == ISSUES + str(n)
+                and row.get("repository_url", REPOSITORY_URL) == REPOSITORY_URL
                 and "pull_request" not in row
             )
         return n
@@ -318,6 +326,27 @@ class GitHub:
         _require(len(selected) == len(self.labels))
         candidates = {self._ref(r): r for r in rows if self._candidate(r, r["labels"])}
         _require(sorted(candidates) == list(NUMBERS))
+
+        def reference(row):
+            # Sparse references may omit fields. If an endpoint supplies
+            # another version of an issue, it must agree with the inventory.
+            number = self._ref(row)
+            listed = candidates[number]
+            for key in (
+                "title",
+                "body",
+                "state",
+                "updated_at",
+                "labels",
+                "milestone",
+                "parent_issue_url",
+                "sub_issues_summary",
+                "issue_dependencies_summary",
+            ):
+                if key in row:
+                    _require(_same(row[key], listed.get(key)))
+            return number
+
         (m,) = [
             x
             for x in milestones
@@ -375,21 +404,21 @@ class GitHub:
                 )
             )
             if r.get("parent_issue_url") is not None:
-                parent = self._ref(_api(f"{ROOT}/{path}/parent"))
+                parent = reference(_api(f"{ROOT}/{path}/parent"))
                 _require(r["parent_issue_url"] == ISSUES + str(parent))
                 reverse.append(("parent", parent, n))
             children = _pages(path + "/sub_issues")
             _require(len(children) == _count(r["sub_issues_summary"]["total"]))
-            forward.extend(("parent", n, self._ref(child)) for child in children)
+            forward.extend(("parent", n, reference(child)) for child in children)
             for name in ("blocking", "blocked_by"):
                 edges = _pages(path + "/dependencies/" + name)
                 total = r["issue_dependencies_summary"]["total_" + name]
                 _require(len(edges) == _count(total))
                 for other in edges:
                     if name == "blocking":
-                        forward.append(("blocks", n, self._ref(other)))
+                        forward.append(("blocks", n, reference(other)))
                     else:
-                        reverse.append(("blocks", self._ref(other), n))
+                        reverse.append(("blocks", reference(other), n))
         return _snapshot(issues, selected, ms, times, forward, reverse)
 
     @_boundary
