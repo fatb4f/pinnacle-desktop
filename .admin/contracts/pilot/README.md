@@ -111,8 +111,10 @@ exercise wire responses in isolation. Running these same methods against the
 previous verification head at `028d4ab` produced 25 failing assertions
 including subtests. These probes measure malformed reads. They perform no live writes.
 
-The generated report counts machine starts and executed steps, including
-interruptions. These counts do not imply unique sequences or live GitHub trials.
+Each Hypothesis initialization generates a nonempty missing set, loses
+the first response and keeps the resulting partial state for subsequent
+rules. The generated report counts machine starts and executed steps,
+including these initialization calls. These counts do not imply unique sequences or live GitHub trials.
 
 The observer binds a fresh run and the Git revision before testing. The
 contract manifest covers pilot and template CUE and the module declaration.

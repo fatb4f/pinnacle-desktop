@@ -10,6 +10,7 @@ from hypothesis import strategies as st
 from hypothesis.configuration import set_hypothesis_home_dir
 from hypothesis.stateful import (
     RuleBasedStateMachine,
+    initialize,
     invariant,
     rule,
     run_state_machine_as_test,
@@ -33,6 +34,15 @@ def generated():
             # Count actual machine starts and completed rule calls. Hypothesis
             # may start additional machines while exploring a sequence.
             coverage["examples"] += 1
+
+        @initialize(links=st.sets(indices, min_size=1, max_size=len(EDGES)))
+        def interrupted_start(self, links):
+            # Do not depend on a random writer/execute/lose sequence occurring.
+            # Hypothesis chooses the missing set. The remaining rules see the
+            # durable prefix and must rediscover it on their next invocation.
+            self.missing = set(links)
+            self.client = Memory(EDGES[i] for i in sorted(links))
+            self._execute(True)
 
         @rule(index=indices)
         def concurrent_writer(self, index):
@@ -75,6 +85,9 @@ def generated():
 
         @rule(lose=st.booleans())
         def execute(self, lose):
+            self._execute(lose)
+
+        def _execute(self, lose):
             prior = len(self.client.calls)
             repaired = sorted(self.missing)
             self.client.lose_reply = lose
