@@ -1,4 +1,5 @@
 """Offline provider tests. Every GitHub call terminates at a mock boundary."""
+
 import subprocess
 import unittest
 from copy import deepcopy
@@ -9,44 +10,82 @@ from generated import Edge
 
 
 def connection(rows):
-    return dict(totalCount=len(rows), pageInfo={"hasNextPage": False}, nodes=rows)
+    return {"totalCount": len(rows), "pageInfo": {"hasNextPage": False}, "nodes": rows}
 
 
 def responses(pins, edges):
     """Render one synthetic copy in each wire format. Do not fetch issue bodies."""
-    m, = pins.milestones
-    tags = {l.id: dict(id=l.id, node_id=l.node, name=l.name) for l in pins.labels}
-    ms = dict(id=m.id, node_id=m.node, number=m.number, title=m.title, state=m.state,
-              updated_at="t", open_issues=4, closed_issues=0)
-    labels = {l.id: dict(id=l.node, name=l.name) for l in pins.labels}
-    milestone = dict(id=m.node, number=m.number, title=m.title)
-    graph = dict(labels=connection(list(labels.values())), milestones=connection([milestone]),
-                 pullRequests=connection([]))
+    (m,) = pins.milestones
+    tags = {l.id: {"id": l.id, "node_id": l.node, "name": l.name} for l in pins.labels}
+    ms = {
+        "id": m.id,
+        "node_id": m.node,
+        "number": m.number,
+        "title": m.title,
+        "state": m.state,
+        "updated_at": "t",
+        "open_issues": 4,
+        "closed_issues": 0,
+    }
+    labels = {l.id: {"id": l.node, "name": l.name} for l in pins.labels}
+    milestone = {"id": m.node, "number": m.number, "title": m.title}
+    graph = {
+        "labels": connection(list(labels.values())),
+        "milestones": connection([milestone]),
+        "pullRequests": connection([]),
+    }
     rest, rows, nodes = {}, {}, {}
     for r in pins.issues:
         n = r.number
-        rows[n] = dict(id=r.id, number=n, node_id=r.node, title=r.title, state="open",
-                       url=gh.ISSUES + str(n), updated_at="t", body="test",
-                       labels=[tags[k] for k in r.labels], milestone=ms if r.milestone else None)
-        nodes[n] = dict(id=r.node, number=n, fullDatabaseId=str(r.id), title=r.title,
-                        state="OPEN", updatedAt="t", body="test",
-                        labels=connection([labels[k] for k in r.labels]),
-                        milestone=milestone if r.milestone else None)
+        rows[n] = {
+            "id": r.id,
+            "number": n,
+            "node_id": r.node,
+            "title": r.title,
+            "state": "open",
+            "url": gh.ISSUES + str(n),
+            "updated_at": "t",
+            "body": "test",
+            "labels": [tags[k] for k in r.labels],
+            "milestone": ms if r.milestone else None,
+        }
+        nodes[n] = {
+            "id": r.node,
+            "number": n,
+            "fullDatabaseId": str(r.id),
+            "title": r.title,
+            "state": "OPEN",
+            "updatedAt": "t",
+            "body": "test",
+            "labels": connection([labels[k] for k in r.labels]),
+            "milestone": milestone if r.milestone else None,
+        }
     graph["issues"] = connection(list(nodes.values()))
-    graph["milestone"] = dict(milestone, updatedAt="t", state="OPEN",
-                              pullRequests={"totalCount": 0},
-                              issues=connection([nodes[n] for n in m.members]))
+    graph["milestone"] = dict(
+        milestone,
+        updatedAt="t",
+        state="OPEN",
+        pullRequests={"totalCount": 0},
+        issues=connection([nodes[n] for n in m.members]),
+    )
     rest["labels"] = list(tags.values())
     rest["milestones?state=all"] = [ms]
     rest["issues?state=all"] = list(reversed(rows.values()))
     for n, row in rows.items():
         path = f"issues/{n}"
-        parent = next((e.source for e in edges if e.kind == "parent" and e.target == n), None)
+        parent = next(
+            (e.source for e in edges if e.kind == "parent" and e.target == n), None
+        )
         children = [e.target for e in edges if e.kind == "parent" and e.source == n]
         deps = [e.target for e in edges if e.kind == "blocks" and e.source == n]
         needs = [e.source for e in edges if e.kind == "blocks" and e.target == n]
-        row.update(sub_issues_summary={"total": len(children)}, issue_dependencies_summary={
-            "total_blocking": len(deps), "total_blocked_by": len(needs)})
+        row.update(
+            sub_issues_summary={"total": len(children)},
+            issue_dependencies_summary={
+                "total_blocking": len(deps),
+                "total_blocked_by": len(needs),
+            },
+        )
         if parent:
             row["parent_issue_url"] = rows[parent]["url"]
             rest[path + "/parent"] = rows[parent]
@@ -54,10 +93,13 @@ def responses(pins, edges):
         rest[path + "/sub_issues"] = [rows[k] for k in children]
         rest[path + "/dependencies/blocking"] = [rows[k] for k in deps]
         rest[path + "/dependencies/blocked_by"] = [rows[k] for k in needs]
-        graph[f"i{n}"] = dict(nodes[n], parent=nodes.get(parent),
-                              subIssues=connection([nodes[k] for k in children]),
-                              blockedBy=connection([nodes[k] for k in needs]),
-                              blocking=connection([nodes[k] for k in deps]))
+        graph[f"i{n}"] = dict(
+            nodes[n],
+            parent=nodes.get(parent),
+            subIssues=connection([nodes[k] for k in children]),
+            blockedBy=connection([nodes[k] for k in needs]),
+            blocking=connection([nodes[k] for k in deps]),
+        )
     return rest, graph
 
 
@@ -94,11 +136,11 @@ class Transport(unittest.TestCase):
         self.rest["issues?state=all"].pop()
         with self.assertRaises(gh.GitHubError):
             self.observer.read()
-        page = [dict(id=i, node_id=f"x{i}") for i in range(100)]
+        page = [{"id": i, "node_id": f"x{i}"} for i in range(100)]
         self.api.side_effect = [page, [page[0]]]
         with self.assertRaises(gh.GitHubError):
             gh._pages("labels")
-        self.api.side_effect = [page, [dict(id=100, node_id="x100")]]
+        self.api.side_effect = [page, [{"id": 100, "node_id": "x100"}]]
         self.assertEqual(len(gh._pages("labels")), 101)
 
     def test_incomplete_or_inconsistent_edges(self):
@@ -108,12 +150,18 @@ class Transport(unittest.TestCase):
         self.graph["i11"]["subIssues"]["pageInfo"]["hasNextPage"] = True
         with self.assertRaises(gh.GitHubError):
             self.observer.independent()
-        self.api.side_effect = [{"data": {"repository": self.graph}, "errors": [{"code": 403}]}]
+        self.api.side_effect = [
+            {"data": {"repository": self.graph}, "errors": [{"code": 403}]}
+        ]
         with self.assertRaises(gh.GitHubError):
             self.observer.independent()
 
     def test_identity_substitution(self):
-        for key, wrong in (("number", 14), ("id", "replacement"), ("fullDatabaseId", "1")):
+        for key, wrong in (
+            ("number", 14),
+            ("id", "replacement"),
+            ("fullDatabaseId", "1"),
+        ):
             with self.subTest(key=key):
                 _, self.graph = responses(self.pins, self.edges)
                 links = self.graph["i13"]["blockedBy"]["nodes"]
@@ -134,10 +182,10 @@ class Transport(unittest.TestCase):
             self.executor.apply(edge)
             if edge.kind == "blocks":
                 path = f"issues/{edge.target}/dependencies/blocked_by"
-                body = dict(issue_id=ids[edge.source])
+                body = {"issue_id": ids[edge.source]}
             else:
                 path = f"issues/{edge.source}/sub_issues"
-                body = dict(sub_issue_id=ids[edge.target])
+                body = {"sub_issue_id": ids[edge.target]}
             self.api.assert_called_once_with(gh.ROOT + "/" + path, "POST", body)
         self.api.reset_mock()
         with self.assertRaises(gh.GitHubError):
