@@ -6,7 +6,7 @@ import subprocess
 from functools import lru_cache
 from pathlib import Path
 
-from generated import Edge, Executor, Plan, Provenance, Reader, Request, Snapshot
+from generated import Edge, Executor, Grant, Plan, Provenance, Reader, Request, Snapshot
 
 ROOT = Path(__file__).resolve().parent
 ERRORS = (
@@ -61,7 +61,7 @@ def _record(value, keys):
 
 def observe(source):
     """Project a private transcript in memory. No content reaches the CUE CLI."""
-    _record(source, "thread project title complete matches turns status messages")
+    _record(source, "thread project title complete matches turns status messages pages")
     rows = []
     if type(source["messages"]) is not list:
         raise ValueError("invalid message sequence")
@@ -75,7 +75,7 @@ def observe(source):
             if (
                 part["type"] != "text"
                 or type(part["text"]) is not str
-                or not part["text"]
+                or not part["text"].strip()
             ):
                 raise ValueError("invalid content component")
         rows.append(
@@ -90,7 +90,8 @@ def observe(source):
         for p in m["components"]
     ]
     return Provenance.model_validate(
-        source | {"messages": rows, "intent": _digest(intent)}
+        {k: v for k, v in source.items() if k != "pages"}
+        | {"messages": rows, "intent": _digest(intent)}
     ).model_dump()
 
 
@@ -109,12 +110,13 @@ def _normalize(raw):
     return obj.model_dump()
 
 
-def _request(snapshot, evidence, trusted, authorized):
+def _request(snapshot, evidence, trusted, grant):
     return Request(
         snapshot=_normalize(snapshot),
         observed=observe(evidence),
         trusted=trusted,
-        authorized=authorized,
+        pages=evidence["pages"],
+        grants=[] if grant is None else [grant],
     ).model_dump()
 
 
@@ -124,24 +126,24 @@ def _plan(request):
     ).model_dump()
 
 
-def plan(snapshot, *, evidence, trusted, authorized=False):
+def plan(snapshot, *, evidence, trusted, grant: Grant | None = None):
     """A hold on a malformed or unavailable input always has an empty change set."""
     try:
-        return _plan(_request(snapshot, evidence, trusted, authorized))
+        return _plan(_request(snapshot, evidence, trusted, grant))
     except ERRORS:
         return {"verdict": "hold", "changes": []}
 
 
-def _discover(reader: Reader, evidence, trusted, authorized):
-    primary = _request(reader.read(), evidence, trusted, authorized)
-    other = _request(reader.independent(), evidence, trusted, authorized)
+def _discover(reader: Reader, evidence, trusted, grant):
+    primary = _request(reader.read(), evidence, trusted, grant)
+    other = _request(reader.independent(), evidence, trusted, grant)
     if primary != other:
         raise ValueError("inconsistent discovery")
     return other
 
 
 def reconcile(
-    reader: Reader, executor: Executor, *, evidence, trusted, authorized=False
+    reader: Reader, executor: Executor, *, evidence, trusted, grant: Grant | None = None
 ):
     """Admit only a fresh plan. An uncertain result retires the entire plan.
 
@@ -159,7 +161,7 @@ def reconcile(
         }
 
     def discover():
-        return _discover(reader, evidence, trusted, authorized)
+        return _discover(reader, evidence, trusted, grant)
 
     try:
         request = discover()
@@ -220,6 +222,7 @@ def evidence():
         "matches": 1,
         "turns": 1,
         "status": "completed",
+        "pages": [{"cursor": "", "next": "", "ids": ["a", "b"]}],
         "messages": [
             {
                 "id": "a",

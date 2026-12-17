@@ -16,6 +16,11 @@ class Edge(Wire):
     target: int
 
 
+class Grant(Wire):
+    source: Provenance
+    additions: list[Edge]
+
+
 class Identity(Wire):
     issues: list[Issue]
     labels: list[Label]
@@ -55,6 +60,12 @@ class Milestone(Wire):
     members: list[int]
 
 
+class Page(Wire):
+    cursor: str
+    next: str
+    ids: list[str]
+
+
 class Plan(Wire):
     verdict: Literal['pass', 'repair', 'hold']
     changes: list[Edge]
@@ -76,7 +87,8 @@ class Request(Wire):
     snapshot: Snapshot
     observed: Provenance
     trusted: Provenance
-    authorized: bool
+    pages: list[Page]
+    grants: list[Grant]
 
 
 class Snapshot(Wire):

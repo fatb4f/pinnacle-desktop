@@ -19,8 +19,8 @@ ISSUES = "https://api.github.com/" + ROOT + "/issues/"
 NUMBERS = range(10, 15)
 COUNTS = """query {
   repository(owner:"fatb4f", name:"pinnacle-desktop") {
-    issues { totalCount } pullRequests { totalCount }
-    labels { totalCount } milestones { totalCount }
+    issues(first:1) { totalCount } pullRequests(first:1) { totalCount }
+    labels(first:1) { totalCount } milestones(first:1) { totalCount }
   }
 }"""
 # Fail closed when the independent observer cannot see a complete connection.
@@ -29,20 +29,20 @@ OBSERVE = (
     """
 query {
   repository(owner:"fatb4f", name:"pinnacle-desktop") {
-    labels(first:100) { totalCount pageInfo { hasNextPage } nodes { id name } }
+    labels(first:100) { ...Tags }
     milestones(first:100) {
-      totalCount pageInfo { hasNextPage } nodes { id number title }
+      totalCount pageInfo { hasNextPage hasPreviousPage } nodes { id number title }
     }
     milestone(number:1) {
-      id number title state updatedAt pullRequests { totalCount }
+      id number title state updatedAt pullRequests(first:1) { totalCount }
       issues(first:10) { ...Edges }
     }
     issues(first:100) {
-      totalCount pageInfo { hasNextPage }
+      totalCount pageInfo { hasNextPage hasPreviousPage }
       nodes { id number title body labels(first:100) { ...Tags } }
     }
     pullRequests(first:100) {
-      totalCount pageInfo { hasNextPage }
+      totalCount pageInfo { hasNextPage hasPreviousPage }
       nodes { id number title body labels(first:100) { ...Tags } }
     }
     """
@@ -51,15 +51,17 @@ query {
   }
 }
 fragment Tags on LabelConnection {
-  totalCount pageInfo { hasNextPage } nodes { id name }
+  totalCount pageInfo { hasNextPage hasPreviousPage } nodes { id name }
 }
 fragment Reference on Issue { id fullDatabaseId number }
 fragment Edges on IssueConnection {
-  totalCount pageInfo { hasNextPage } nodes { ...Reference }
+  totalCount pageInfo { hasNextPage hasPreviousPage } nodes { ...Reference }
 }
 fragment Details on Issue {
   ...Reference title body state updatedAt labels(first:10) { ...Tags }
   milestone { id number } parent { ...Reference }
+  subIssuesSummary { total }
+  issueDependenciesSummary { totalBlocking totalBlockedBy }
   subIssues(first:10) { ...Edges }
   blocking(first:10) { ...Edges }
   blockedBy(first:10) { ...Edges }
@@ -75,6 +77,30 @@ class GitHubError(RuntimeError):
 def _require(ok):
     if not ok:
         raise GitHubError("inconsistent or incomplete GitHub observation")
+
+
+def _count(value):
+    # Do not let True, 1.0 or cancelling negative counts establish completeness.
+    _require(type(value) is int and value >= 0)
+    return value
+
+
+def _number(value):
+    _require(type(value) is int and value > 0)
+    return value
+
+
+def _object(pairs):
+    obj = dict(pairs)
+    _require(len(obj) == len(pairs))
+    return obj
+
+
+def _same(left, right):
+    # Native identifiers and counts must agree in both type and value.
+    return json.dumps(left, sort_keys=True, allow_nan=False) == json.dumps(
+        right, sort_keys=True, allow_nan=False
+    )
 
 
 def _boundary(method):
@@ -129,12 +155,12 @@ def _api(endpoint, method="GET", data=None):
     )
     if proc.returncode:
         raise GitHubError("gh request failed")
-    return json.loads(proc.stdout)
+    return json.loads(proc.stdout, object_pairs_hook=_object)
 
 
 def _graphql(query):
     response = _api("graphql", "POST", {"query": query})
-    _require(not response.get("errors"))
+    _require(response.get("errors", []) == [])
     return response["data"]["repository"]
 
 
@@ -148,6 +174,9 @@ def _pages(path):
     for page in range(1, 21):
         part = _api(f"{ROOT}/{path}{sep}per_page=100&page={page}")
         _require(type(part) is list and len(part) <= 100)
+        for row in part:
+            _number(row["id"])
+            _require(isinstance(row["node_id"], str) and row["node_id"])
         rows.extend(part)
         if len(part) < 100:
             _unique(rows, "id")
@@ -156,12 +185,14 @@ def _pages(path):
     raise GitHubError("REST pagination budget exceeded")
 
 
-def _nodes(connection):
+def _nodes(connection, limit=100):
     rows = connection["nodes"]
     _require(
         connection["pageInfo"]["hasNextPage"] is False
+        and connection["pageInfo"]["hasPreviousPage"] is False
         and type(rows) is list
-        and len(rows) == connection["totalCount"]
+        and len(rows) == _count(connection["totalCount"]) <= limit
+        and all(isinstance(row["id"], str) and row["id"] for row in rows)
     )
     _unique(rows, "id")
     return rows
@@ -218,7 +249,10 @@ class GitHub:
         self.names = {l["name"].casefold() for l in self.labels.values()}
 
     def _candidate(self, row, tags):
-        body = (row.get("body") or "").casefold()
+        _number(row["number"])
+        _require(type(tags) is list)
+        # A missing body on an outsider can hide a second pilot marker.
+        body = "" if row["body"] is None else row["body"].casefold()
         return (
             row["number"] in NUMBERS
             or row["title"].strip().casefold() in self.titles
@@ -229,7 +263,7 @@ class GitHub:
 
     def _ref(self, row, *, graphql=False):
         """Join all three identifiers before reducing a reference to a number."""
-        n = row["number"]
+        n = _number(row["number"])
         pin = self.issues[n]
         if graphql:
             _require(
@@ -239,7 +273,7 @@ class GitHub:
         else:
             _require(
                 row["node_id"] == pin["node"]
-                and row["id"] == pin["id"]
+                and _number(row["id"]) == pin["id"]
                 and row["url"] == ISSUES + str(n)
                 and "pull_request" not in row
             )
@@ -249,17 +283,18 @@ class GitHub:
         node = row["id"] if graphql else row["node_id"]
         pin = self.labels[node]
         # GitHub's GraphQL Label and Milestone lack numeric database IDs.
-        _require(pin["name"] == row["name"] and (graphql or pin["id"] == row["id"]))
+        _require(pin["name"] == row["name"])
+        _require(graphql or pin["id"] == _number(row["id"]))
         return pin
 
     def _milestone(self, row, *, graphql=False):
         pin = self.milestone
         _require(
-            row["number"] == pin["number"]
+            _number(row["number"]) == pin["number"]
             and (
                 row["id"] == pin["node"]
                 if graphql
-                else (row["id"], row["node_id"]) == (pin["id"], pin["node"])
+                else (_number(row["id"]), row["node_id"]) == (pin["id"], pin["node"])
             )
         )
         return pin["id"]
@@ -270,12 +305,11 @@ class GitHub:
         rows = _pages("issues?state=all")
         labels = _pages("labels")
         milestones = _pages("milestones?state=all")
-        _require(
-            len(rows)
-            == counts["issues"]["totalCount"] + counts["pullRequests"]["totalCount"]
-            and len(labels) == counts["labels"]["totalCount"]
-            and len(milestones) == counts["milestones"]["totalCount"]
-        )
+        prs = sum("pull_request" in row for row in rows)
+        _require(prs == _count(counts["pullRequests"]["totalCount"]))
+        _require(len(rows) - prs == _count(counts["issues"]["totalCount"]))
+        _require(len(labels) == _count(counts["labels"]["totalCount"]))
+        _require(len(milestones) == _count(counts["milestones"]["totalCount"]))
         _unique(rows, "number")
         _unique(milestones, "number")
         selected = [
@@ -293,9 +327,9 @@ class GitHub:
         members = sorted(
             self._ref(r)
             for r in rows
-            if r["milestone"] and r["milestone"]["number"] == 1
+            if r["milestone"] is not None and _number(r["milestone"]["number"]) == 1
         )
-        _require(len(members) == m["open_issues"] + m["closed_issues"])
+        _require(len(members) == _count(m["open_issues"]) + _count(m["closed_issues"]))
         ms = {
             "id": self._milestone(m),
             "number": m["number"],
@@ -310,9 +344,16 @@ class GitHub:
             r = _api(f"{ROOT}/{path}")
             _require(self._ref(r) == n)
             listed = candidates[n]
+            for key in (
+                "parent_issue_url",
+                "sub_issues_summary",
+                "issue_dependencies_summary",
+            ):
+                if key in listed:
+                    _require(_same(listed[key], r.get(key)))
             _require(
                 all(
-                    r[k] == listed[k]
+                    _same(r[k], listed[k])
                     for k in (
                         "title",
                         "body",
@@ -328,7 +369,9 @@ class GitHub:
                 _issue(
                     r,
                     [self._label(l)["id"] for l in r["labels"]],
-                    self._milestone(r["milestone"]) if r["milestone"] else 0,
+                    self._milestone(r["milestone"])
+                    if r["milestone"] is not None
+                    else 0,
                 )
             )
             if r.get("parent_issue_url") is not None:
@@ -336,11 +379,12 @@ class GitHub:
                 _require(r["parent_issue_url"] == ISSUES + str(parent))
                 reverse.append(("parent", parent, n))
             children = _pages(path + "/sub_issues")
-            _require(len(children) == r["sub_issues_summary"]["total"])
+            _require(len(children) == _count(r["sub_issues_summary"]["total"]))
             forward.extend(("parent", n, self._ref(child)) for child in children)
             for name in ("blocking", "blocked_by"):
                 edges = _pages(path + "/dependencies/" + name)
-                _require(len(edges) == r["issue_dependencies_summary"]["total_" + name])
+                total = r["issue_dependencies_summary"]["total_" + name]
+                _require(len(edges) == _count(total))
                 for other in edges:
                     if name == "blocking":
                         forward.append(("blocks", n, self._ref(other)))
@@ -357,14 +401,18 @@ class GitHub:
             if l["name"].casefold() in self.names
         ]
         _require(len(labels) == len(self.labels))
-        candidates = [
-            r
-            for k in ("issues", "pullRequests")
-            for r in _nodes(repo[k])
-            if self._candidate(r, _nodes(r["labels"]))
-        ]
-        _require(sorted(r["number"] for r in candidates) == list(NUMBERS))
-        _require(all(self.issues[r["number"]]["node"] == r["id"] for r in candidates))
+        listed_issues = _nodes(repo["issues"])
+        pulls = _nodes(repo["pullRequests"])
+        for key in ("id", "number"):
+            _unique(listed_issues + pulls, key)
+        for row in pulls:
+            _require(not self._candidate(row, _nodes(row["labels"])))
+        candidates = {}
+        for row in listed_issues:
+            tags = _nodes(row["labels"])
+            if self._candidate(row, tags):
+                candidates[row["number"]] = row, tags
+        _require(sorted(candidates) == list(NUMBERS))
         (listed,) = [
             x
             for x in _nodes(repo["milestones"])
@@ -373,8 +421,8 @@ class GitHub:
         ]
         m = repo["milestone"]
         _require(
-            all(listed[k] == m[k] for k in ("id", "number", "title"))
-            and m["pullRequests"]["totalCount"] == 0
+            all(_same(listed[k], m[k]) for k in ("id", "number", "title"))
+            and _count(m["pullRequests"]["totalCount"]) == 0
         )
         ms = {
             "id": self._milestone(m, graphql=True),
@@ -382,23 +430,43 @@ class GitHub:
             "node": m["id"],
             "title": m["title"],
             "state": m["state"].lower(),
-            "members": sorted(self._ref(r, graphql=True) for r in _nodes(m["issues"])),
+            "members": sorted(
+                self._ref(r, graphql=True) for r in _nodes(m["issues"], 10)
+            ),
         }
         times, issues, forward, reverse = [m["updatedAt"]], [], [], []
         for n in NUMBERS:
             r = repo[f"i{n}"]
             _require(self._ref(r, graphql=True) == n)
             times.append(r["updatedAt"])
-            tags = [self._label(l, graphql=True)["id"] for l in _nodes(r["labels"])]
-            mid = self._milestone(r["milestone"], graphql=True) if r["milestone"] else 0
+            row, listed_tags = candidates[n]
+            _require(all(row[k] == r[k] for k in ("id", "title", "body")))
+            detail_tags = _nodes(r["labels"], 10)
+            _require(
+                sorted(detail_tags, key=lambda l: l["id"])
+                == sorted(listed_tags, key=lambda l: l["id"])
+            )
+            tags = [self._label(l, graphql=True)["id"] for l in detail_tags]
+            mid = (
+                self._milestone(r["milestone"], graphql=True)
+                if r["milestone"] is not None
+                else 0
+            )
             issues.append(_issue(r, tags, mid, graphql=True))
             if r["parent"] is not None:
                 reverse.append(("parent", self._ref(r["parent"], graphql=True), n))
-            for child in _nodes(r["subIssues"]):
+            children = _nodes(r["subIssues"], 10)
+            blocking = _nodes(r["blocking"], 10)
+            blocked_by = _nodes(r["blockedBy"], 10)
+            summary = r["issueDependenciesSummary"]
+            _require(len(children) == _count(r["subIssuesSummary"]["total"]))
+            _require(len(blocking) == _count(summary["totalBlocking"]))
+            _require(len(blocked_by) == _count(summary["totalBlockedBy"]))
+            for child in children:
                 forward.append(("parent", n, self._ref(child, graphql=True)))
-            for dependent in _nodes(r["blocking"]):
+            for dependent in blocking:
                 forward.append(("blocks", n, self._ref(dependent, graphql=True)))
-            for blocker in _nodes(r["blockedBy"]):
+            for blocker in blocked_by:
                 reverse.append(("blocks", self._ref(blocker, graphql=True), n))
         return _snapshot(issues, labels, ms, times, forward, reverse)
 
