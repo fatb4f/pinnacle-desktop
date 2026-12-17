@@ -111,11 +111,11 @@ class Schema(unittest.TestCase):
             with self.subTest(pages=pages):
                 self.assertFalse(call("ValidateDiscovery", request | {"pages": pages}))
         for key in ("thread", "project"):
-            bad = source | {key: "   "}
+            bad = source | {key: "\u200b\u00a0"}
             self.assertFalse(
                 call("ValidateIdentity", request | {"trusted": bad, "observed": bad})
             )
-        snapshot = request["snapshot"] | {"revision": "   "}
+        snapshot = request["snapshot"] | {"revision": "\x00"}
         self.assertFalse(call("ValidateDiscovery", request | {"snapshot": snapshot}))
 
 
