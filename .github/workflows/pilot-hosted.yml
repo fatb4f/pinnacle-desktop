@@ -1,0 +1,144 @@
+name: Hosted pilot schema qualification
+
+# Initial activation needs no change to main or to a pilot PR. An independent
+# reviewer approves the exact harness commit before it is pushed to this branch.
+on:
+  push:
+    branches: [ci/pilot-hosted-15]
+
+permissions: {}
+
+env:
+  PILOT_PR: '15'
+  PILOT_BASE: a737d267c26fd9de1f4fe01f032f99a695e5c4b8
+  PILOT_HEAD: e40ae153f8402a31f4fa7147cc8a2576155aec21
+
+jobs:
+  execute:
+    name: Execute fixed schema profile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      actions: read
+    steps:
+      - name: Fetch reviewed harness revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: harness-source
+          fetch-depth: 0
+          persist-credentials: false
+          submodules: false
+      - name: Fetch exact PR head
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.PILOT_HEAD }}
+          path: candidate-source
+          fetch-depth: 0
+          persist-credentials: false
+          submodules: false
+      - name: Create locked named test checkouts
+        run: |
+          git -C harness-source worktree add --lock --reason 'Reviewed hosted harness' -b "pinnacle-test/harness-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$RUNNER_TEMP/harness" "$GITHUB_SHA"
+          git -C candidate-source worktree add --lock --reason 'Exact pilot head; never commit' -b "pinnacle-test/schema-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$RUNNER_TEMP/candidate" "$PILOT_HEAD"
+      - name: Select exact Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.16'
+          cache: ''
+      - name: Install verified harness dependencies
+        run: |
+          python3 -m pip install --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/harness/.admin/contracts/pilot_ci/requirements-schema.txt"
+          curl -fsSL --retry 3 https://github.com/cue-lang/cue/releases/download/v0.18.0/cue_v0.18.0_linux_amd64.tar.gz -o "$RUNNER_TEMP/cue.tar.gz"
+          printf '%s  %s\n' '6f763cc20c42174344fbead70737714d63a50c3fa7ec71179e67974c4f9c5f81' "$RUNNER_TEMP/cue.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/cue.tar.gz" -C "$RUNNER_TEMP" cue
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Validate reviewed harness contract and independent tests
+        working-directory: ${{ runner.temp }}/harness/.admin/contracts/pilot_ci
+        run: |
+          cue vet -c ./...
+          python3 -IB project.py
+          python3 -B -m unittest -v test_verify test_github_read test_runner test_observe
+      - name: Discover current pilot before execution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -IB "$RUNNER_TEMP/harness/.admin/contracts/pilot_ci/github_read.py" snapshot --pr "$PILOT_PR" --base "$PILOT_BASE" --head "$PILOT_HEAD" --output "$RUNNER_TEMP/discovery-before.json"
+      - name: Build verified disposable tool image
+        run: python3 -IB "$RUNNER_TEMP/harness/.admin/contracts/pilot_ci/build_tools.py" --output "$RUNNER_TEMP/tool-image-id"
+      - name: Run fixed checks in networkless containers
+        run: |
+          python3 -IB "$RUNNER_TEMP/harness/.admin/contracts/pilot_ci/runner.py" --candidate "$RUNNER_TEMP/candidate" --pr "$PILOT_PR" --head "$PILOT_HEAD" --base "$PILOT_BASE" --run-dir "$RUNNER_TEMP/pilot-run" --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --backend docker --image "$(cat "$RUNNER_TEMP/tool-image-id")" --discovery "$RUNNER_TEMP/discovery-before.json"
+      - name: Retain normalized evidence separately from raw output
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pilot-15-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/pilot-run/target.json
+            ${{ runner.temp }}/pilot-run/toolchain.json
+            ${{ runner.temp }}/pilot-run/measurements.json
+            ${{ runner.temp }}/pilot-run/observations.otlp.json
+            ${{ runner.temp }}/pilot-run/results.json
+          if-no-files-found: error
+          retention-days: 1
+
+  observe:
+    name: Independently observe and preserve HOLD
+    needs: execute
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      actions: read
+    steps:
+      - name: Fetch reviewed observer revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: harness-source
+          fetch-depth: 0
+          persist-credentials: false
+          submodules: false
+      - name: Fetch candidate bytes only for independent measurement
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.PILOT_HEAD }}
+          path: candidate-source
+          fetch-depth: 0
+          persist-credentials: false
+          submodules: false
+      - name: Pin observer and measurement checkouts
+        run: |
+          git -C harness-source worktree add --lock --reason 'Independent observer source' -b "pinnacle-test/observer-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$RUNNER_TEMP/harness" "$GITHUB_SHA"
+          git -C candidate-source worktree add --lock --reason 'Read-only candidate measurement' -b "pinnacle-test/measurement-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$RUNNER_TEMP/candidate" "$PILOT_HEAD"
+      - name: Select exact Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.16'
+          cache: ''
+      - name: Fetch this attempt's data artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pilot-15-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/untrusted-evidence
+      - name: Verify fresh identities, results and provenance without candidate execution
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -IB "$RUNNER_TEMP/harness/.admin/contracts/pilot_ci/observe.py" --candidate "$RUNNER_TEMP/candidate" --evidence "$RUNNER_TEMP/untrusted-evidence" --pr "$PILOT_PR" --head "$PILOT_HEAD" --base "$PILOT_BASE" --output "$RUNNER_TEMP/hosted-decision.json"
+      - name: Retain explicit hosted decision
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pilot-decision-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hosted-decision.json
+          if-no-files-found: error
+          retention-days: 1

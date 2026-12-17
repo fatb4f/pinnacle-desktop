@@ -1,0 +1,166 @@
+{
+  "issues": [
+    {
+      "body_sha256": "e3a31905209e9b06a4d860ddab8b2d4d2f1b8ba934c91cb0f227dc4763446b61",
+      "id": 7066133771,
+      "labels": [
+        13509180042,
+        13509180104,
+        13509180275,
+        13509180355
+      ],
+      "milestone": 0,
+      "node_id": "I_kwDOWWHq_c8AAAABpSylCw",
+      "number": 10,
+      "pr": false,
+      "state": "open",
+      "title": "Pilot:Umbrella"
+    },
+    {
+      "body_sha256": "f4c2d9ba6e359875450e24c196fcfe9b5f17ec5cc72f6696050bd7ebbbf95097",
+      "id": 7066133976,
+      "labels": [
+        13509180042,
+        13509180176,
+        13509180275,
+        13509180355
+      ],
+      "milestone": 20636067,
+      "node_id": "I_kwDOWWHq_c8AAAABpSyl2A",
+      "number": 11,
+      "pr": false,
+      "state": "open",
+      "title": "Pilot:Implementation"
+    },
+    {
+      "body_sha256": "fadb1279e9138653001ec7262169d977875b109235af39ddc8539594c61770fa",
+      "id": 7066134224,
+      "labels": [
+        13509180042,
+        13509180219,
+        13509180275,
+        13509180355
+      ],
+      "milestone": 20636067,
+      "node_id": "I_kwDOWWHq_c8AAAABpSym0A",
+      "number": 12,
+      "pr": false,
+      "state": "open",
+      "title": "Pilot:Schema"
+    },
+    {
+      "body_sha256": "a8ffc7a3adc40f5b45ff43cfe0a08fad9a76eb7bf5a54aa87d3d098f01fa0007",
+      "id": 7066134477,
+      "labels": [
+        13509180042,
+        13509180219,
+        13509180275,
+        13509180355
+      ],
+      "milestone": 20636067,
+      "node_id": "I_kwDOWWHq_c8AAAABpSynzQ",
+      "number": 13,
+      "pr": false,
+      "state": "open",
+      "title": "Pilot:Adapter"
+    },
+    {
+      "body_sha256": "a76a8119f078890c02c572346b8351e903bcdcb4e5bf01685e8a5493d4e68a79",
+      "id": 7066134745,
+      "labels": [
+        13509180042,
+        13509180219,
+        13509180275,
+        13509180355
+      ],
+      "milestone": 20636067,
+      "node_id": "I_kwDOWWHq_c8AAAABpSyo2Q",
+      "number": 14,
+      "pr": false,
+      "state": "open",
+      "title": "Pilot:Verification"
+    }
+  ],
+  "labels": [
+    {
+      "id": 13509180042,
+      "name": "pilot:governance",
+      "node_id": "LA_kwDOWWHq_c8AAAADJTW6ig"
+    },
+    {
+      "id": 13509180104,
+      "name": "kind:umbrella",
+      "node_id": "LA_kwDOWWHq_c8AAAADJTW6yA"
+    },
+    {
+      "id": 13509180176,
+      "name": "kind:proposal",
+      "node_id": "LA_kwDOWWHq_c8AAAADJTW7EA"
+    },
+    {
+      "id": 13509180219,
+      "name": "kind:fragment",
+      "node_id": "LA_kwDOWWHq_c8AAAADJTW7Ow"
+    },
+    {
+      "id": 13509180275,
+      "name": "origin:conversation",
+      "node_id": "LA_kwDOWWHq_c8AAAADJTW7cw"
+    },
+    {
+      "id": 13509180355,
+      "name": "profile:offline",
+      "node_id": "LA_kwDOWWHq_c8AAAADJTW7ww"
+    }
+  ],
+  "milestone": {
+    "id": 20636067,
+    "members": [
+      11,
+      12,
+      13,
+      14
+    ],
+    "node_id": "MI_kwDOWWHq_c4BOuGj",
+    "number": 1,
+    "state": "open",
+    "title": "Pilot:Governance"
+  },
+  "relations": [
+    {
+      "kind": "parent",
+      "source": 10,
+      "target": 11
+    },
+    {
+      "kind": "parent",
+      "source": 11,
+      "target": 12
+    },
+    {
+      "kind": "parent",
+      "source": 11,
+      "target": 13
+    },
+    {
+      "kind": "parent",
+      "source": 11,
+      "target": 14
+    },
+    {
+      "kind": "blocks",
+      "source": 12,
+      "target": 13
+    },
+    {
+      "kind": "blocks",
+      "source": 12,
+      "target": 14
+    },
+    {
+      "kind": "blocks",
+      "source": 13,
+      "target": 14
+    }
+  ]
+}
