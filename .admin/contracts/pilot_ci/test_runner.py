@@ -193,6 +193,53 @@ class RequiredSuites(unittest.TestCase):
 
 
 class Isolation(unittest.TestCase):
+    def test_fixed_profile_grants_executable_scratch_only_to_worktrees(self):
+        for profile in POLICY.values():
+            executable = []
+            for check in profile["checks"]:
+                with self.subTest(pr=profile["pr"], check=check["name"]):
+                    self.assertIs(type(check["scratchExecutable"]), bool)
+                    command = runner.docker_command(
+                        FULL, Path("/tmp/candidate"), Path("/tmp/common.git"),
+                        Path(check["cwd"]), check["argv"], "scratch-policy-control",
+                        scratch_executable=check["scratchExecutable"],
+                    )
+                    options = command[command.index("--tmpfs") + 1].split(":", 1)[1].split(",")
+                    self.assertIn("nosuid", options)
+                    self.assertIn("nodev", options)
+                    if "exec" in options:
+                        executable.append(check["name"])
+                        self.assertNotIn("noexec", options)
+                    else:
+                        self.assertIn("noexec", options)
+            self.assertEqual(executable, ["worktrees.tests"])
+
+    def test_scratch_policy_rejects_non_boolean_values(self):
+        for value in ("false", "true", 0, 1, None):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "scratch execution policy"):
+                runner.docker_command(
+                    FULL, Path("/tmp/candidate"), Path("/tmp/common.git"), Path("."),
+                    ["true"], "scratch-policy-control", scratch_executable=value,
+                )
+
+    def test_cue_rejects_scratch_permissions_that_conflict_with_fixed_suite(self):
+        with tempfile.TemporaryDirectory() as folder:
+            control = Path(folder) / "scratch.json"
+            for name, executable, expected in (
+                ("worktrees.tests", True, 0), ("worktrees.tests", False, 1),
+                ("pilot.schema", False, 0), ("pilot.schema", True, 1),
+            ):
+                with self.subTest(name=name, executable=executable):
+                    control.write_text(json.dumps({
+                        "name": name, "scratchExecutable": executable, "cwd": ".",
+                        "argv": ["true"], "requiredFiles": ["control"], "tests": [],
+                    }))
+                    completed = subprocess.run(
+                        ["cue", "vet", "-c", "./modules", str(control), "-d", "#Check"],
+                        cwd=runner.HERE, capture_output=True, text=True,
+                    )
+                    self.assertEqual(completed.returncode, expected, completed.stdout + completed.stderr)
+
     def test_docker_boundary_is_nonroot_readonly_and_secret_free(self):
         with patch.dict(os.environ, {"GH_TOKEN": "untrusted-secret-marker", "AWS_SECRET_ACCESS_KEY": "another-secret"}):
             command = runner.docker_command(FULL, Path("/tmp/candidate"), Path("/tmp/common.git"), Path(".admin/contracts/pilot"), ["python3", "-B", "test.py"], "test-container")

@@ -54,6 +54,7 @@ class Binding(Wire):
 
 class Check(Wire):
     name: str
+    scratchExecutable: bool
     cwd: str
     argv: list[str]
     requiredFiles: list[str]

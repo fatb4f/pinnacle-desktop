@@ -12,11 +12,14 @@ import (
 #Check: {
 	_nonemptyArgs:  true & (len(argv) > 0)
 	_nonemptyFiles: true & (len(requiredFiles) > 0)
-	name!:          string
-	cwd!:           string
-	argv!:          [...string]
-	requiredFiles!: [...string]
-	tests!:         [...string]
+	// Only this fixed suite executes Git hooks inside disposable repositories.
+	_scratchMatchesCheck: true & (scratchExecutable == (name == "worktrees.tests"))
+	name!:                string
+	scratchExecutable!:   bool
+	cwd!:                 string
+	argv!:                [...string]
+	requiredFiles!:       [...string]
+	tests!:               [...string]
 }
 #Profile: {
 	pr!:           int
@@ -32,8 +35,9 @@ import (
 
 _baseline: [
 	{
-		"name": "layout.checkout"
-		"cwd":  "."
+		"name":              "layout.checkout"
+		"scratchExecutable": false
+		"cwd":               "."
 		"argv": [
 			"python3",
 			"-I",
@@ -50,8 +54,9 @@ _baseline: [
 		"tests": []
 	},
 	{
-		"name": "layout.index"
-		"cwd":  "."
+		"name":              "layout.index"
+		"scratchExecutable": false
+		"cwd":               "."
 		"argv": [
 			"python3",
 			"-I",
@@ -69,8 +74,9 @@ _baseline: [
 		"tests": []
 	},
 	{
-		"name": "layout.tests"
-		"cwd":  ".admin/contracts/tree"
+		"name":              "layout.tests"
+		"scratchExecutable": false
+		"cwd":               ".admin/contracts/tree"
 		"argv": [
 			"python3",
 			"-B",
@@ -101,8 +107,9 @@ _baseline: [
 		]
 	},
 	{
-		"name": "template.vet"
-		"cwd":  ".admin/contracts/template"
+		"name":              "template.vet"
+		"scratchExecutable": false
+		"cwd":               ".admin/contracts/template"
 		"argv": [
 			"cue",
 			"vet",
@@ -133,8 +140,9 @@ _baseline: [
 		"tests": []
 	},
 	{
-		"name": "template.checks"
-		"cwd":  ".admin/contracts/template"
+		"name":              "template.checks"
+		"scratchExecutable": false
+		"cwd":               ".admin/contracts/template"
 		"argv": [
 			"python3",
 			"-B",
@@ -164,8 +172,9 @@ _baseline: [
 		"tests": []
 	},
 	{
-		"name": "worktrees.projection"
-		"cwd":  ".admin/contracts/worktrees"
+		"name":              "worktrees.projection"
+		"scratchExecutable": false
+		"cwd":               ".admin/contracts/worktrees"
 		"argv": [
 			"python3",
 			"-IB",
@@ -185,8 +194,9 @@ _baseline: [
 		"tests": []
 	},
 	{
-		"name": "worktrees.tests"
-		"cwd":  ".admin/contracts/worktrees"
+		"name":              "worktrees.tests"
+		"scratchExecutable": true
+		"cwd":               ".admin/contracts/worktrees"
 		"argv": [
 			"python3",
 			"-B",
@@ -224,8 +234,9 @@ _baseline: [
 		]
 	},
 	{
-		"name": "testing.vet"
-		"cwd":  ".admin/contracts/testing"
+		"name":              "testing.vet"
+		"scratchExecutable": false
+		"cwd":               ".admin/contracts/testing"
 		"argv": [
 			"cue",
 			"vet",
@@ -286,8 +297,9 @@ _baseline: [
 		"tests": []
 	},
 	{
-		"name": "testing.checks"
-		"cwd":  ".admin/contracts/testing"
+		"name":              "testing.checks"
+		"scratchExecutable": false
+		"cwd":               ".admin/contracts/testing"
 		"argv": [
 			"python3",
 			"-B",
@@ -371,8 +383,9 @@ _baseline: [
 		"tests": []
 	},
 	{
-		"name": "pilot.vet"
-		"cwd":  ".admin/contracts/pilot"
+		"name":              "pilot.vet"
+		"scratchExecutable": false
+		"cwd":               ".admin/contracts/pilot"
 		"argv": [
 			"cue",
 			"vet",
@@ -410,8 +423,9 @@ _baseline: [
 		"tests": []
 	},
 	{
-		"name": "pilot.projection"
-		"cwd":  ".admin/contracts/pilot"
+		"name":              "pilot.projection"
+		"scratchExecutable": false
+		"cwd":               ".admin/contracts/pilot"
 		"argv": [
 			"python3",
 			"-IB",
@@ -448,8 +462,9 @@ _baseline: [
 		"tests": []
 	},
 	{
-		"name": "pilot.schema"
-		"cwd":  ".admin/contracts/pilot"
+		"name":              "pilot.schema"
+		"scratchExecutable": false
+		"cwd":               ".admin/contracts/pilot"
 		"argv": [
 			"python3",
 			"-B",
@@ -496,8 +511,9 @@ _baseline: [
 
 _adapter: [
 	{
-		"name": "pilot.controller"
-		"cwd":  ".admin/contracts/pilot"
+		"name":              "pilot.controller"
+		"scratchExecutable": false
+		"cwd":               ".admin/contracts/pilot"
 		"argv": [
 			"python3",
 			"-B",
@@ -548,8 +564,9 @@ _adapter: [
 		]
 	},
 	{
-		"name": "pilot.github_io"
-		"cwd":  ".admin/contracts/pilot"
+		"name":              "pilot.github_io"
+		"scratchExecutable": false
+		"cwd":               ".admin/contracts/pilot"
 		"argv": [
 			"python3",
 			"-B",
@@ -613,8 +630,9 @@ _adapter: [
 
 _verification: [
 	{
-		"name": "pilot.qualification"
-		"cwd":  ".admin/contracts/pilot"
+		"name":              "pilot.qualification"
+		"scratchExecutable": false
+		"cwd":               ".admin/contracts/pilot"
 		"argv": [
 			"python3",
 			"-B",
@@ -676,8 +694,9 @@ _verification: [
 		]
 	},
 	{
-		"name": "pilot.campaign-save"
-		"cwd":  ".admin/contracts/pilot"
+		"name":              "pilot.campaign-save"
+		"scratchExecutable": false
+		"cwd":               ".admin/contracts/pilot"
 		"argv": [
 			"python3",
 			"-B",
@@ -726,8 +745,9 @@ _verification: [
 		"tests": []
 	},
 	{
-		"name": "pilot.campaign-verify"
-		"cwd":  ".admin/contracts/pilot"
+		"name":              "pilot.campaign-verify"
+		"scratchExecutable": false
+		"cwd":               ".admin/contracts/pilot"
 		"argv": [
 			"python3",
 			"-B",

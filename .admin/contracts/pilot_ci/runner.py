@@ -183,14 +183,15 @@ def validate_result(check, returncode, output):
     return bool(passed), "completed" if passed else "missing-or-unsuccessful-test-result", len(row_ids)
 
 
-def docker_command(image, candidate, common_git, cwd, argv, name):
+def docker_command(image, candidate, common_git, cwd, argv, name, *, scratch_executable=False):
     require(DIGEST.fullmatch(image), "Docker image must be addressed by immutable image ID")
+    require(type(scratch_executable) is bool, "reviewed scratch execution policy required")
     for path in (candidate, common_git):
         require("," not in str(path) and "\n" not in str(path), "unsupported bind path")
     command = ["docker", "run", "--rm", "--name", name, "--network=none", "--read-only",
                "--cap-drop=ALL", "--security-opt=no-new-privileges", "--pids-limit=256",
                "--memory=2g", "--cpus=2", "--user=65534:65534",
-               "--tmpfs", "/tmp:rw,nosuid,nodev,size=256m,mode=1777",
+               "--tmpfs", "/tmp:rw," + ("exec" if scratch_executable else "noexec") + ",nosuid,nodev,size=256m,mode=1777",
                "--mount", f"type=bind,src={candidate},dst={candidate},readonly"]
     if not common_git.is_relative_to(candidate):
         command += ["--mount", f"type=bind,src={common_git},dst={common_git},readonly"]
@@ -295,7 +296,8 @@ def run(args):
         home.mkdir(mode=0o700)
         argv = [str(run_dir / "campaign") if arg == "{run_dir}" else arg for arg in check["argv"]]
         env = clean_env(str(args.python.parent) + ":" + str(args.cue.parent) + ":/usr/local/bin:/usr/bin:/bin", home)
-        command = docker_command(args.image, candidate, common_git, Path(check["cwd"]), argv, name) if mode == "hosted" else argv
+        command = docker_command(args.image, candidate, common_git, Path(check["cwd"]), argv, name,
+                                 scratch_executable=check["scratchExecutable"]) if mode == "hosted" else argv
         log = run_dir / (check["name"] + ".log")
         try:
             code, data = bounded_run(command, candidate / check["cwd"], env, log)

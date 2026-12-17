@@ -19,6 +19,7 @@
           ".admin/contracts/tree/test_tree.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -38,6 +39,7 @@
           ".admin/contracts/tree/test_tree.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -59,6 +61,7 @@
           ".admin/contracts/tree/test_tree.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": [
           "test_tree.TreeTests.test_clean_and_extensible",
           "test_tree.TreeTests.test_root_files_and_hidden_names",
@@ -102,6 +105,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -133,6 +137,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -154,6 +159,7 @@
           "AGENTS.md",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -178,6 +184,7 @@
           "AGENTS.md",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": true,
         "tests": [
           "test_worktrees.Worktrees.test_hook_retires_pair_retains_branches",
           "test_worktrees.Worktrees.test_plan_only_and_integration_without_test",
@@ -255,6 +262,7 @@
           ".admin/contracts/testing/scripts/project.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -340,6 +348,7 @@
           "src/cue/policy.cue",
           "src/cue/render.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -379,6 +388,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -417,6 +427,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -458,6 +469,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": [
           "test_schema.Schema.test_public_inventory",
           "test_schema.Schema.test_closed_wire_types",
@@ -492,6 +504,7 @@
           ".admin/contracts/tree/test_tree.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -511,6 +524,7 @@
           ".admin/contracts/tree/test_tree.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -532,6 +546,7 @@
           ".admin/contracts/tree/test_tree.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": [
           "test_tree.TreeTests.test_clean_and_extensible",
           "test_tree.TreeTests.test_root_files_and_hidden_names",
@@ -575,6 +590,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -606,6 +622,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -627,6 +644,7 @@
           "AGENTS.md",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -651,6 +669,7 @@
           "AGENTS.md",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": true,
         "tests": [
           "test_worktrees.Worktrees.test_hook_retires_pair_retains_branches",
           "test_worktrees.Worktrees.test_plan_only_and_integration_without_test",
@@ -728,6 +747,7 @@
           ".admin/contracts/testing/scripts/project.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -813,6 +833,7 @@
           "src/cue/policy.cue",
           "src/cue/render.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -852,6 +873,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -890,6 +912,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -931,6 +954,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": [
           "test_schema.Schema.test_public_inventory",
           "test_schema.Schema.test_closed_wire_types",
@@ -981,6 +1005,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": [
           "test_controller.Transitions.test_tampered_plan",
           "test_controller.Transitions.test_partial_execution",
@@ -1033,6 +1058,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": [
           "test_github_io.Transport.test_bidirectional_all_seven",
           "test_github_io.Transport.test_count_mismatch_and_duplicate_pages",
@@ -1079,6 +1105,7 @@
           ".admin/contracts/tree/test_tree.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -1098,6 +1125,7 @@
           ".admin/contracts/tree/test_tree.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -1119,6 +1147,7 @@
           ".admin/contracts/tree/test_tree.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": [
           "test_tree.TreeTests.test_clean_and_extensible",
           "test_tree.TreeTests.test_root_files_and_hidden_names",
@@ -1162,6 +1191,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -1193,6 +1223,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -1214,6 +1245,7 @@
           "AGENTS.md",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -1238,6 +1270,7 @@
           "AGENTS.md",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": true,
         "tests": [
           "test_worktrees.Worktrees.test_hook_retires_pair_retains_branches",
           "test_worktrees.Worktrees.test_plan_only_and_integration_without_test",
@@ -1315,6 +1348,7 @@
           ".admin/contracts/testing/scripts/project.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -1400,6 +1434,7 @@
           "src/cue/policy.cue",
           "src/cue/render.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -1439,6 +1474,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -1477,6 +1513,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -1518,6 +1555,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": [
           "test_schema.Schema.test_public_inventory",
           "test_schema.Schema.test_closed_wire_types",
@@ -1568,6 +1606,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": [
           "test_controller.Transitions.test_tampered_plan",
           "test_controller.Transitions.test_partial_execution",
@@ -1620,6 +1659,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": [
           "test_github_io.Transport.test_bidirectional_all_seven",
           "test_github_io.Transport.test_count_mismatch_and_duplicate_pages",
@@ -1687,6 +1727,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": [
           "test_qualification.Observer.test_measurement_binding",
           "test_qualification.Observer.test_coverage_tampering",
@@ -1749,6 +1790,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       },
       {
@@ -1799,6 +1841,7 @@
           ".admin/contracts/template/scripts/test_promotion.py",
           "cue.mod/module.cue"
         ],
+        "scratchExecutable": false,
         "tests": []
       }
     ],

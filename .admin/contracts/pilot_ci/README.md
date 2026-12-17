@@ -183,6 +183,11 @@ Each candidate command runs in a fresh nonroot container with no network,
 read-only source/Git mounts, a read-only root filesystem, dropped capabilities,
 no-new-privileges, bounded processes/memory/CPU, and an isolated temporary
 filesystem. Only the trusted host wrapper measures results and emits OTLP.
+The fixed CUE profile permits executable scratch space only for `worktrees.tests`,
+whose disposable repositories exercise their own temporary Git hooks. Its tmpfs
+uses explicit `exec,nosuid,nodev`; every other check uses explicit
+`noexec,nosuid,nodev`. Candidate source and Git storage remain read-only in both
+cases. Docker otherwise adds `noexec` by default even when `rw` is specified.
 Candidate stdout is bounded, saved privately and never forwarded to GitHub's
 workflow-command parser. Only normalized evidence and log digests are uploaded,
 with one-day retention; raw logs stay outside the artifact and Git.
