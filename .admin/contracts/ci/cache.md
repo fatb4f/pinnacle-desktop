@@ -6,10 +6,10 @@ and each fresh output directory outside the checkout.
 
 Export the runner inventory from the repository root with
 `cue export .admin/contracts/ci/assets/assets.cue -e runnerAssets`.
-The four `fetch` entries store archives. Only `edgeBinary` is compiled into
+The five `fetch` entries store archives. Only `edgeBinary` is compiled into
 the input cache. The `replay` map identifies files to rehash after extraction.
 The workflow saves only after offline replay with `--exact-store`, which
-rejects extra entries and rechecks all five objects without deleting anything.
+rejects extra entries and rechecks all six objects without deleting anything.
 Use a dedicated store for this mode. The `freshBuild` and `nestedCache`
 sections describe the separate producer and consumer of the compositor.
 
@@ -19,6 +19,7 @@ sections describe the separate producer and consumer of the compositor.
 | CUE master snapshot | Immutable commit, source archive SHA-256 and go.sum digest |
 | Snapshot compiler | Go 1.27.4, trimmed paths, disabled cgo and VCS metadata, expected executable digest |
 | OTel Collector Contrib v0.153.0 | Release archive and executable SHA-256 |
+| CPython 3.15.3 | Standalone Linux archive SHA-256, single regular interpreter member and isolated version probe |
 | Pinnacle v0.2.4 | Commit, source archive SHA-256, workspace version and Cargo.lock digest |
 
 Run from the repository root with Python 3.12+, curl and Go 1.27.4 on PATH.
@@ -78,6 +79,50 @@ files, then verifies both the restored bytes and a new copy before running
 A verified copy is available to later steps in the same job through
 `PINNACLE_NESTED_EXE`. The workflow exercises the handoff without launching
 a desktop.
+
+## Downloadable Host tools
+
+After fresh compilation and an exact executable restore, pushes to `main`
+or `integration/desktop-ci` can publish a seven-day Actions artifact named
+`host-tools-linux-amd64-<run>-<attempt>`. Pull requests, fragment pushes
+and manual dispatches cannot publish this bundle. The separate
+`pinnacle-inputs-*` artifact contains build diagnostics only.
+
+The adapter compares the current checkout, plan, build recipe, fresh binary
+and restored copy before staging these five files. It validates the manifest
+against `#HostBundle` and binds the pin to the restored executable digest.
+
+| File | Purpose |
+| --- | --- |
+| `cue` | Policy compiler v0.18.0 |
+| `cue-edge` | Reviewed CUE master snapshot, available locally as `cue-master` |
+| `pinnacle` | Dev build for nested tests on a compatible Linux host with native libraries |
+| `python.tar.gz` | Relocatable CPython distribution including the standard library |
+| `manifest.json` | Commit, run, attempt, platform, recipe-executable pin and four file digests |
+
+The Python archive comes from the 20261215 python-build-standalone release.
+Review the version, URL and archive digest together when adopting a newer
+stable release. Keep the consumer's trusted pins in sync. Neither Python
+nor the master snapshot floats during replay.
+
+Choose an independently reviewed successful Contract assets push. Check
+its branch, commit, run and attempt, then take the artifact ID and SHA-256
+from that run's summary. Download the original ZIP before extracting it.
+
+```sh
+gh api "repos/fatb4f/pinnacle-desktop/actions/artifacts/$id/zip" > host-tools.zip
+printf '%s  host-tools.zip\n' "$sha256" | sha256sum --check -
+```
+
+Verify the exact inventory, manifest identity, trusted tool pins and all
+four hashes before executing anything. ZIP transfer loses executable modes.
+Install in a private directory, restore executable bits on the three binaries
+and unpack the Python distribution with a safe tar filter. Keep the nested
+Pinnacle build separate from the login compositor. Check native library
+compatibility with the Ubuntu 24.04 builder before using it on other
+distributions. Do not alias incompatible shared library versions.
+The bundle includes no
+session configuration and grants no qualification credit.
 
 ## Evidence boundary
 

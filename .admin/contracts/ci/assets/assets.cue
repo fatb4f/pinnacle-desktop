@@ -1,6 +1,8 @@
 // Inputs for the offline asset lane. The desktop ABI remains at v0.2.4.
 package assets
 
+import "strings"
+
 #SHA256:   string & =~"^[0-9a-f]{64}$"
 #Revision: string & =~"^[0-9a-f]{40}$"
 #Archive: {
@@ -16,6 +18,7 @@ package assets
 	platform:   "linux-amd64"
 	compiler!:  #Binary
 	collector!: #Binary
+	python!:    {version!: string, archive!: #Archive}
 	edge!: {
 		revision!: #Revision
 		archive!:  #Archive
@@ -39,6 +42,15 @@ assets: #Plan & {
 		}
 		member: "cue"
 		sha256: "602b58e9e6573f5b0523dd7584027341ce70c6d397b75cb8b50913f4c008e296"
+	}
+	// Latest stable CPython at the review date. Refresh the release and
+	// digest together so a replay never resolves a moving version.
+	python: {
+		version: "3.15.3"
+		archive: {
+			url:    "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.15.3%2B20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
+			sha256: "8b24d2ebd7326059c68fabc9101526523421fc54b3a56e89e77b113111677da5"
+		}
 	}
 	collector: {
 		archive: {
@@ -78,6 +90,7 @@ assets: #Plan & {
 	cache: {
 		for name, pin in {
 			stable:    assets.compiler.archive
+			python:    assets.python.archive
 			collector: assets.collector.archive
 			edge:      assets.edge.archive
 			pinnacle:  assets.pinnacle.archive
@@ -99,6 +112,7 @@ assets: #Plan & {
 	replay: {
 		"cue":                 assets.compiler.sha256
 		"cue-edge":            assets.edge.sha256
+		"python.tar.gz":       assets.python.archive.sha256
 		"otelcol-contrib":     assets.collector.sha256
 		"pinnacle/Cargo.lock": assets.pinnacle.lock
 	}
@@ -157,4 +171,22 @@ runnerAssets: #RunnerAssets
 	evidence!:         "pending"
 	decision!:         "hold"
 	compiledThisStep!: false
+}
+
+// Downloadable inputs for a dedicated Linux tool environment. The digest
+// of the entire GitHub artifact must be supplied independently by consumers.
+#HostBundle: {
+	kind!:     "host-tools-v1"
+	platform!: assets.platform
+	revision!: #Revision & !~"^0+$"
+	run!:      int & >0
+	attempt!:  int & >0
+	pin!:      string & =~"^[0-9a-f]{64}-[0-9a-f]{64}$"
+	files!: {
+		cue!:             assets.compiler.sha256
+		"cue-edge"!:      assets.edge.sha256
+		"python.tar.gz"!: assets.python.archive.sha256
+		pinnacle!:        #SHA256 & !~"^0+$" & strings.Split(pin, "-")[1]
+	}
+	qualificationEvidence!: false
 }

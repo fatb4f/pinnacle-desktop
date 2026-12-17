@@ -91,6 +91,39 @@ def command(*args, **kw):
     return subprocess.run(args, capture_output=True, check=True, text=True, **kw).stdout
 
 
+def verify_python(archive, spec):
+    """Probe only the pinned regular member. Never extract tar paths or links."""
+    require(valid(archive, spec["archive"]["sha256"]), "invalid Python archive")
+    member = "python/bin/python" + spec["version"].rsplit(".", 1)[0]
+    with TemporaryDirectory() as tmp:
+        binary = Path(tmp) / "python"
+        with tarfile.open(archive, "r:gz") as tar:
+            matches = [m for m in tar if m.name == member]
+            require(
+                len(matches) == 1 and matches[0].isfile(), "invalid Python executable"
+            )
+            with tar.extractfile(matches[0]) as src, binary.open("xb") as dst:
+                shutil.copyfileobj(src, dst)
+        binary.chmod(0o700)
+        version = command(
+            binary, "-ISB", "--version", cwd=tmp, env={"LC_ALL": "C"}, timeout=20
+        )
+        require(version.strip() == "Python " + spec["version"], "wrong Python version")
+
+
+def policy(cue):
+    require(valid(cue, BOOTSTRAP["sha256"]), "wrong policy compiler")
+    require(
+        command(cue, "version").splitlines()[0] == "cue version v0.18.0",
+        "wrong bootstrap",
+    )
+    command(cue, "vet", "-c", CONTRACT)
+    contract = json.loads(command(cue, "export", CONTRACT))
+    plan, runner = contract["assets"], contract["runnerAssets"]
+    require(plan["compiler"] == BOOTSTRAP, "bootstrap disagrees with CUE")
+    return plan, runner
+
+
 def compile_edge(source, out, go):
     env = dict(
         os.environ,
@@ -165,21 +198,17 @@ def prepare(cache, out, offline, exact_store=False):
 
     cue = out / "cue"
     unpack(archive("stable", BOOTSTRAP["archive"]), BOOTSTRAP, cue)
-    require(
-        command(cue, "version").splitlines()[0] == "cue version v0.18.0",
-        "wrong bootstrap",
-    )
-    subprocess.run([cue, "vet", "-c", CONTRACT], check=True)
-    contract = json.loads(command(cue, "export", CONTRACT))
-    plan, runner = contract["assets"], contract["runnerAssets"]
-    require(plan["compiler"] == BOOTSTRAP, "bootstrap disagrees with CUE")
+    plan, runner = policy(cue)
     inputs = runner["cache"]
     build = inputs["edgeBinary"]
     require(
         build["action"] == "go-build" and build["source"] == "edge", "unknown build"
     )
-    for name in ("stable", "collector", "edge", "pinnacle"):
+    for name in ("stable", "collector", "edge", "pinnacle", "python"):
         require(inputs[name]["action"] == "fetch", f"unexpected action for {name}")
+    python = out / "python.tar.gz"
+    shutil.copyfile(archive("python", inputs["python"]), python)
+    verify_python(python, plan["python"])
     collector = plan["collector"]
     unpack(
         archive("collector", inputs["collector"]), collector, out / "otelcol-contrib"
@@ -442,9 +471,108 @@ def pinnacle_cli(argv):
     print("key=" + policy["namespace"] + "-" + pin)
 
 
+def bundle(tools, pin, out):
+    """Recheck both sides of the push handoff. Publish only the allowlisted bytes."""
+    require(os.environ.get("GITHUB_EVENT_NAME") == "push", "expected a push")
+    run = int(os.environ["GITHUB_RUN_ID"])
+    attempt = int(os.environ["GITHUB_RUN_ATTEMPT"])
+    revision = os.environ["GITHUB_SHA"]
+    require(run > 0 and attempt > 0, "missing run identity")
+    require(
+        re.fullmatch("[0-9a-f]{40}", revision)
+        and revision != "0" * 40
+        and revision
+        == command("git", "rev-parse", "HEAD", cwd=CONTRACT.parent).strip(),
+        "wrong candidate revision",
+    )
+    require(not tools.is_symlink() and tools.is_dir(), "invalid tools directory")
+    require(not out.is_symlink() and not out.exists(), "bundle destination exists")
+    cue = tools / "cue"
+    plan, runner = policy(cue)
+    inputs = json.loads((tools / "build-inputs.json").read_text())
+    require(
+        fingerprint(inputs["plan"]) == fingerprint(plan)
+        and fingerprint(inputs["runnerAssets"]) == fingerprint(runner),
+        "asset plan drift",
+    )
+    identity = recipe(runner)
+    expected = binary_pin(identity, pin)
+    require(
+        valid(tools / "pinnacle/Cargo.lock", identity["build"]["cargoLock"]),
+        "lock drift",
+    )
+    producer = json.loads((tools / "pinnacle-build.json").read_text())
+    require(
+        fingerprint(producer) == fingerprint({"recipe": identity, "pin": pin}),
+        "producer mismatch",
+    )
+    binary = tools / "fresh-target/debug/pinnacle"
+    fresh_artifact(tools / "cargo.jsonl", binary)
+    require(valid(binary, expected), "producer binary mismatch")
+
+    with TemporaryDirectory(dir=out.parent) as tmp:
+        stage = Path(tmp) / "bundle"
+        note = nested_input(tools.parent / "nested", stage, identity, pin, run, attempt)
+        restored = json.loads((tools / "nested-input.json").read_text())
+        require(fingerprint(restored) == fingerprint(note), "restore mismatch")
+        files = {"pinnacle": expected}
+        for name in ("cue", "cue-edge", "python.tar.gz"):
+            sha = runner["replay"][name]
+            require(valid(tools / name, sha), f"invalid bundle input: {name}")
+            dest = stage / name
+            shutil.copyfile(tools / name, dest)
+            require(valid(dest, sha), f"invalid bundle copy: {name}")
+            if name != "python.tar.gz":
+                dest.chmod(0o700)
+            files[name] = sha
+        verify_python(stage / "python.tar.gz", plan["python"])
+        command(stage / "cue-edge", "vet", "-c", CONTRACT)
+        manifest = {
+            "kind": "host-tools-v1",
+            "platform": runner["platform"],
+            "revision": revision,
+            "run": run,
+            "attempt": attempt,
+            "pin": pin,
+            "files": files,
+            "qualificationEvidence": False,
+        }
+        data = json.dumps(manifest, sort_keys=True, indent=2) + "\n"
+        command(
+            stage / "cue",
+            "vet",
+            "-c",
+            CONTRACT,
+            "-d",
+            "#HostBundle",
+            "json:",
+            "-",
+            input=data,
+        )
+        require(
+            {p.name for p in stage.iterdir()} == set(files)
+            and all(valid(stage / name, sha) for name, sha in files.items()),
+            "unexpected bundle contents",
+        )
+        with (stage / "manifest.json").open("x") as stream:
+            stream.write(data)
+        stage.rename(out)
+
+
+def bundle_cli(argv):
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--tools", type=Path, required=True)
+    parser.add_argument("--pin", required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args(argv)
+    bundle(args.tools.absolute(), args.pin, args.out.absolute())
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["pinnacle"]:
         sys.exit(pinnacle_cli(sys.argv[2:]))
+    if sys.argv[1:2] == ["bundle"]:
+        sys.exit(bundle_cli(sys.argv[2:]))
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--cache", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
