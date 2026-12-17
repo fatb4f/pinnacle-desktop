@@ -11,7 +11,7 @@ proposal: model.#Proposal & {
 		"number": 4
 		"title":  "otel-testing"
 	}
-	"baseline": "2889b2d50600e1c66e8e9e9b0c2f88b68cb98c67"
+	"baseline": "ccd29a23527e430a113458097d4b8ffff33e18b1"
 	"status":   "merged-source"
 	"main": {
 		"issue":      6

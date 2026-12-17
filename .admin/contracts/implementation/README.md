@@ -1,6 +1,6 @@
 # Pinnacle Desktop implementation index
 
-This is the planning layer for [Host CI #18](https://github.com/fatb4f/pinnacle-desktop/issues/18). The [pinned main tree](https://github.com/fatb4f/pinnacle-desktop/tree/2889b2d50600e1c66e8e9e9b0c2f88b68cb98c67/.admin/contracts) contains five contract packages. The CI authority is proposed separately. [The inventory](inventory.json) includes all 59 original files, including examples, tests, scripts and documentation.
+This is the planning layer for [Host CI #18](https://github.com/fatb4f/pinnacle-desktop/issues/18). The [pinned main tree](https://github.com/fatb4f/pinnacle-desktop/tree/ccd29a23527e430a113458097d4b8ffff33e18b1/.admin/contracts) contains five contract packages. The CI authority is proposed separately. [The inventory](inventory.json) includes all 59 original files, including examples, tests, scripts and documentation.
 
 | Authority | Pinned files | Umbrella | Proposal | Milestone | Fragment issues |
 | --- | ---: | --- | --- | --- | --- |

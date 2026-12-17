@@ -7,6 +7,7 @@ proposal: fragments: "instructions": {
 	"owns": [
 		".admin/contracts/worktrees/instructions.cue",
 		"AGENTS.md",
+		".agents/AGENTS.md",
 		".admin/contracts/worktrees/DESKTOP.md",
 		".admin/contracts/worktrees/project.py",
 	]
