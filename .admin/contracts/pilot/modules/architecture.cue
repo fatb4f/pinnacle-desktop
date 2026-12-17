@@ -42,6 +42,12 @@ import model "example.org/desktop/.admin/contracts/template"
 			{name: "#CheckProgressFn", kind: "signature", doc: "Signature of CheckProgress."},
 			{name: "#CheckProgress", kind: "function", doc: "Accept exactly one observed addition before resuming.", signature: "#CheckProgressFn"},
 		]
+		"verification.cue": [
+			{name: "#VerifyConvergenceFn", kind: "signature", doc: "Signature of VerifyConvergence."},
+			{name: "#VerifyConvergence", kind: "function", doc: "Verify the complete topology independently of planning.", signature: "#VerifyConvergenceFn"},
+			{name: "#EvaluateQualificationFn", kind: "signature", doc: "Signature of EvaluateQualification."},
+			{name: "#EvaluateQualification", kind: "function", doc: "Evaluate revision-bound provisional evidence.", signature: "#EvaluateQualificationFn", promotion: {maxAgeSeconds: 3600, checks: ["discovery-completeness", "identity-integrity", "graph-integrity", "conflict-zero-write", "missing-link-recovery", "lost-response-recovery", "concurrent-drift", "conversation-integrity", "independent-verification", "idempotent-replay"]}},
+		]
 	}
 }
 
