@@ -37,6 +37,26 @@ import model "example.org/desktop/.admin/contracts/template"
 			{"name": "#EvaluateFn", "kind": "signature", "doc": "Hosted pilot EvaluateFn signature."}
 			{"name": "#Evaluate", "kind": "function", "doc": "Require authenticated, fresh, complete hosted evidence while preserving pilot hold.", "signature": "#EvaluateFn"}
 		]
+		"trust_adapter.cue": [
+			{name: "#TrustPolicy", kind: "schema", doc: "Independently commissioned principal fingerprints by role."}
+			{name: "#TrustSnapshot", kind: "schema", doc: "Timed readback of platform identity and effective reviews."}
+			{name: "#PlatformFacts", kind: "schema", doc: "Independent discovery, source and archive measurements."}
+			{name: "#EffectiveReview", kind: "schema", doc: "Authenticated effective review after supersession and withdrawal checks."}
+			{name: "#CandidateApproval", kind: "schema", doc: "Reviewed PR, head, base and tree."}
+			{name: "#HarnessApproval", kind: "schema", doc: "Reviewed workflow path, revision and harness bytes."}
+			{name: "#ObserverProof", kind: "schema", doc: "Authenticated observation subject and validity interval."}
+			{name: "#IsolationCheck", kind: "schema", doc: "Measured sandbox state of a required check."}
+			{name: "#IsolationProof", kind: "schema", doc: "Independent per-check runtime attestation."}
+			{name: "#TrustRequest", kind: "schema", doc: "Independent inputs to hosted qualification."}
+			{name: "#ReplayClaim", kind: "schema", doc: "All run and span keys for one transaction."}
+			{name: "#TrustPlan", kind: "schema", doc: "Non-admitting verdict and zero or one atomic claim."}
+			{name: "#ReplayReceipt", kind: "schema", doc: "Authenticated transaction response."}
+			{name: "#TrustResolution", kind: "schema", doc: "Preflight request, final clock and live ledger response."}
+			{name: "#PlanTrustFn", kind: "signature", doc: "PlanTrust signature."}
+			{name: "#PlanTrust", kind: "function", signature: "#PlanTrustFn", doc: "Derive the five gates and plan one replay transaction."}
+			{name: "#ResolveTrustFn", kind: "signature", doc: "ResolveTrust signature."}
+			{name: "#ResolveTrust", kind: "function", signature: "#ResolveTrustFn", doc: "Recheck evidence at completion and require one durable atomic response."}
+		]
 	}
 }
 

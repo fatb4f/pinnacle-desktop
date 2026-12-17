@@ -52,6 +52,15 @@ class Binding(Wire):
     profile: Literal['schema', 'adapter', 'verification']
 
 
+class CandidateApproval(Wire):
+    review: EffectiveReview
+    repository: str
+    pr: Annotated[int, Field(gt=0)]
+    head: OID
+    base: OID
+    tree: OID
+
+
 class Check(Wire):
     name: str
     scratchExecutable: bool
@@ -61,10 +70,59 @@ class Check(Wire):
     tests: list[str]
 
 
+class EffectiveReview(Wire):
+    reviewer: Digest
+    state: Literal['approved', 'dismissed', 'superseded', 'rejected', 'unknown']
+    reviewedNs: Nanos
+
+
 class EvidenceResult(Wire):
     consistent: bool
     reasons: list[str]
     required: list[str]
+
+
+class HarnessApproval(Wire):
+    head: OID
+    base: OID
+    review: EffectiveReview
+    repository: str
+    workflowRevision: OID
+    harnessDigest: Digest
+    workflowPath: str
+
+
+class IsolationCheck(Wire):
+    freshContainer: bool
+    privateTmpfs: bool
+    noHostSockets: bool
+    noHostSecrets: bool
+    check: str
+    scratchExecutable: bool
+    scratchNosuid: bool
+    scratchNodev: bool
+    scratchMiB: int
+    sourceReadOnly: bool
+    gitReadOnly: bool
+    rootReadOnly: bool
+    networkDisabled: bool
+    capabilitiesDropped: bool
+    noNewPrivileges: bool
+    uid: int
+    gid: int
+    pidsLimit: int
+    memoryMiB: int
+    cpus: int
+
+
+class IsolationProof(Wire):
+    observationsDigest: Digest
+    signer: Digest
+    target: Binding
+    imageDigest: Digest
+    issuedNs: Nanos
+    expiresNs: Nanos
+    checks: list[IsolationCheck]
 
 
 class Measured(Wire):
@@ -85,6 +143,32 @@ class Observation(Wire):
     passed: bool
 
 
+class ObserverProof(Wire):
+    signer: Digest
+    target: Binding
+    archiveDigest: Digest
+    imageDigest: Digest
+    observationsDigest: Digest
+    issuedNs: Nanos
+    expiresNs: Nanos
+
+
+class PlatformFacts(Wire):
+    target: Binding
+    activatedNs: Nanos
+    candidateApprovals: list[CandidateApproval]
+    harnessApprovals: list[HarnessApproval]
+    discoveryComplete: bool
+    identityCurrent: bool
+    workflowVerified: bool
+    cancelled: bool
+    observerFailed: bool
+    candidateAuthors: list[Digest]
+    harnessAuthors: list[Digest]
+    imageDigest: Digest
+    archiveDigest: Digest
+
+
 class Profile(Wire):
     pr: int
     issue: int
@@ -95,6 +179,27 @@ class Profile(Wire):
     approvedBase: str
     headRef: str
     checks: list[Check]
+
+
+class ReplayClaim(Wire):
+    contextDigest: Digest
+    ledger: Digest
+    nonce: Digest
+    requestedNs: Nanos
+    target: Binding
+    archiveDigest: Digest
+    imageDigest: Digest
+    observationsDigest: Digest
+    keys: list[str]
+
+
+class ReplayReceipt(Wire):
+    ledger: Digest
+    claim: ReplayClaim
+    outcome: Literal['committed', 'conflict', 'unavailable', 'partial', 'unknown']
+    atomic: bool
+    durable: bool
+    respondedNs: Nanos
 
 
 class Request(Wire):
@@ -132,6 +237,43 @@ class Trust(Wire):
     observerFailed: bool
 
 
+class TrustPlan(Wire):
+    verdict: Verdict
+    claims: list[ReplayClaim]
+
+
+class TrustPolicy(Wire):
+    candidateReviewers: list[Digest]
+    harnessReviewers: list[Digest]
+    observers: list[Digest]
+    attestors: list[Digest]
+    ledgers: list[Digest]
+
+
+class TrustRequest(Wire):
+    target: Binding
+    measured: Measured
+    observations: list[Observation]
+    nowNs: Nanos
+    nonce: Digest
+    policy: TrustPolicy
+    snapshot: TrustSnapshot
+    observerProofs: list[ObserverProof]
+    isolationProofs: list[IsolationProof]
+
+
+class TrustResolution(Wire):
+    confirmed: TrustSnapshot
+    request: TrustRequest
+    nowNs: Nanos
+    receipts: list[ReplayReceipt]
+
+
+class TrustSnapshot(Wire):
+    readNs: Nanos
+    platform: PlatformFacts
+
+
 class Verdict(Wire):
     decision: Literal['eligible', 'hold']
     pilotDecision: Literal['hold']
@@ -140,12 +282,26 @@ class Verdict(Wire):
 
 
 Binding.model_rebuild()
+CandidateApproval.model_rebuild()
 Check.model_rebuild()
+EffectiveReview.model_rebuild()
 EvidenceResult.model_rebuild()
+HarnessApproval.model_rebuild()
+IsolationCheck.model_rebuild()
+IsolationProof.model_rebuild()
 Measured.model_rebuild()
 Observation.model_rebuild()
+ObserverProof.model_rebuild()
+PlatformFacts.model_rebuild()
 Profile.model_rebuild()
+ReplayClaim.model_rebuild()
+ReplayReceipt.model_rebuild()
 Request.model_rebuild()
 Review.model_rebuild()
 Trust.model_rebuild()
+TrustPlan.model_rebuild()
+TrustPolicy.model_rebuild()
+TrustRequest.model_rebuild()
+TrustResolution.model_rebuild()
+TrustSnapshot.model_rebuild()
 Verdict.model_rebuild()

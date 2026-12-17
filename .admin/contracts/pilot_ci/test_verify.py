@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
-from copy import deepcopy
+import hashlib
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+from pathlib import Path
 
+import generated
 import verify
-
 
 BASE = "a737d267c26fd9de1f4fe01f032f99a695e5c4b8"
 HEADS = {
@@ -204,7 +205,7 @@ class IndependentVerifier(unittest.TestCase):
             ["cue", "export", ".", "-l", '"samples"', "json:", "-", "-e",
              "[for sample in samples {evidence: #EvidenceCheck(sample), verdict: #Evaluate(sample)}]"],
             cwd=Path(verify.__file__).parent,
-            input=json.dumps([row[1] for row in controls]), text=True, capture_output=True,
+            input=json.dumps([row[1] for row in controls]), text=True, capture_output=True, check=False,
         )
         self.assertEqual(run.returncode, 0, run.stderr)
         actual = json.loads(run.stdout)
@@ -244,7 +245,7 @@ class IndependentVerifier(unittest.TestCase):
             run = subprocess.run(["cue", "export", ".", "-l", '"review"', "json:", "-", "-e",
                                   "#EvidenceCheck(review).consistent"],
                                  cwd=Path(verify.__file__).parent, input=json.dumps(review),
-                                 text=True, capture_output=True)
+                                 text=True, capture_output=True, check=False)
             with self.subTest(case=name):
                 self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
 
@@ -363,7 +364,8 @@ class IndependentVerifier(unittest.TestCase):
             with self.assertRaises(verify.EvidenceError):
                 verify.ReplayLedger(root / "link")
             public = root / "public"
-            public.mkdir(mode=0o755)
+            public.mkdir()
+            public.chmod(0o755)  # Reproduce the public parent even under umask 077.
             with self.assertRaises(verify.EvidenceError):
                 verify.ReplayLedger(public / "outside.sqlite3")
 
@@ -383,14 +385,287 @@ class IndependentVerifier(unittest.TestCase):
                 (root / f"{name}.json").write_text(json.dumps(value))
             result = subprocess.run([sys.executable, "-IB", verify.__file__, str(root / "target.json"),
                                      str(root / "otlp.json"), str(root / "measured.json")],
-                                    capture_output=True, text=True)
+                                    capture_output=True, text=True, check=False)
             self.assertEqual(result.returncode, 1, result.stderr)
             self.assertEqual(json.loads(result.stdout)["decision"], "hold")
             for extra in (["--authenticated-external"], ["--trust", "true"], ["--now", "1"]):
                 rejected = subprocess.run([sys.executable, "-IB", verify.__file__, str(root / "target.json"),
                                            str(root / "otlp.json"), str(root / "measured.json"), *extra],
-                                          capture_output=True, text=True)
+                                          capture_output=True, text=True, check=False)
                 self.assertEqual(rejected.returncode, 2, rejected.stdout + rejected.stderr)
+
+
+def fingerprint(name):
+    return "sha256:" + hashlib.sha256(name.encode("ascii")).hexdigest()
+
+
+def transaction(pr=15, attempt=1):
+    """Synthetic proof records, never emitted by the live observer."""
+    req = sample(pr)
+    target, observations = req["target"], req["observations"]
+    target.update(attempt=attempt, runId=str(1000 + pr))
+    for item in observations:
+        item["binding"] = target.copy()
+    trust = req.pop("trust")
+    now = req["nowNs"]
+    image, archive = fingerprint("image"), fingerprint("archive")
+    signer, witness, ledger = map(fingerprint, ("observer", "witness", "ledger"))
+    reviewer, maintainer = map(fingerprint, ("reviewer", "maintainer"))
+    tuples = [[item[k] for k in ("check", "traceId", "spanId", "startNs", "endNs", "status", "passed")]
+              for item in observations]
+    digest = fingerprint(json.dumps(tuples, separators=(",", ":")))
+    review = {"state": "approved", "reviewedNs": now - 3_000_000_000}
+    proof = {
+        "observationsDigest": digest, "target": target, "imageDigest": image,
+        "issuedNs": now - 1, "expiresNs": now + 60_000_000_000,
+    }
+    platform = {
+        "target": target.copy(), "activatedNs": now - 2_500_000_000,
+        "candidateAuthors": [fingerprint("author")], "harnessAuthors": [fingerprint("builder")],
+        "imageDigest": image, "archiveDigest": archive,
+        **{k: trust[k] for k in ("discoveryComplete", "identityCurrent", "workflowVerified",
+                                 "cancelled", "observerFailed")},
+        "candidateApprovals": [{
+            "review": {**review, "reviewer": reviewer},
+            **{k: target[k] for k in ("repository", "pr", "head", "base", "tree")},
+        }],
+        "harnessApprovals": [{
+            "review": {**review, "reviewer": maintainer}, "workflowPath": ".github/workflows/pilot-hosted.yml",
+            **{k: target[k] for k in ("repository", "head", "base", "workflowRevision", "harnessDigest")},
+        }],
+    }
+    checks = [{
+        "check": name, "freshContainer": True, "privateTmpfs": True, "noHostSockets": True,
+        "noHostSecrets": True, "scratchExecutable": name == "worktrees.tests", "scratchNosuid": True,
+        "scratchNodev": True, "scratchMiB": 256, "sourceReadOnly": True, "gitReadOnly": True,
+        "rootReadOnly": True, "networkDisabled": True, "capabilitiesDropped": True, "noNewPrivileges": True,
+        "uid": 65534, "gid": 65534, "pidsLimit": 256, "memoryMiB": 2048, "cpus": 2,
+    } for name in CHECKS[pr]]
+    req.update(
+        nonce=fingerprint("invocation"),
+        policy={"candidateReviewers": [reviewer], "harnessReviewers": [maintainer],
+                "observers": [signer], "attestors": [witness], "ledgers": [ledger]},
+        snapshot={"readNs": now, "platform": platform},
+        observerProofs=[{**deepcopy(proof), "signer": signer, "archiveDigest": archive}],
+        isolationProofs=[{**deepcopy(proof), "signer": witness, "checks": checks}],
+    )
+    context = [
+        "pilot-trust-v1", [reviewer], [maintainer], [signer], [witness], [ledger],
+        now, platform["activatedNs"], platform["candidateAuthors"], platform["harnessAuthors"],
+        [[reviewer, review["reviewedNs"]]], [[maintainer, review["reviewedNs"]]],
+        [[signer, proof["issuedNs"], proof["expiresNs"]]], [[witness, proof["issuedNs"], proof["expiresNs"]]],
+    ]
+    claim = {
+        "contextDigest": fingerprint(json.dumps(context, separators=(",", ":"))),
+        "ledger": ledger, "nonce": req["nonce"], "requestedNs": now, "target": target.copy(),
+        "archiveDigest": archive, "imageDigest": image, "observationsDigest": digest,
+        "keys": verify.ReplayLedger.keys(target, observations),
+    }
+    receipt = {"ledger": ledger, "claim": claim, "outcome": "committed", "atomic": True,
+               "durable": True, "respondedNs": now + 1}
+    return {"request": req, "nowNs": now + 2, "receipts": [receipt],
+            "confirmed": {"readNs": now + 2, "platform": deepcopy(platform)}}
+
+
+class TrustAdapterTests(unittest.TestCase):
+    def export(self, rows, expression, *, invalid=False):
+        result = subprocess.run(
+            ["cue", "export", ".", "-l", '"rows"', "json:", "-", "-e", expression],
+            cwd=Path(verify.__file__).parent, input=json.dumps(rows), text=True, capture_output=True, check=False,
+        )
+        self.assertNotIn("panic:", result.stderr)
+        self.assertEqual(result.returncode, int(invalid), result.stderr or result.stdout[:500])
+        if not invalid:
+            return json.loads(result.stdout)
+
+    def evaluate(self, rows):
+        for row in rows:
+            generated.TrustResolution.model_validate(row)
+        results = self.export(rows, "[for r in rows {plan: #PlanTrust(r.request), final: #ResolveTrust(r)}]")
+        self.assertEqual(len(results), len(rows))
+        for item in results:
+            generated.TrustPlan.model_validate(item["plan"])
+            generated.Verdict.model_validate(item["final"])
+            self.assertEqual(item["plan"]["verdict"]["decision"], "hold")
+            self.assertEqual(item["plan"]["verdict"]["pilotDecision"], "hold")
+            self.assertEqual(item["final"]["pilotDecision"], "hold")
+        return results
+
+    def test_only_enabled_profile_can_request_a_claim(self):
+        rows = [transaction(pr) for pr in (15, 16, 17)]
+        good, *disabled = self.evaluate(rows)
+        self.assertEqual(good["plan"]["verdict"]["reasons"], ["replay-not-excluded"])
+        self.assertEqual(good["plan"]["claims"], [rows[0]["receipts"][0]["claim"]])
+        self.assertEqual(good["final"], {"decision": "eligible", "pilotDecision": "hold",
+                                         "required": list(CHECKS[15]), "reasons": []})
+        for result in disabled:
+            self.assertEqual(result["plan"]["claims"], [])
+            self.assertIn("profile-pending", result["final"]["reasons"])
+            self.assertEqual(result["final"]["decision"], "hold")
+
+    def test_missing_external_proofs_reproduce_all_five_holds(self):
+        row = transaction()
+        req = row["request"]
+        req["policy"] = {name: [] for name in req["policy"]}
+        req.update(observerProofs=[], isolationProofs=[])
+        for snapshot in (req["snapshot"], row["confirmed"]):
+            snapshot["platform"].update(candidateApprovals=[], harnessApprovals=[])
+        row["receipts"] = []
+        result, = self.evaluate([row])
+        self.assertEqual(result["plan"]["claims"], [])
+        self.assertEqual(result["plan"]["verdict"], result["final"])
+        self.assertEqual(result["final"]["reasons"], [
+            "independent-approval-missing", "harness-approval-missing", "observer-trust-anchor-missing",
+            "replay-not-excluded", "candidate-isolation-unverified",
+        ])
+
+    def test_preflight_rejects_untrusted_or_incomplete_facts(self):
+        controls = []
+
+        def case(reason):
+            req = transaction()["request"]
+            controls.append((reason, req))
+            return req
+
+        candidate = "independent-approval-missing"
+        harness = "harness-approval-missing"
+        observer = "observer-trust-anchor-missing"
+        isolation = "candidate-isolation-unverified"
+        other = fingerprint("other")
+        for role, reason, pins in (
+            ("candidate", candidate, {"head": "8" * 40, "base": "8" * 40, "tree": "8" * 40, "pr": 16}),
+            ("harness", harness, {"head": "8" * 40, "base": "8" * 40, "workflowRevision": "8" * 40,
+                                  "harnessDigest": other, "workflowPath": "other.yml"}),
+        ):
+            approvals = role + "Approvals"
+            for field, value in pins.items():
+                case(reason)["snapshot"]["platform"][approvals][0][field] = value
+            for state in ("dismissed", "superseded"):
+                case(reason)["snapshot"]["platform"][approvals][0]["review"]["state"] = state
+            case(reason)["policy"][role + "Reviewers"] = []
+            case(reason)["snapshot"]["platform"][role + "Authors"] = []
+            facts = case(reason)["snapshot"]["platform"]
+            facts[role + "Authors"] = [facts[approvals][0]["review"]["reviewer"]]
+            case(reason)["snapshot"]["platform"][approvals] *= 2
+        facts = case(harness)["snapshot"]["platform"]
+        facts["harnessApprovals"][0]["review"]["reviewedNs"] = facts["activatedNs"] + 1
+        case(candidate)["snapshot"]["platform"]["harnessAuthors"] = [fingerprint("reviewer")]
+        case(harness)["snapshot"]["platform"]["candidateAuthors"] = [fingerprint("maintainer")]
+        case(observer)["observerProofs"][0]["archiveDigest"] = other
+        for name, reason in (("observerProofs", observer), ("isolationProofs", isolation)):
+            case(reason)[name][0]["target"]["attempt"] += 1
+            case(reason)[name][0]["imageDigest"] = other
+            case(reason)[name][0]["observationsDigest"] = other
+            case(reason)[name][0]["signer"] = other
+            case(reason)[name][0]["issuedNs"] = 1
+            req = case(reason)
+            req[name][0]["expiresNs"] = req["nowNs"]
+            case(reason)[name] *= 2
+        req = case(isolation)
+        req["policy"]["attestors"] = req["policy"]["observers"]
+        req["isolationProofs"][0]["signer"] = req["observerProofs"][0]["signer"]
+        case(isolation)["isolationProofs"][0]["checks"].pop()
+        case(isolation)["isolationProofs"][0]["checks"][0]["scratchExecutable"] = True
+        case(isolation)["isolationProofs"][0]["checks"][CHECKS[15].index("worktrees.tests")]["scratchExecutable"] = False
+        for key in ("freshContainer", "sourceReadOnly", "gitReadOnly", "noHostSockets", "networkDisabled"):
+            case(isolation)["isolationProofs"][0]["checks"][0][key] = False
+        case("candidate-identity-unconfirmed")["snapshot"]["platform"]["target"]["runId"] = "1234"
+        case("candidate-identity-unconfirmed")["snapshot"]["readNs"] = 1
+        case("candidate-identity-unconfirmed")["snapshot"]["readNs"] += 1
+        case("discovery-incomplete")["snapshot"]["platform"]["discoveryComplete"] = False
+        case("workflow-provenance-unverified")["snapshot"]["platform"]["workflowVerified"] = False
+        case("observer-failed")["snapshot"]["platform"]["observerFailed"] = True
+        case("measured-mismatch:contractDigest")["measured"]["contractDigest"] = other
+        case("missing:pilot.schema")["observations"].pop()
+        case("duplicate-check")["observations"] *= 2
+        case("failed:layout.checkout")["observations"][0]["passed"] = False
+        case("replay-not-excluded")["policy"]["ledgers"] = []
+        case("replay-not-excluded")["policy"]["ledgers"].append(other)
+
+        for offset in range(0, len(controls), 8):
+            batch = controls[offset:offset + 8]
+            plans = self.export([req for _, req in batch], "[for req in rows {#PlanTrust(req)}]")
+            for index, ((expected, _), plan) in enumerate(zip(batch, plans, strict=True), offset):
+                with self.subTest(control=index, expected=expected):
+                    self.assertEqual(plan["claims"], [])
+                    self.assertEqual(plan["verdict"]["decision"], "hold")
+                    self.assertIn(expected, plan["verdict"]["reasons"])
+
+    def test_resolution_rejects_lost_partial_or_replayed_writes_and_changed_state(self):
+        controls = []
+
+        def case(reason="replay-not-excluded"):
+            row = transaction()
+            controls.append((reason, row))
+            return row
+
+        case()["receipts"] = []
+        case()["receipts"] *= 2
+        for key, value in (("atomic", False), ("durable", False), ("respondedNs", 1),
+                           ("ledger", fingerprint("wrong-ledger"))):
+            case()["receipts"][0][key] = value
+        for state in ("conflict", "partial", "unknown", "unavailable"):
+            case()["receipts"][0]["outcome"] = state
+        case()["receipts"][0]["claim"]["keys"].pop()
+        case()["receipts"][0]["claim"]["keys"].pop(0)
+        case()["receipts"][0]["claim"]["keys"].append("span:extra")
+        case()["receipts"][0]["claim"]["target"]["attempt"] += 1
+        case()["receipts"][0]["claim"]["observationsDigest"] = fingerprint("other-observations")
+        case()["request"]["nonce"] = fingerprint("next-invocation")
+        case()["confirmed"]["readNs"] -= 2
+        case()["confirmed"]["readNs"] -= 1
+        row = case()
+        row["confirmed"] = deepcopy(row["request"]["snapshot"])
+        row["receipts"][0]["respondedNs"] = row["request"]["nowNs"]
+        req = case()["request"]
+        req["policy"]["observers"] = [fingerprint("replacement")]
+        req["observerProofs"][0]["signer"] = fingerprint("replacement")
+        row = case()
+        for snap in (row["request"]["snapshot"], row["confirmed"]):
+            snap["platform"]["candidateApprovals"][0]["review"]["reviewedNs"] -= 1
+        case("run-cancelled")["confirmed"]["platform"]["cancelled"] = True
+        case("independent-approval-missing")["confirmed"]["platform"]["candidateApprovals"] = []
+        case("harness-approval-missing")["confirmed"]["platform"]["harnessApprovals"] = []
+        case("candidate-identity-unconfirmed")["confirmed"]["platform"]["target"]["base"] = "8" * 40
+        case("observer-trust-anchor-missing")["nowNs"] += 60_000_000_000
+        case("stale:layout.checkout")["nowNs"] += 3_600_000_000_000
+
+        for offset in range(0, len(controls), 6):
+            batch = controls[offset:offset + 6]
+            results = self.export([row for _, row in batch], "[for row in rows {#ResolveTrust(row)}]")
+            for index, ((expected, _), result) in enumerate(zip(batch, results, strict=True), offset):
+                with self.subTest(control=index, expected=expected):
+                    self.assertEqual(result["decision"], "hold")
+                    self.assertEqual(result["pilotDecision"], "hold")
+                    self.assertIn(expected, result["reasons"])
+
+    def test_another_attempt_cannot_reuse_spans_or_partially_consume_keys(self):
+        first, retry = transaction(), transaction(attempt=2)
+        claims = self.export([first, retry], "[for r in rows {#PlanTrust(r.request).claims[0]}]")
+        self.assertNotEqual(claims[0]["keys"][0], claims[1]["keys"][0])
+        self.assertEqual(claims[0]["keys"][1:], claims[1]["keys"][1:])
+        with tempfile.TemporaryDirectory() as path:
+            ledger = verify.ReplayLedger(Path(path) / "ledger.db")
+            for row, claim, expected in zip((first, retry), claims, (True, False), strict=True):
+                req = row["request"]
+                self.assertEqual(claim["keys"], ledger.keys(req["target"], req["observations"]))
+                self.assertIs(ledger.consume(req["target"], req["observations"], req["nowNs"]), expected)
+            self.assertTrue(ledger.available(retry["request"]["target"], []))
+        retry["receipts"][0]["outcome"] = "conflict"
+        result = self.export(retry, "#ResolveTrust(rows)")
+        self.assertEqual(result["reasons"], ["replay-not-excluded"])
+
+    def test_required_fields_and_prohibition_of_inline_trust(self):
+        for change in (lambda r: r["request"].update(trust=sample()["trust"]),
+                       lambda r: r["request"]["observations"][0].update(approval=True),
+                       lambda r: r["request"]["policy"].pop("ledgers"),
+                       lambda r: r["receipts"][0].pop("atomic"),
+                       lambda r: r.pop("confirmed")):
+            row = transaction()
+            change(row)
+            with self.assertRaises(ValueError):
+                generated.TrustResolution.model_validate(row)
+            self.export(row, "#ResolveTrust(rows).decision", invalid=True)
 
 
 if __name__ == "__main__":

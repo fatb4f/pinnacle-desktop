@@ -200,6 +200,77 @@ observation exactly once using its own clock. Missing output, cancellation,
 partial discovery, stale evidence or any mismatch holds. A passing execution job
 does not override that decision. Downloaded JSON is treated as untrusted data.
 
+## Proposed independent trust adapter
+
+[The adapter contract](modules/trust_adapter.cue) adds two pure functions to
+the harness for #11. It does not activate a workflow, issue credentials or
+approve #15. The application still returns HOLD. The adapter being specified
+here belongs to the external observer. It has no dependency on PR #16.
+
+The caller must be independent of candidate execution. It owns the clock, the
+fresh invocation nonce, the approved policy, authenticated provider reads and
+the only connection to the durable ledger. Neither a candidate archive nor a
+saved decision can supply those inputs. Validate signatures, issuer, audience,
+subject, validity and revocation against separately commissioned roots before
+mapping principals to stable, domain-qualified SHA-256 fingerprints. Treat
+missing, conflicting or unverified records as absent. Reject malformed inputs,
+duplicate JSON keys and evaluation errors as HOLD. CUE checks relationships
+between facts. It cannot authenticate a document or persist a transaction.
+
+| Gate | Evidence required by the proposed adapter |
+| --- | --- |
+| Candidate | One effective independent approval for the repository, PR, head, base and tree. A GitHub head review alone leaves base approval open. |
+| Harness | One effective independent approval of the exact workflow path, revision, harness digest and configured head and base by activation time. |
+| Observer | A current commissioned signature covering the entire run binding, measured image, verified archive bytes and ordered observations. |
+| Isolation | A distinct attestor measures each required container against the same run, image and observations. Only the worktree suite can execute scratch files. |
+| Replay | One shared durable ledger atomically inserts the entire run and span key set. An availability query grants nothing. |
+
+Normalize reviews after resolving supersession, dismissal and conflicts.
+Supply the complete author sets for both revisions. Neither author set may
+review either subject, sign either attestation or own the ledger. An empty
+role list grants nothing. Keep policy and identities outside Git. Recheck the
+commission at completion and stop on revocation or change.
+
+### Transaction protocol
+
+1. Repeat the independent discovery, exact revision and tool measurements,
+   workflow and successful job checks, and result-to-span matching in
+   `observe.py`. Verify the downloaded archive digest against the unique
+   platform artifact and independently measure the executing image. Check the
+   current head, base, tree, cancellation and reviews after all observations.
+   Use strict OTLP normalization from `verify.py`. Issue a fresh unpredictable
+   nonce for each invocation. Do not accept a caller-provided `trust` map.
+2. Evaluate `#PlanTrust(request)`. The verdict always holds. Only a single
+   claim permits an insert. Its keys match `ReplayLedger.keys`, including
+   repository-scoped span identities that survive an attempt change. For #15
+   this means one run key and twelve span keys. Use one authoritative namespace
+   across restarts, attempts and workers. Never rotate to an empty namespace.
+3. Insert all keys if absent in one durable transaction. Preserve committed
+   keys on every subsequent failure. Use only the authenticated live response
+   for this nonce and exact claim. A missing reply means an empty receipt list.
+   Hold on conflict, timeout, partial write or unknown outcome. Reconcile an
+   interrupted operation independently and require a fresh run for another
+   attempt. Never retry an admission using a stored success. The existing
+   `verify_otlp` authenticated path already consumes keys. Do not invoke it
+   as a second writer for this protocol.
+4. Read platform state and effective approvals strictly after the response.
+   Evaluate `#ResolveTrust(resolution)` with the immutable request, confirmed
+   snapshot, receipt list and current independent time. Changed facts, expired
+   proofs or observations outside the existing one-hour window hold. Even
+   synthetic hosted eligibility keeps `pilotDecision` at `hold`. It grants
+   no permission to merge, dispatch, deploy or retire a checkout.
+
+For the observation digest, hash the compact UTF-8 JSON array of tuples in
+normalized span order with SHA-256. Each tuple contains `check`, `traceId`,
+`spanId`, `startNs`, `endNs`, `status` and `passed` in that order. Use exact
+integer nanoseconds. The full binding travels separately and must match each
+observation. The versioned `_contextDigest` tuple also pins the commissioning
+lists, read and activation times, authors, reviewers and proof identities and
+intervals. The ledger must acknowledge the entire claim, including this digest.
+Isolation checks follow profile order. Empty proof lists model
+missing evidence. The independent synthetic examples in
+`test_verify.TrustAdapterTests` exercise both functions and generated types.
+
 ## What remains a HOLD
 
 The supplied workflow has **no commissioned trusted observer or durable external

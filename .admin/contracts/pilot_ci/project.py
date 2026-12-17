@@ -2,8 +2,8 @@
 
 import argparse
 import json
-from pathlib import Path
 import runpy
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 TEMPLATE = runpy.run_path(str(ROOT.parent / "template/scripts/project.py"))
@@ -121,7 +121,8 @@ def project(write=False):
     cue("vet", "-c", "./...", cwd=ROOT)
     schemas = json.loads(cue(
         "def", "./modules", "-e",
-        "{#Input: #Review, #Output: #Verdict, #Selected: #Profile, #Consistency: #EvidenceResult, #Identity: #Request}",
+        "{#Input: #Review, #Output: #Verdict, #Selected: #Profile, #Consistency: #EvidenceResult, #Identity: #Request, "
+        "#AdapterRequest: #TrustRequest, #AdapterPlan: #TrustPlan, #AdapterResolution: #TrustResolution}",
         "--out", "openapi", cwd=ROOT,
     ))["components"]["schemas"]
     TEMPLATE["emit"](ROOT / "generated.py", python_types(schemas), write)
