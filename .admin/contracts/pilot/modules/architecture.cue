@@ -32,6 +32,14 @@ import model "example.org/desktop/.admin/contracts/template"
 			{name: "#ValidateGraphFn", kind: "signature", doc: "Signature of ValidateGraph."},
 			{name: "#ValidateGraph", kind: "function", doc: "Reject contradictory, duplicate or unowned relationships.", signature: "#ValidateGraphFn"},
 		]
+		"adapter.cue": [
+			{name: "#ClassifyDriftFn", kind: "signature", doc: "Signature of ClassifyDrift."},
+			{name: "#ClassifyDrift", kind: "function", doc: "Separate ambiguous, converged and repairable states.", signature: "#ClassifyDriftFn"},
+			{name: "#PlanReconciliationFn", kind: "signature", doc: "Signature of PlanReconciliation."},
+			{name: "#PlanReconciliation", kind: "function", doc: "Derive the ordered subset of permitted additions.", signature: "#PlanReconciliationFn"},
+			{name: "#CheckPreconditionsFn", kind: "signature", doc: "Signature of CheckPreconditions."},
+			{name: "#CheckPreconditions", kind: "function", doc: "Rebind the proposed plan to a fresh unchanged request.", signature: "#CheckPreconditionsFn"},
+		]
 	}
 }
 
