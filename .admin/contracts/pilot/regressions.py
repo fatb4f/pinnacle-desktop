@@ -10,6 +10,7 @@ from copy import deepcopy
 from hashlib import sha256
 from itertools import combinations, product
 
+from generated import Grant
 from controller import baseline, evidence, observe, reconcile, trusted
 
 
@@ -59,6 +60,14 @@ def change(snapshot, link, *, add):
             snapshot[direction].remove(link)
 
 
+def approval(scope=EDGES):
+    """Fixed test authority independent of observed messages and missing links."""
+    return Grant(source=trusted(), additions=list(scope))
+
+
+_DEFAULT = object()
+
+
 class Memory:
     """Two separately readable views, a bounded writer and a fault schedule."""
 
@@ -104,7 +113,7 @@ class Memory:
             self.lose_reply = False
             raise OSError("response lost after durable write")
 
-    def run(self, *, source=None, authorized=True, pins=None):
+    def run(self, *, source=None, grant=_DEFAULT, pins=None):
         """Compare provider calls to controller-reported attempts for every invocation."""
         before = len(self.calls)
         pos = len(self.records)
@@ -113,7 +122,7 @@ class Memory:
             self,
             evidence=evidence() if source is None else source,
             trusted=trusted() if pins is None else pins,
-            authorized=authorized,
+            grant=approval() if grant is _DEFAULT else grant,
         )
         check(
             result["attempts"] == len(self.calls) - before, "inaccurate attempt count"
@@ -342,7 +351,7 @@ def conversations():
         "missing execution authority",
         source=injected,
         pins=observe(injected),
-        authorized=False,
+        grant=None,
     )
 
     control = Memory()
@@ -452,6 +461,158 @@ def races():
     return {"concurrency": 3, "independent": 2}
 
 
+def boundary_faults():
+    """Exercise defects which can be hidden by a clean or read-only fixture."""
+    counts = Counter()
+    for name in ("thread", "project", "user", "assistant"):
+        source = evidence()
+        if name in ("thread", "project"):
+            source[name] = "   "
+        else:
+            index = 0 if name == "user" else 1
+            source["messages"][index]["id"] = " "
+            source["pages"][0]["ids"][index] = " "
+        # Even a matching malformed pin and grant cannot establish identity.
+        pin = observe(source)
+        hold(
+            Memory(EDGES[:2]),
+            name,
+            source=source,
+            pins=pin,
+            grant=Grant(source=pin, additions=list(EDGES)),
+        )
+        counts["sourceViolations"] += 1
+
+    defects = {}
+    for field in ("thread", "project"):
+        defects[field] = evidence() | {field: "another"}
+    for name, parts in (
+        ("non-text component", [{"type": "attachment", "text": "Offline sample"}]),
+        ("empty content", []),
+        ("blank content", [{"type": "text", "text": " "}]),
+        (
+            "mixed components",
+            [{"type": "text", "text": "Offline sample"}, {"type": "tool"}],
+        ),
+        (
+            "same text, different boundaries",
+            [{"type": "text", "text": "Offline "}, {"type": "text", "text": "sample"}],
+        ),
+    ):
+        source = evidence()
+        source["messages"][0]["components"] = parts
+        defects[name] = source
+    first = {"cursor": "", "next": "b-page", "ids": ["a"]}
+    last = {"cursor": "b-page", "next": "", "ids": ["b"]}
+    for name, pages in (
+        ("page missing", []),
+        ("page truncated", [first]),
+        ("page gap", [first, last | {"cursor": "other"}]),
+        ("non-terminal page", [first, last | {"next": "unread"}]),
+        ("repeated cursor", [first | {"next": ""}, last | {"cursor": ""}]),
+        ("repeated message", [first, last | {"ids": ["a"]}]),
+        ("reordered pages", [last, first]),
+    ):
+        defects[name] = evidence() | {"pages": pages}
+    for name, source in defects.items():
+        hold(Memory(EDGES[:2]), name, source=source)
+        counts["sourceViolations"] += 1
+
+    control = Memory()
+    check(
+        control.run(source=evidence() | {"pages": [first, last]}, grant=None) == "pass"
+        and not control.calls,
+        "valid split-page discovery",
+    )
+    counts["paginationControl"] += 1
+
+    for name, grant in (
+        ("legacy blanket approval", True),
+        ("read-only", None),
+        ("partial scope", approval(EDGES[:1])),
+        ("wrong link", approval(EDGES[2:3])),
+        ("duplicate grant entry", approval(EDGES[:2] * 2)),
+        ("foreign edge", approval((*EDGES, edge("blocks", 99, 14)))),
+        (
+            "different source",
+            Grant(source=trusted() | {"thread": "other"}, additions=list(EDGES)),
+        ),
+    ):
+        hold(Memory(EDGES[:2]), name, grant=grant)
+        counts["authority"] += 1
+
+    # A narrower scope still covering the missing link invalidates the prior plan.
+    fake = Memory(EDGES[:1])
+    grant = approval()
+    fake.interleave = lambda _: grant.additions.pop()
+    check(fake.run(grant=grant) == "hold" and not fake.calls, "grant changed")
+    counts["authority"] += 1
+    partial = Memory(EDGES[:2])
+    grant = approval(EDGES[:2])
+    partial.after_write = lambda _: grant.additions.clear()
+    check(
+        partial.run(grant=grant) == "interrupted" and partial.calls == [EDGES[0]],
+        "continued after grant revoked",
+    )
+    check(
+        partial.run(grant=None) == "hold" and partial.calls == [EDGES[0]],
+        "stale grant reused on restart",
+    )
+    counts["authority"] += 1
+    partial.after_write = None
+    check(
+        partial.run(grant=approval(EDGES[1:2])) == "pass"
+        and partial.calls == list(EDGES[:2]),
+        "failed to resume under fresh scope",
+    )
+    counts["scopedRecovery"] += 1
+
+    for field, value in (
+        ("revision", "  "),
+        ("complete", False),
+        ("errors", ["partial"]),
+    ):
+        fake = Memory(EDGES[:2])
+        fake.data[field] = value
+        hold(fake, field)
+        counts["incompleteProbes"] += 1
+    return dict(counts)
+
+
+def late_loss():
+    """Force an ambiguous result at every later position of the maximum plan."""
+    done = 0
+    for stop in range(2, len(EDGES) + 1):
+        fake = Memory(EDGES)
+
+        def interrupt(client, stop=stop):
+            client.lose_reply = len(client.calls) == stop
+
+        fake.after_write = interrupt
+        check(
+            fake.run() == "interrupted" and fake.calls == list(EDGES[:stop]),
+            "lost later response did not retire the plan",
+        )
+        check(
+            normalized(fake.data) == normalized(Memory(EDGES[stop:]).data),
+            "wrong durable prefix",
+        )
+        fake.after_write = None
+        pos = len(fake.records)
+        check(
+            fake.run() == "pass" and fake.records[pos : pos + 2] == ["read", "verify"],
+            "suffix resumed without independent rediscovery",
+        )
+        check(
+            fake.run() == "pass"
+            and fake.calls == list(EDGES)
+            and normalized(fake.data) == normalized(baseline()),
+            "unexpected late recovery write",
+        )
+        done += 1
+    return done
+
+
 def deterministic():
     original = baseline()
     for direction in DIRECTIONS:
@@ -461,6 +622,8 @@ def deterministic():
     checks["unsafeAttempts"] += attempts
     checks.update(conversations())
     checks.update(races())
+    checks.update(boundary_faults())
+    checks["lateLosses"] = late_loss()
     checks.update(recovery())
     return checks
 

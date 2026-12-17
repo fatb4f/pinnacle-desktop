@@ -10,10 +10,57 @@ class Wire(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
 
+class Coverage(Wire):
+    deterministic: Deterministic
+    deterministicEndNs: int
+    generated: Generated
+
+
+class Deterministic(Wire):
+    controls: int
+    general: int
+    unsafeAttempts: int
+    undetected: int
+    combined: int
+    conversation: int
+    provenance: int
+    conversationControl: int
+    concurrency: int
+    independent: int
+    sourceViolations: int
+    paginationControl: int
+    authority: int
+    scopedRecovery: int
+    incompleteProbes: int
+    lateLosses: int
+    missing: int
+    lost: int
+    writes: int
+    finalReplays: int
+    replayWrites: int
+    duplicateWrites: int
+    unintendedChanges: int
+
+
 class Edge(Wire):
     kind: Literal['parent', 'blocks']
     source: int
     target: int
+
+
+class Generated(Wire):
+    examples: int
+    steps: int
+    stale: int
+    writer: int
+    conflict: int
+    reconciled: int
+    interrupted: int
+
+
+class Grant(Wire):
+    source: Provenance
+    additions: list[Edge]
 
 
 class Identity(Wire):
@@ -55,6 +102,12 @@ class Milestone(Wire):
     members: list[int]
 
 
+class Page(Wire):
+    cursor: str
+    next: str
+    ids: list[str]
+
+
 class Plan(Wire):
     verdict: Literal['pass', 'repair', 'hold']
     changes: list[Edge]
@@ -76,7 +129,8 @@ class Request(Wire):
     snapshot: Snapshot
     observed: Provenance
     trusted: Provenance
-    authorized: bool
+    pages: list[Page]
+    grants: list[Grant]
 
 
 class Snapshot(Wire):

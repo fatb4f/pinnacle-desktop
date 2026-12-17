@@ -9,6 +9,8 @@ import sys
 import time
 from pathlib import Path
 
+from generated import Coverage
+
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[2]
 TEMPLATE = ROOT.parent / "template"
@@ -93,38 +95,9 @@ def bind(revision, measurements):
 
 
 def observations(coverage):
-    """Both suites raise on the first failed invariant. Require complete measurements too."""
-    det, gen = coverage["deterministic"], coverage["generated"]
-
-    def exact(**counts):
-        return all(
-            type(det.get(key)) is int and det[key] == n for key, n in counts.items()
-        )
-
-    general = exact(general=45, controls=3)
-    groups = ("stale", "writer", "conflict", "reconciled", "interrupted")
-    generated = (
-        all(
-            type(gen.get(k)) is int and gen[k] > 0
-            for k in (*groups, "examples", "steps")
-        )
-        and sum(gen[k] for k in groups) == gen["steps"]
-    )
-    recovery = exact(writes=896, duplicateWrites=0, unintendedChanges=0)
-    return {
-        "discovery-completeness": general,
-        "identity-integrity": general and exact(undetected=0),
-        "graph-integrity": general and exact(combined=35),
-        "conflict-zero-write": general and exact(combined=35, unsafeAttempts=0),
-        "missing-link-recovery": recovery and exact(missing=127),
-        "lost-response-recovery": recovery and exact(lost=127),
-        "concurrent-drift": generated and exact(concurrency=3),
-        "conversation-integrity": exact(
-            conversation=12, conversationControl=1, provenance=3
-        ),
-        "independent-verification": exact(independent=2),
-        "idempotent-replay": recovery and exact(finalReplays=254, replayWrites=0),
-    }
+    """Project measurements through the same CUE function used on replay."""
+    data = Coverage.model_validate(coverage).model_dump()
+    return invoke("#MeasureChecks(input)", data)
 
 
 def resource(revision, coverage):
@@ -176,7 +149,7 @@ def batch(target, coverage, started, finished):
     }
 
 
-def decide(payload):
+def invoke(expression, payload):
     return json.loads(
         cue(
             "export",
@@ -186,11 +159,15 @@ def decide(payload):
             "json:",
             "-",
             "-e",
-            "#EvaluateQualification(input)",
+            expression,
             cwd=ROOT,
             source=encode(payload).decode(),
         )
     )
+
+
+def decide(payload):
+    return invoke("#EvaluateQualification(input)", payload)
 
 
 def evaluate(target, coverage, raw):
@@ -203,12 +180,6 @@ def evaluate(target, coverage, raw):
         group["resource"] == resource(observed, coverage),
         "invalid resource or coverage digest",
     )
-    results = observations(coverage)
-    for row in rows:
-        require(
-            row["passed"] is False or results.get(row["check"]) is True,
-            "positive span without matching measurement",
-        )
     review = {
         "target": target["binding"],
         "measured": measured,
@@ -217,6 +188,7 @@ def evaluate(target, coverage, raw):
     }
     inputs = {
         "review": review,
+        "coverage": Coverage.model_validate(coverage).model_dump(),
         "candidateRevision": target["candidateRevision"],
         "measuredRevision": revision,
         "observedRevisions": [observed for row in rows],

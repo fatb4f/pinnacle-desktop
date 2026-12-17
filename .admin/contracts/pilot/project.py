@@ -69,7 +69,7 @@ def project(write=False):
             "def",
             "./modules",
             "-e",
-            "{#Input: #Request, #Output: #Plan}",
+            "{#Input: #Request, #Output: #Plan, #Metrics: #Coverage}",
             "--out",
             "openapi",
             cwd=ROOT,

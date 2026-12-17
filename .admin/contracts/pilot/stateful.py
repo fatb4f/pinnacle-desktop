@@ -16,7 +16,7 @@ from hypothesis.stateful import (
 )
 
 from controller import evidence, plan, trusted
-from regressions import EDGES, Memory, change, check, edge, hold, normalized
+from regressions import EDGES, Memory, approval, change, check, edge, hold, normalized
 
 
 def generated():
@@ -106,7 +106,7 @@ def generated():
             )
             source = deepcopy(self.client.data)
             decision = plan(
-                source, evidence=evidence(), trusted=trusted(), authorized=True
+                source, evidence=evidence(), trusted=trusted(), grant=approval()
             )
             check(
                 decision["verdict"] == ("repair" if self.missing else "pass"),

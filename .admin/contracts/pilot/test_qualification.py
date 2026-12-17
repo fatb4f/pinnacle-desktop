@@ -9,7 +9,10 @@ from unittest import mock
 import qualification as q
 
 REV = "a" * 40
-MEASURED = {"contractDigest": q.digest(b"contract"), "artifactDigest": q.digest(b"artifact")}
+MEASURED = {
+    "contractDigest": q.digest(b"contract"),
+    "artifactDigest": q.digest(b"artifact"),
+}
 NOW = 1_800_000_000_000_000_000
 
 
@@ -35,6 +38,12 @@ class Observer(unittest.TestCase):
                 "concurrency": 3,
                 "independent": 2,
                 "provenance": 3,
+                "authority": 9,
+                "incompleteProbes": 3,
+                "sourceViolations": 18,
+                "paginationControl": 1,
+                "scopedRecovery": 1,
+                "lateLosses": 6,
             },
             "deterministicEndNs": NOW - 1,
             "generated": {
@@ -77,8 +86,27 @@ class Observer(unittest.TestCase):
     def test_unearned_success(self):
         self.coverage["deterministic"]["unsafeAttempts"] = 1
         self.report["resourceSpans"][0]["resource"] = q.resource(REV, self.coverage)
-        with self.assertRaises(ValueError):
-            self.review()
+        verdict = self.review()["verdict"]
+        self.assertEqual(verdict["decision"], "hold")
+        self.assertIn("coverage:conflict-zero-write", verdict["reasons"])
+
+    def test_independent_coverage_gate(self):
+        # Keep all ten successful spans and change only the supplied measurements.
+        inputs = self.review()["inputs"]
+        for family, key in (
+            ("deterministic", "missing"),
+            ("deterministic", "sourceViolations"),
+            ("deterministic", "lateLosses"),
+            ("deterministic", "authority"),
+            ("deterministic", "independent"),
+            ("generated", "steps"),
+        ):
+            with self.subTest(key=key):
+                data = copy.deepcopy(inputs)
+                data["coverage"][family][key] -= 1
+                self.assertEqual(q.decide(data)["decision"], "hold")
+        inputs["coverage"]["deterministicEndNs"] += 1
+        self.assertEqual(q.decide(inputs)["decision"], "hold")
 
     def test_duplicate_attributes(self):
         attrs = self.spans[0]["attributes"]
@@ -115,6 +143,9 @@ class Observer(unittest.TestCase):
         ]:
             with self.subTest(count=count):
                 previous = self.coverage[family].pop(count)
+                with self.assertRaises(ValueError):
+                    self.batch()
+                self.coverage[family][count] = 0
                 self.report = self.batch()
                 self.assertEqual(self.review()["verdict"]["decision"], "hold")
                 self.coverage[family][count] = previous
@@ -129,11 +160,17 @@ class Observer(unittest.TestCase):
             "stale": lambda i, r, s: r.update(nowNs=NOW + 3_601_000_000_000),
             "future": lambda i, r, s: s.update(endNs=NOW + 1),
             "run": lambda i, r, s: s["binding"].update(runId=REV + "-" + "f" * 32),
-            "source": lambda i, r, s: r["measured"].update(contractDigest=q.digest(b"drift")),
-            "artifact": lambda i, r, s: r["measured"].update(artifactDigest=q.digest(b"drift")),
+            "source": lambda i, r, s: r["measured"].update(
+                contractDigest=q.digest(b"drift")
+            ),
+            "artifact": lambda i, r, s: r["measured"].update(
+                artifactDigest=q.digest(b"drift")
+            ),
             "revision": lambda i, r, s: i.update(measuredRevision="b" * 40),
             "mismatched target": lambda i, r, s: i.update(candidateRevision="b" * 40),
-            "wrong observer": lambda i, r, s: i.update(observedRevisions=["b" * 40] * 10),
+            "wrong observer": lambda i, r, s: i.update(
+                observedRevisions=["b" * 40] * 10
+            ),
             "missing observation": lambda i, r, s: i.update(observedRevisions=[]),
             "relabel run": lambda i, r, s: i.update(
                 candidateRevision="b" * 40,

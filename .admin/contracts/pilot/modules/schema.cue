@@ -67,11 +67,27 @@ import "list"
 	messages!: [...#Message]
 	intent!:   string
 }
+
+// Message-page receipts are independent of the trusted content. Repartitioning
+// a complete delivery must not change the identity of the approved turn.
+#Page: {
+	cursor!: string
+	next!:   string
+	ids!:    [...string]
+}
+
+// Private, out-of-band approval for a particular source and edge scope.
+// Never issue a grant from observed content. Zero grants means read only.
+#Grant: {
+	source!:    #Provenance
+	additions!: [...#Edge]
+}
 #Request: {
-	snapshot!:   #Snapshot
-	observed!:   #Provenance
-	trusted!:    #Provenance
-	authorized!: bool
+	snapshot!: #Snapshot
+	observed!: #Provenance
+	trusted!:  #Provenance
+	pages!:    [...#Page]
+	grants!:   [...#Grant]
 }
 #Plan: {
 	verdict!: "pass" | "repair" | "hold"
@@ -94,12 +110,25 @@ ports: {
 	Executor: {apply: {inputs: {edge: "Edge"}, output: "None"}}
 }
 
+// Native IDs and cursors are opaque tokens. Exclude Unicode separators,
+// controls and invisible formatting characters, including zero-width spaces.
+_token: "^[^\\p{Z}\\p{C}]+$"
+
 #ValidateDiscoveryFn: func(r: #Request) -> bool
 _discovery: func(r: #Request) -> bool: {
 	let s = r.snapshot
 	let ids = s.identity
 	let source = r.observed
-	result: s.complete && len(s.errors) == 0 && s.revision != "" &&
+	let cursors = [for p in r.pages {p.cursor}]
+	let delivered = [for p in r.pages for id in p.ids {id}]
+	let chain = [for p in r.pages {p.next}]
+	let expected = [for i, p in r.pages if i > 0 {p.cursor}, ""]
+	let badPages = [for i, p in r.pages if len(p.ids) == 0 ||
+		(i == 0 && p.cursor != "") || (i > 0 && p.cursor !~ _token) {i}]
+	result: s.complete && len(s.errors) == 0 && s.revision =~ _token &&
+		list.UniqueItems(cursors) && len(badPages) == 0 &&
+		chain == expected && delivered == [for m in source.messages {m.id}] &&
+		len(delivered) == 2 &&
 		len(ids.issues) == len(pins.issues) && len(ids.labels) == len(pins.labels) &&
 		len(ids.milestones) == len(pins.milestones) &&
 		source.complete && source.matches == 1 && source.turns == 1 &&
@@ -110,9 +139,9 @@ _discovery: func(r: #Request) -> bool: {
 #ValidateIdentityFn: func(r: #Request) -> bool
 _identity: func(r: #Request) -> bool: {
 	let t = r.trusted
-	let bad = [for m in t.messages if m.id == "" || m.digest !~ "^[0-9a-f]{64}$" {m}]
+	let bad = [for m in t.messages if m.id !~ _token || m.digest !~ "^[0-9a-f]{64}$" {m}]
 	result: r.snapshot.identity == pins && r.observed == t &&
-		t.thread != "" && t.project != "" && t.title == "Host | Pilot | Governance" &&
+		t.thread =~ _token && t.project =~ _token && t.title == "Host | Pilot | Governance" &&
 		t.intent =~ "^[0-9a-f]{64}$" &&
 		[for m in t.messages {m.role}] == ["user", "assistant"] &&
 		list.UniqueItems([for m in t.messages {m.id}]) && len(bad) == 0

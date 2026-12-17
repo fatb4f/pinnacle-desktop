@@ -49,9 +49,13 @@ from mutation. A missing convergence verifier blocks execution.
    including type and boundaries. It separately hashes the ordered user text
    as the pilot intent. JSON is compact, sorted by object key and UTF-8 encoded.
    The caller supplies independent thread, project and message IDs, pagination
-   status and match count. Text cannot supply the authorization flag.
+   receipts and match count. Each receipt has a cursor, next cursor and ordered
+   message IDs. The first cursor and final next cursor must be empty. CUE checks
+   the chain and exact message coverage. The observer must obtain the receipts
+   from the native provider. Private inputs stay outside the repository.
 2. GitHub.read inventories the repository and checks native IDs, counts, direct
    REST reads and both edge directions. GitHub.independent uses GraphQL and
+   compares listing records with direct reads, checks relation summaries and
    rejects truncated connections, partial errors and unknown endpoints. The
    bounded observer holds above 100 items per repository connection. Lists
    are sorted without deduplication. The public pins include digests covering
@@ -64,8 +68,14 @@ from mutation. A missing convergence verifier blocks execution.
 4. Before each operation, rediscover both views and check the full request and
    plan. GitHubExecutor is the only writer. It has no command-line entrypoint.
    Its caller must be a trusted operator who supplies approved provenance
-   and separate authorization. The synthetic helpers in controller.py serve
-   the offline suite only. Never use them as live trust inputs.
+   and a separate grant. The API now takes an optional generated Grant
+   instead of the old boolean flag. Omit it for read-only checks. A single
+   grant binds the approved Provenance to an explicit list of permitted Edge
+   additions. CUE holds the entire plan if the grant omits any missing edge,
+   includes a duplicate or foreign edge, or refers to a different source.
+   The operator provides the trusted grant separately from source ingestion.
+   This offline pilot does not authenticate that operator. The synthetic
+   helpers in controller.py and regressions.py are for tests only.
 5. GitHub has no atomic transaction across this graph. A writer can still race
    the last read. Require fresh independent observations after every step.
    CheckProgress permits exactly the planned first change and the remaining
@@ -83,6 +93,24 @@ directions and references, and ADV-06 source integrity. The independent edge
 oracle exercises all nonempty subsets of the seven edges, with and without
 the first successful reply, and each missing edge with an unexpected blocker
 on each issue. Separate cases cover concurrent writes and unavailable readback.
+
+| Deterministic population | Required outcome |
+| --- | --- |
+| 45 general faults and 35 combined faults | All 80 held before the first attempt |
+| 3 positive controls | Pass with zero writes |
+| 12 conversation faults, 3 provenance checks, 18 additional source violations | All 33 held, plus valid single-page and split-page controls |
+| 9 authorization checks | Hold or interrupt without exceeding scope, then recover with a fresh grant |
+| 3 additional incomplete observations | All held before an attempt |
+| 127 missing sets and the same 127 with a lost first reply | 896 additions across both sweeps, 254 clean replays |
+| 6 later reply losses | Stop at each durable prefix of length 2 through 7, rediscover and finish once |
+| 3 concurrency and 2 independent readback faults | Reject stale plans and stop on uncertain postconditions |
+
+The 896 additions count only the two exhaustive sweeps. The six later losses
+and grant recovery have their own assertions. The 15 transport test methods
+exercise wire responses in isolation. Running these same methods against the
+previous verification head at `028d4ab` produced 25 failing assertions
+including subtests. These probes measure malformed reads. They perform no live writes.
+
 The generated report counts machine starts and executed steps, including
 interruptions. These counts do not imply unique sequences or live GitHub trials.
 
@@ -91,7 +119,11 @@ contract manifest covers pilot and template CUE and the module declaration.
 The artifact manifest covers the candidate revision, pilot code, shared
 projector and promotion helpers, and repository Python dependency files.
 The private bundle contains target.json, coverage.json, otlp.json and
-receipt.json. The ten required spans share the measured campaign interval.
+receipt.json. The ten required spans start together. The concurrency span
+also covers the subsequent state machine. The CUE MeasureChecks function
+derives the ten outcomes from the typed coverage record. EvaluateQualification
+rechecks those counts, the campaign interval and the template promotion gate.
+An incomplete record cannot earn a pass by supplying successful spans.
 The registry sets a one-hour freshness window. Replay remeasures the candidate
 and checks the current clock. Exit 0 is provisional, 1 is hold and invalid
 input or a failed test blocks qualification. No collector, authenticated

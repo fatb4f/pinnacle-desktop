@@ -18,7 +18,12 @@ class Transitions(unittest.TestCase):
         self.assertEqual(len(self.plan["changes"]), 2)
 
     def bind(self, snapshot):
-        return c._request(snapshot, c.evidence(), c.trusted(), True)
+        return c._request(
+            snapshot,
+            c.evidence(),
+            c.trusted(),
+            c.Grant(source=c.trusted(), additions=self.full["forward"][-2:]),
+        )
 
     def check(self, function, current, proposed):
         return c._call(
@@ -53,17 +58,51 @@ class Transitions(unittest.TestCase):
         bad = deepcopy(self.request)
         bad["snapshot"]["identity"]["issues"].clear()
         self.assertFalse(c._call("#ValidateDiscovery(input)", bad))
-        for malformed in (bad, self.request | {"authorized": False}):
+        for malformed in (bad, self.request | {"grants": []}):
             self.assertEqual(c._plan(malformed), {"verdict": "hold", "changes": []})
 
     def test_wire_injection(self):
-        for value in ("true", 1, {"approved": True}):
+        for value in ("true", True, 1, {"approved": True}):
             result = c.plan(
                 self.partial,
                 evidence=c.evidence(),
                 trusted=c.trusted(),
-                authorized=value,
+                grant=value,
             )
             self.assertEqual(result, {"verdict": "hold", "changes": []})
         changed = c.evidence() | {"authorized": True}
         self.assertRaises(ValueError, c.observe, changed)
+
+    def test_explicit_source_and_edge_scope(self):
+        requested = self.plan["changes"]
+        grant = {"source": c.trusted(), "additions": requested}
+        for invalid in (
+            [],
+            [grant, grant],
+            [grant | {"additions": []}],
+            [grant | {"additions": requested[:1]}],
+            [grant | {"additions": requested * 2}],
+            [
+                grant
+                | {
+                    "additions": requested
+                    + [{"kind": "blocks", "source": 14, "target": 10}]
+                }
+            ],
+            [grant | {"source": c.trusted() | {"project": "elsewhere"}}],
+            [grant | {"source": c.trusted() | {"intent": "0" * 64}}],
+        ):
+            with self.subTest(grants=invalid):
+                bad = self.request | {"grants": invalid}
+                self.assertEqual(c._plan(bad), {"verdict": "hold", "changes": []})
+                self.assertFalse(self.check("CheckPreconditions", bad, self.plan))
+        # A different scope can independently authorize the same repair.
+        # The pending plan must still be discarded when that scope changes.
+        wider = grant | {"additions": self.full["forward"]}
+        current = self.request | {"grants": [wider]}
+        self.assertEqual(c._plan(current), self.plan)
+        self.assertFalse(self.check("CheckPreconditions", current, self.plan))
+        self.assertEqual(
+            c.plan(self.full, evidence=c.evidence(), trusted=c.trusted()),
+            {"verdict": "pass", "changes": []},
+        )
