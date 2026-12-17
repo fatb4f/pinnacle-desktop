@@ -2,10 +2,12 @@
 
 import hashlib
 import importlib.util
+import json
 import tarfile
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 SPEC = importlib.util.spec_from_file_location(
     "asset_cache", Path(__file__).with_name("cache.py")
@@ -72,6 +74,181 @@ class CacheTests(unittest.TestCase):
                 archive, {"member": "bin", "sha256": self.expected}, self.root / "out"
             )
         self.assertEqual((self.root / "out").stat().st_mode & 0o111, 0)
+
+
+class RunnerTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory()))
+        self.store = self.root / "cache"
+        self.store.mkdir()
+        self.out = self.root / "tools"
+        self.out.mkdir()
+        self.runner = {"cache": {}, "replay": {}}
+        self.records = {}
+        for name in ("stable", "collector", "edge", "edgeBinary", "pinnacle"):
+            data = name.encode()
+            sha = hashlib.sha256(data).hexdigest()
+            (self.store / sha).write_bytes(data)
+            self.runner["cache"][name] = {"sha256": sha}
+            self.records[name] = {"sha256": sha, "verified": True, "cache": "hit"}
+        lock = self.out / "pinnacle/Cargo.lock"
+        lock.parent.mkdir()
+        lock.write_bytes(b"reviewed lock")
+        self.runner["replay"]["pinnacle/Cargo.lock"] = cache.digest(lock)
+
+    def check(self):
+        cache.check_runner(self.store, self.out, self.runner, self.records, True)
+
+    def test_exact_store(self):
+        self.check()
+
+    def test_missing_compiler(self):
+        del self.records["edgeBinary"]
+        with self.assertRaisesRegex(ValueError, "asset set"):
+            self.check()
+
+    def test_wrong_platform_before_fetch(self):
+        with (
+            patch.object(cache.platform, "machine", return_value="aarch64"),
+            self.assertRaisesRegex(ValueError, "linux-amd64"),
+        ):
+            cache.prepare(self.store, self.root / "unused", False)
+
+    def test_cache_hit_with_wrong_digest(self):
+        self.records["edgeBinary"]["sha256"] = self.records["edge"]["sha256"]
+        with self.assertRaisesRegex(ValueError, "runner digest"):
+            self.check()
+
+    def test_lock_drift(self):
+        (self.out / "pinnacle/Cargo.lock").write_bytes(b"drift")
+        with self.assertRaisesRegex(ValueError, "runner output"):
+            self.check()
+
+    def test_unlisted_file_blocks_save_without_deletion(self):
+        extra = self.store / "receipt.json"
+        extra.write_bytes(b"{}")
+        with self.assertRaisesRegex(ValueError, "unexpected cache"):
+            self.check()
+        self.assertEqual(extra.read_bytes(), b"{}")
+
+    def test_corrupted_after_restore(self):
+        (self.store / self.records["stable"]["sha256"]).write_bytes(b"partial")
+        with self.assertRaisesRegex(ValueError, "invalid cache object"):
+            self.check()
+
+
+class NestedTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory()))
+        self.store = self.root / "pinnacle-bin"
+        self.store.mkdir()
+        self.binary = self.store / "pinnacle"
+        self.binary.write_bytes(b"verified fixture")
+        self.identity = {
+            "build": {"cargoLock": "reviewed", "defaultFeatures": False},
+            "nativeSHA256": "ubuntu",
+        }
+        self.pin = cache.fingerprint(self.identity) + "-" + cache.digest(self.binary)
+        self.probe = self.enterContext(patch.object(cache, "verify_version"))
+
+    def restore(self, run=70, attempt=1, pin=None):
+        return cache.nested_input(
+            self.store,
+            self.root / f"nested-{run}-{attempt}",
+            self.identity,
+            pin or self.pin,
+            run,
+            attempt,
+        )
+
+    def test_reuse_only_stages_fresh_input(self):
+        first, retry, later = (
+            self.restore(),
+            self.restore(attempt=2),
+            self.restore(run=71),
+        )
+        for note in (first, retry, later):
+            self.assertEqual(note["decision"], "hold")
+            self.assertEqual(note["evidence"], "pending")
+            self.assertFalse(note["compiledThisStep"])
+            self.assertNotIn("spans", note)
+            self.assertEqual(note["executableSHA256"], cache.digest(self.binary))
+        self.assertEqual(retry["attempt"], 2)
+        self.assertEqual(later["run"], 71)
+        self.assertEqual(list(self.store.iterdir()), [self.binary])
+        self.assertEqual(self.probe.call_count, 3)
+        with self.assertRaises(FileExistsError):
+            self.restore()
+
+    def test_no_cache_owned_pin_or_receipts(self):
+        for extra in ("pin", "Cargo.lock", "otel.json", "target"):
+            path = self.store / extra
+            path.write_text(self.pin)
+            with (
+                self.subTest(extra=extra),
+                self.assertRaisesRegex(ValueError, "payload"),
+            ):
+                self.restore()
+            path.unlink()
+        self.probe.assert_not_called()
+
+    def test_changed_recipe_rejected_before_execution(self):
+        for field, value in (
+            ("nativeSHA256", "changed"),
+            ("build", {"cargoLock": "other"}),
+        ):
+            with (
+                patch.dict(self.identity, {field: value}),
+                self.assertRaisesRegex(ValueError, "recipe"),
+            ):
+                self.restore()
+        self.probe.assert_not_called()
+
+    def test_corrupt_or_substituted_binary(self):
+        self.binary.write_bytes(b"different")
+        with self.assertRaisesRegex(ValueError, "invalid Pinnacle"):
+            self.restore()
+        self.probe.assert_not_called()
+
+    def test_symlink_with_matching_digest(self):
+        external = self.binary.rename(self.root / "external")
+        self.binary.symlink_to(external)
+        with self.assertRaisesRegex(ValueError, "invalid Pinnacle"):
+            self.restore()
+        self.probe.assert_not_called()
+
+    def test_missing_run_or_invalid_pin(self):
+        for bad in ("unknown", self.pin + "\n", self.pin[:65] + "0" * 64):
+            with self.assertRaises(ValueError):
+                self.restore(pin=bad)
+        with self.assertRaises(ValueError):
+            self.restore(attempt=0)
+        self.probe.assert_not_called()
+
+    def test_missing_compiler_result_cache_hit_and_duplicate_all_hold(self):
+        log = self.root / "cargo.jsonl"
+        record = {
+            "reason": "compiler-artifact",
+            "target": {"kind": ["bin"], "name": "pinnacle"},
+            "fresh": False,
+            "executable": str(self.binary),
+        }
+        log.write_text(json.dumps(record) + "\n")
+        cache.fresh_artifact(log, self.binary)
+        for messages in (
+            [],
+            [record, record],
+            [dict(record, fresh=True)],
+            [dict(record, executable="other")],
+        ):
+            log.write_text("".join(json.dumps(item) + "\n" for item in messages))
+            with self.assertRaisesRegex(ValueError, "reused"):
+                cache.fresh_artifact(log, self.binary)
+
+    def test_existing_cargo_target_cannot_qualify(self):
+        (self.root / "fresh-target").mkdir()
+        with self.assertRaises(FileExistsError):
+            cache.compile_pinnacle(self.root, self.store, self.identity)
 
 
 if __name__ == "__main__":

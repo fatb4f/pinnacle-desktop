@@ -69,3 +69,92 @@ assets: #Plan & {
 		rust:    "1.94.0"
 	}
 }
+
+// Build inputs and the nested executable use disjoint stores. A verified
+// restore can supply a runtime test input, never a compilation observation.
+#RunnerAssets: {
+	runner:   "ubuntu-24.04"
+	platform: assets.platform
+	cache: {
+		for name, pin in {
+			stable:    assets.compiler.archive
+			collector: assets.collector.archive
+			edge:      assets.edge.archive
+			pinnacle:  assets.pinnacle.archive
+		} {
+			(name): {
+				action: "fetch"
+				url:    pin.url
+				sha256: pin.sha256
+			}
+		}
+		edgeBinary: {
+			action: "go-build"
+			source: "edge"
+			go:     assets.edge.go
+			goSum:  assets.edge.sum
+			sha256: assets.edge.sha256
+		}
+	}
+	replay: {
+		"cue":                 assets.compiler.sha256
+		"cue-edge":            assets.edge.sha256
+		"otelcol-contrib":     assets.collector.sha256
+		"pinnacle/Cargo.lock": assets.pinnacle.lock
+	}
+	save: {
+		event:         "push"
+		onMissOnly:    true
+		offlineReplay: true
+	}
+	freshBuild: pinnacle: {
+		source:          "pinnacle"
+		version:         assets.pinnacle.version
+		rust:            assets.pinnacle.rust
+		cargoLock:       assets.pinnacle.lock
+		fetch:           "locked"
+		build:           "frozen"
+		defaultFeatures: false
+		events:          ["push", "workflow_dispatch"]
+		revision:        assets.pinnacle.revision
+		sourceSHA256:    assets.pinnacle.archive.sha256
+		target:          "x86_64-unknown-linux-gnu"
+		profile:         "dev"
+		debug:           0
+		restoreTarget:   false
+		requireFresh:    true
+	}
+	nestedCache: {
+		namespace:      "pinnacle-nested-v1"
+		payload:        ["pinnacle"]
+		profile:        "nested"
+		saveEvent:      "push"
+		expectedPin:    "external"
+		key:            ["recipeSHA256", "executableSHA256"]
+		exactHitOnly:   true
+		onMiss:         "hold"
+		qualifiesBuild: false
+	}
+	observations: {
+		authority:             "#Bind/#Evaluate"
+		freshPerRunAndAttempt: true
+		cache:                 false
+	}
+	qualificationEvidence: false
+}
+
+runnerAssets: #RunnerAssets
+
+// A diagnostic for this restore only. The independent observer still owes
+// every check in the current CI plan. No spans or prior approvals are inputs.
+#NestedInput: {
+	kind!:             "nested-input"
+	profile!:          runnerAssets.nestedCache.profile
+	recipeSHA256!:     #SHA256 & !~"^0+$"
+	executableSHA256!: #SHA256 & !~"^0+$"
+	run!:              int & >0
+	attempt!:          int & >0
+	evidence!:         "pending"
+	decision!:         "hold"
+	compiledThisStep!: false
+}

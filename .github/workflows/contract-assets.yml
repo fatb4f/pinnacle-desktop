@@ -1,6 +1,12 @@
 name: Contract assets
 on:
   workflow_dispatch:
+    inputs:
+      nested_pin:
+        description: "Nested input only. Use the trusted recipe-executable pin from a successful push. Leave empty for fresh compilation."
+        type: string
+        required: false
+        default: ''
   push:
     branches: [main, 'integration/**', 'fragment/**']
     paths:
@@ -15,6 +21,7 @@ permissions:
 
 jobs:
   inputs:
+    name: ${{ inputs.nested_pin && 'Nested input only' || github.event_name == 'pull_request' && 'Build inputs' || 'Fresh compilation' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -38,7 +45,7 @@ jobs:
           set -euo pipefail
           cache="$RUNNER_TEMP/pinnacle-cache"
           python3 -IB .admin/contracts/ci/cache.py --cache "$cache" --out "$RUNNER_TEMP/tools"
-          python3 -IB .admin/contracts/ci/cache.py --cache "$cache" --out "$RUNNER_TEMP/replay" --offline
+          python3 -IB .admin/contracts/ci/cache.py --cache "$cache" --out "$RUNNER_TEMP/replay" --offline --exact-store
           for asset in cue cue-edge otelcol-contrib pinnacle/Cargo.lock; do
             cmp "$RUNNER_TEMP/tools/$asset" "$RUNNER_TEMP/replay/$asset"
           done
@@ -48,7 +55,7 @@ jobs:
         with:
           path: ${{ runner.temp }}/pinnacle-cache
           key: ${{ steps.restore.outputs.cache-primary-key }}
-      - name: Compile matching Pinnacle without Snowcap
+      - name: Prepare pinned Rust and native dependencies
         if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
@@ -62,12 +69,61 @@ jobs:
           cd "$RUNNER_TEMP/tools"
           rust=$(python3 -I -c 'import json;print(json.load(open("build-inputs.json"))["plan"]["pinnacle"]["rust"])')
           rustup toolchain install "$rust" --profile minimal --no-self-update
-          export RUSTUP_TOOLCHAIN="$rust" CARGO_PROFILE_DEV_DEBUG=0
-          cd pinnacle
-          cargo fetch --locked
-          cargo build --frozen -p pinnacle --bin pinnacle --no-default-features --message-format=json-render-diagnostics > ../cargo.jsonl
-          sha256sum target/debug/pinnacle > ../pinnacle.sha256
-          rustc -vV > ../rustc.txt
+          echo "RUSTUP_TOOLCHAIN=$rust" >> "$GITHUB_ENV"
+
+      # No executable cache is accessed before fresh compilation. Only a
+      # dedicated nested-only dispatch may consume a previous producer pin.
+      - name: Build fresh Pinnacle or validate the supplied nested pin
+        id: binary
+        if: github.event_name != 'pull_request'
+        env:
+          NESTED_PIN: ${{ inputs.nested_pin }}
+        run: |
+          set -euo pipefail
+          adapter=.admin/contracts/ci/cache.py
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && -n "$NESTED_PIN" ]]; then
+            python3 -IB "$adapter" pinnacle lookup --tools "$RUNNER_TEMP/tools" --pin "$NESTED_PIN" >> "$GITHUB_OUTPUT"
+          else
+            python3 -IB "$adapter" pinnacle compile --tools "$RUNNER_TEMP/tools" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check whether this exact executable exists
+        if: github.event_name == 'push'
+        id: existing
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ runner.temp }}/pinnacle-bin
+          key: ${{ steps.binary.outputs.key }}
+          lookup-only: true
+      - name: Save only the verified executable
+        if: github.event_name == 'push' && steps.existing.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ runner.temp }}/pinnacle-bin
+          key: ${{ steps.binary.outputs.key }}
+      - name: Isolate the producer copy before a real restore
+        if: github.event_name == 'push'
+        run: mv -T "$RUNNER_TEMP/pinnacle-bin" "$RUNNER_TEMP/producer-copy"
+      - name: Restore exact nested input
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.nested_pin != '')
+        id: nested
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ runner.temp }}/pinnacle-bin
+          key: ${{ steps.binary.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Reverify and stage the nested executable without qualifying it
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.nested_pin != '')
+        env:
+          HIT: ${{ steps.nested.outputs.cache-hit }}
+          MATCHED: ${{ steps.nested.outputs.cache-matched-key }}
+          EXPECTED: ${{ steps.binary.outputs.key }}
+          PIN: ${{ steps.binary.outputs.pin }}
+        run: |
+          set -euo pipefail
+          test "$HIT" = true
+          test "$MATCHED" = "$EXPECTED"
+          python3 -IB .admin/contracts/ci/cache.py pinnacle restore --tools "$RUNNER_TEMP/tools" --pin "$PIN"
+          echo "PINNACLE_NESTED_EXE=$RUNNER_TEMP/nested/pinnacle" >> "$GITHUB_ENV"
       - name: Record build metadata only
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
@@ -75,7 +131,9 @@ jobs:
           name: pinnacle-inputs-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/tools/build-inputs.json
+            ${{ runner.temp }}/tools/pinnacle-build.json
             ${{ runner.temp }}/tools/pinnacle.sha256
             ${{ runner.temp }}/tools/rustc.txt
+            ${{ runner.temp }}/tools/nested-input.json
           retention-days: 7
           if-no-files-found: warn

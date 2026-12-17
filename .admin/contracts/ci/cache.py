@@ -5,8 +5,10 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tomllib
 from pathlib import Path
@@ -123,7 +125,26 @@ def compile_edge(source, out, go):
     )
 
 
-def prepare(cache, out, offline):
+def check_runner(cache, out, runner, records, exact_store):
+    """Compare the observed objects and unpacked bytes to the CUE projection."""
+    expected = runner["cache"]
+    require(set(records) == set(expected), "runner asset set mismatch")
+    for name, spec in expected.items():
+        record = records[name]
+        require(
+            record["verified"] is True and record["sha256"] == spec["sha256"],
+            f"runner digest mismatch: {name}",
+        )
+    for path, sha in runner["replay"].items():
+        require(valid(out / path, sha), f"runner output mismatch: {path}")
+    if exact_store:
+        keys = {item["sha256"] for item in expected.values()}
+        require({p.name for p in cache.iterdir()} == keys, "unexpected cache contents")
+        for key in keys:
+            require(valid(cache / key, key), f"invalid cache object: {key}")
+
+
+def prepare(cache, out, offline, exact_store=False):
     require(
         platform.system() == "Linux" and platform.machine() == "x86_64",
         "expected linux-amd64",
@@ -137,30 +158,39 @@ def prepare(cache, out, offline):
     out.mkdir(parents=True, exist_ok=False)
     records = {}
 
-    def archive(name, item):
-        a = item["archive"]
+    def archive(name, a):
         file, status = obtain(cache, a["sha256"], lambda p: fetch(a["url"], p), offline)
         records[name] = {"sha256": a["sha256"], "cache": status, "verified": True}
         return file
 
     cue = out / "cue"
-    unpack(archive("stable", BOOTSTRAP), BOOTSTRAP, cue)
+    unpack(archive("stable", BOOTSTRAP["archive"]), BOOTSTRAP, cue)
     require(
         command(cue, "version").splitlines()[0] == "cue version v0.18.0",
         "wrong bootstrap",
     )
     subprocess.run([cue, "vet", "-c", CONTRACT], check=True)
-    plan = json.loads(command(cue, "export", CONTRACT, "-e", "assets"))
+    contract = json.loads(command(cue, "export", CONTRACT))
+    plan, runner = contract["assets"], contract["runnerAssets"]
     require(plan["compiler"] == BOOTSTRAP, "bootstrap disagrees with CUE")
+    inputs = runner["cache"]
+    build = inputs["edgeBinary"]
+    require(
+        build["action"] == "go-build" and build["source"] == "edge", "unknown build"
+    )
+    for name in ("stable", "collector", "edge", "pinnacle"):
+        require(inputs[name]["action"] == "fetch", f"unexpected action for {name}")
     collector = plan["collector"]
-    unpack(archive("collector", collector), collector, out / "otelcol-contrib")
+    unpack(
+        archive("collector", inputs["collector"]), collector, out / "otelcol-contrib"
+    )
     subprocess.run([out / "otelcol-contrib", "--version"], check=True)
     for name, project, lock in (
         ("edge", "cue", "go.sum"),
         ("pinnacle", "pinnacle", "Cargo.lock"),
     ):
         item = plan[name]
-        with tarfile.open(archive(name, item)) as tar:
+        with tarfile.open(archive(name, inputs[name])) as tar:
             tar.extractall(out, filter="data")
         source = out / (project + "-" + item["revision"])
         require(
@@ -177,8 +207,8 @@ def prepare(cache, out, offline):
             continue
         binary, status = obtain(
             cache,
-            item["sha256"],
-            lambda p, src=source, go=item["go"]: compile_edge(src, p, go),
+            build["sha256"],
+            lambda p, src=source: compile_edge(src, p, build["go"]),
             offline,
         )
         edge = out / "cue-edge"
@@ -192,22 +222,247 @@ def prepare(cache, out, offline):
             "verified": True,
         }
         shutil.rmtree(source)
-    receipt = {"kind": "build-inputs", "plan": plan, "assets": records}
+    check_runner(cache, out, runner, records, exact_store)
+    receipt = {
+        "kind": "build-inputs",
+        "plan": plan,
+        "runnerAssets": runner,
+        "assets": records,
+    }
     (out / "build-inputs.json").write_text(
         json.dumps(receipt, sort_keys=True, indent=2) + "\n"
     )
     return records
 
 
+def fingerprint(value):
+    data = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+    return hashlib.sha256(data).hexdigest()
+
+
+def recipe(runner):
+    build = runner["freshBuild"]["pinnacle"]
+    rust = command("rustc", "-vV").splitlines()
+    require("release: " + build["rust"] in rust, "unexpected Rust version")
+    require("host: " + build["target"] in rust, "unexpected Rust target")
+    require(
+        platform.system() == "Linux" and platform.machine() == "x86_64", "wrong host"
+    )
+    # Hash the installed native package inventory, never its paths or log data.
+    distro = platform.freedesktop_os_release()["ID"]
+    packages = (
+        command("pacman", "-Q")
+        if distro == "arch"
+        else command("dpkg-query", "-W", "-f=${binary:Package}=${Version}\\n")
+    )
+    require(packages.strip(), "empty native inventory")
+    return {
+        "build": build,
+        "platform": runner["platform"],
+        "runner": runner["runner"],
+        "os": distro,
+        "image": os.environ.get("ImageVersion", "local"),
+        "nativeSHA256": fingerprint(sorted(packages.splitlines())),
+        "rustc": rust,
+        "cargo": command("cargo", "-V").strip(),
+        "adapterSHA256": digest(Path(__file__)),
+    }
+
+
+def binary_pin(identity, pin):
+    require(re.fullmatch(r"[a-f0-9]{64}-[a-f0-9]{64}", pin), "invalid nested pin")
+    recipe_hash, expected = pin.split("-")
+    require(recipe_hash == fingerprint(identity), "build recipe mismatch")
+    require(expected != "0" * 64, "empty executable digest")
+    return expected
+
+
+def verify_version(path, build):
+    with TemporaryDirectory() as state:
+        info = command(
+            path, "--version", env=dict(os.environ, XDG_STATE_HOME=state), timeout=20
+        ).splitlines()
+    require(
+        info and info[0] == "pinnacle " + build["version"], "wrong Pinnacle version"
+    )
+    require("Build profile: debug" in [s.strip() for s in info], "wrong build profile")
+    require(
+        "rustc version: " + build["rust"] in [s.strip() for s in info], "wrong compiler"
+    )
+
+
+def stage_binary(source, folder, expected):
+    # Do not preserve permissions or follow a cached link. Verify the new copy
+    # before making it executable, even if the provider reported an exact hit.
+    require(valid(source, expected), "invalid Pinnacle executable")
+    folder.mkdir(mode=0o700, exist_ok=False)
+    dest = folder / "pinnacle"
+    with source.open("rb") as src, dest.open("xb") as output:
+        shutil.copyfileobj(src, output)
+    require(valid(dest, expected), "staged executable mismatch")
+    dest.chmod(0o700)
+    return dest
+
+
+def fresh_artifact(log, binary):
+    matches = []
+    with log.open() as stream:
+        for line in stream:
+            msg = json.loads(line)
+            if (
+                msg.get("reason") == "compiler-artifact"
+                and msg["target"]["kind"] == ["bin"]
+                and msg["target"]["name"] == "pinnacle"
+            ):
+                matches.append((msg["fresh"], msg["executable"]))
+    require(matches == [(False, str(binary))], "missing or reused Pinnacle build")
+
+
+def compile_pinnacle(tools, store, identity):
+    build = identity["build"]
+    source = tools / "pinnacle"
+    target = tools / "fresh-target"
+    target.mkdir(exist_ok=False)
+    env = dict(
+        {k: v for k, v in os.environ.items() if not k.startswith("CARGO_PROFILE_DEV_")},
+        CARGO_TARGET_DIR=str(target),
+        CARGO_INCREMENTAL="0",
+        CARGO_PROFILE_DEV_DEBUG=str(build["debug"]),
+    )
+    for name in (
+        "RUSTFLAGS",
+        "CARGO_ENCODED_RUSTFLAGS",
+        "RUSTC_WRAPPER",
+        "RUSTC_WORKSPACE_WRAPPER",
+        "CARGO_BUILD_TARGET",
+    ):
+        env.pop(name, None)
+    subprocess.run(
+        ["cargo", "fetch", "--locked"],
+        cwd=source,
+        env=env,
+        stdout=sys.stderr,
+        check=True,
+    )
+    log = tools / "cargo.jsonl"
+    with log.open("x") as out:
+        subprocess.run(
+            [
+                "cargo",
+                "build",
+                "--frozen",
+                "--profile",
+                build["profile"],
+                "-p",
+                "pinnacle",
+                "--bin",
+                "pinnacle",
+                "--no-default-features",
+                "--message-format=json-render-diagnostics",
+            ],
+            cwd=source,
+            env=env,
+            stdout=out,
+            check=True,
+        )
+    binary = target / "debug/pinnacle"
+    fresh_artifact(log, binary)
+    require(valid(source / "Cargo.lock", build["cargoLock"]), "build lock drift")
+    sha = digest(binary)
+    verify_version(stage_binary(binary, store, sha), build)
+    pin = fingerprint(identity) + "-" + sha
+    (tools / "pinnacle.sha256").write_text(sha + "  fresh-target/debug/pinnacle\n")
+    (tools / "rustc.txt").write_text("\n".join(identity["rustc"]) + "\n")
+    (tools / "pinnacle-build.json").write_text(
+        json.dumps({"recipe": identity, "pin": pin}, indent=2) + "\n"
+    )
+    return pin
+
+
+def nested_input(store, dest, identity, pin, run, attempt):
+    expected = binary_pin(identity, pin)
+    require(not store.is_symlink() and store.is_dir(), "invalid nested store")
+    require(
+        {p.name for p in store.iterdir()} == {"pinnacle"}, "unexpected nested payload"
+    )
+    require(run > 0 and attempt > 0, "missing run identity")
+    binary = stage_binary(store / "pinnacle", dest, expected)
+    verify_version(binary, identity["build"])
+    return {
+        "kind": "nested-input",
+        "profile": "nested",
+        "recipeSHA256": fingerprint(identity),
+        "executableSHA256": expected,
+        "run": run,
+        "attempt": attempt,
+        "compiledThisStep": False,
+        "evidence": "pending",
+        "decision": "hold",
+    }
+
+
+def pinnacle_cli(argv):
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=["compile", "lookup", "restore"])
+    parser.add_argument("--tools", type=Path, required=True)
+    parser.add_argument("--pin")
+    args = parser.parse_args(argv)
+    tools = args.tools.absolute()
+    store = tools.parent / "pinnacle-bin"
+    cue = tools / "cue"
+    require(valid(cue, BOOTSTRAP["sha256"]), "wrong policy compiler")
+    runner = json.loads(command(cue, "export", CONTRACT, "-e", "runnerAssets"))
+    identity = recipe(runner)
+    require(
+        valid(tools / "pinnacle/Cargo.lock", identity["build"]["cargoLock"]),
+        "lock drift",
+    )
+    policy = runner["nestedCache"]
+    if args.mode == "compile":
+        require(args.pin is None, "compilation cannot use a cache pin")
+        pin = compile_pinnacle(tools, store, identity)
+    else:
+        pin = args.pin or ""
+        binary_pin(identity, pin)
+    if args.mode == "restore":
+        note = nested_input(
+            store,
+            tools.parent / "nested",
+            identity,
+            pin,
+            int(os.environ["GITHUB_RUN_ID"]),
+            int(os.environ["GITHUB_RUN_ATTEMPT"]),
+        )
+        data = json.dumps(note)
+        command(
+            cue, "vet", "-c", CONTRACT, "-d", "#NestedInput", "json:", "-", input=data
+        )
+        (tools / "nested-input.json").write_text(data + "\n")
+    print("pin=" + pin)
+    print("key=" + policy["namespace"] + "-" + pin)
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["pinnacle"]:
+        sys.exit(pinnacle_cli(sys.argv[2:]))
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--cache", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--offline", action="store_true")
+    p.add_argument(
+        "--exact-store",
+        action="store_true",
+        help="reject any unverified or additional object before cache publication",
+    )
     args = p.parse_args()
     print(
         json.dumps(
-            prepare(args.cache.absolute(), args.out.absolute(), args.offline),
+            prepare(
+                args.cache.absolute(),
+                args.out.absolute(),
+                args.offline,
+                args.exact_store,
+            ),
             sort_keys=True,
         )
     )
