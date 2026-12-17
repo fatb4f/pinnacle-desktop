@@ -6,6 +6,8 @@ import "example.org/desktop/.admin/contracts/pilot/modules"
 #Architecture:         modules.#Architecture
 #CheckPreconditions:   modules.#CheckPreconditions
 #CheckPreconditionsFn: modules.#CheckPreconditionsFn
+#CheckProgress:        modules.#CheckProgress
+#CheckProgressFn:      modules.#CheckProgressFn
 #ClassifyDrift:        modules.#ClassifyDrift
 #ClassifyDriftFn:      modules.#ClassifyDriftFn
 #Edge:                 modules.#Edge

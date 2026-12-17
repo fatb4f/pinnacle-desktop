@@ -39,6 +39,8 @@ import model "example.org/desktop/.admin/contracts/template"
 			{name: "#PlanReconciliation", kind: "function", doc: "Derive the ordered subset of permitted additions.", signature: "#PlanReconciliationFn"},
 			{name: "#CheckPreconditionsFn", kind: "signature", doc: "Signature of CheckPreconditions."},
 			{name: "#CheckPreconditions", kind: "function", doc: "Rebind the proposed plan to a fresh unchanged request.", signature: "#CheckPreconditionsFn"},
+			{name: "#CheckProgressFn", kind: "signature", doc: "Signature of CheckProgress."},
+			{name: "#CheckProgress", kind: "function", doc: "Accept exactly one observed addition before resuming.", signature: "#CheckProgressFn"},
 		]
 	}
 }

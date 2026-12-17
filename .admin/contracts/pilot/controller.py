@@ -3,7 +3,6 @@
 import hashlib
 import json
 import subprocess
-from copy import deepcopy
 from functools import lru_cache
 from pathlib import Path
 
@@ -163,19 +162,15 @@ def reconcile(
         return _discover(reader, evidence, trusted, authorized)
 
     try:
-        initial = discover()
+        request = discover()
         # A partially installed module cannot mutate even a repairable graph.
         if "#VerifyConvergence" not in _call("contract.exports", {}):
             return stop("missing-verifier")
-        request = initial
-        remaining = None
         while True:
             proposed = _plan(request)
             changes = proposed["changes"]
             if proposed["verdict"] == "hold":
                 return stop("conflict")
-            if remaining is not None and changes != remaining:
-                return stop("postcondition-drift")
             if proposed["verdict"] == "pass":
                 if changes or _call("#VerifyConvergence(input)", request) is not True:
                     return stop("verification-failed")
@@ -195,16 +190,15 @@ def reconcile(
             edge = Edge.model_validate(changes[0])
             attempts += 1
             executor.apply(edge)
-            remaining = changes[1:]
             request = discover()
-            # Only this edge and provider timestamps may change. In particular,
-            # a second writer cannot add a different subset unnoticed.
-            expected = deepcopy(current)
-            for direction in ("forward", "reverse"):
-                expected["snapshot"][direction].append(edge.model_dump())
-            expected["snapshot"]["revision"] = request["snapshot"]["revision"]
-            expected["snapshot"] = _normalize(expected["snapshot"])
-            if request != expected:
+            progress = {"prior": current, "current": request, "proposed": proposed}
+            if (
+                _call(
+                    "#CheckProgress(input.prior, input.current, input.proposed)",
+                    progress,
+                )
+                is not True
+            ):
                 return stop("unexpected-postcondition")
     except ERRORS as exc:
         return stop(type(exc).__name__)
