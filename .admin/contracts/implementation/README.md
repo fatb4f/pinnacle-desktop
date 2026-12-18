@@ -36,8 +36,14 @@ contracts in #67 to their owners. The proposal adds six offline requests.
 The [CI extension](../ci/profiles/conformance.cue) combines with the
 projection in #55. Run the [read-only issue check](check_issues.py) with
 `--topic conformance` to compare membership, labels, dependencies, issue
-scope and conversation markers. Supply `--revision <commit>` to pin the
-declaration and source links as well.
+scope and conversation markers. Under `## Acceptance`, include one task per
+declared check, for example “Verify `bound-verdict` in the offline profile
+against the reviewed candidate.” The check set and sole `profile:` label
+must agree with the implementation declaration. Other labels are allowed.
+Supply `--revision <full-commit>` to require the exact inline links labelled
+“Implementation declaration” and the code-formatted source path. Keep each
+link on its own line or separate links with ` · `. The conformance offline
+suite exercises both destinations and the assignment checks before live readback.
 
 ## Review and landing order
 

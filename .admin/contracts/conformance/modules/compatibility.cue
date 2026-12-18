@@ -2,12 +2,14 @@ package modules
 
 import desktop "example.org/desktop/src/cue:desktop"
 
-// Use the application schema for admissible input. Keep the out-of-domain
-// probe as encoded JSON until it crosses the decoder under test.
-#Event: desktop.#Event & {kind: "window.focused"}
+// Share the application's value constraints. Embedding its regular fields
+// would let unification supply a missing kind before checking presence.
+_focusKind: desktop.#Event.kind & "window.focused"
+_windowID:  desktop.#Event.window_id
+#Event:     {kind!: _focusKind, window_id!: _windowID}
 
-_digest: string & =~"^sha256:[a-f0-9]{64}$"
-_git:    string & =~"^[a-f0-9]{40}$"
+_digest: string & =~"^sha256:[a-f0-9]{64}$" & !~"^sha256:0+$"
+_git:    string & =~"^[a-f0-9]{40}$" & !~"^0+$"
 #Binding: {
 	head!:       _git
 	base!:       _git

@@ -87,6 +87,12 @@ the attempt or older than 300 seconds. Missing required identities or
 malformed input invalidate the review and require a hold. Keep raw observations
 private. The exported `requirements` inventory describes evidence by stage.
 
+Both focus fields must be present in the incoming JSON. The public contract
+shares the application's field constraints and requires an explicit kind.
+The paired control supplies that kind itself. Reject a null Git ID or a zero
+digest even when both observations repeat the target exactly. The observer
+must still resolve the Git objects and independently measure the digests.
+
 | Observation | Behavior | Overall verdict |
 | --- | --- | --- |
 | Accept the control, reject the probe for range, measure zero effects and verify all channels | pass | pass |
@@ -142,7 +148,19 @@ python3 -IB .admin/contracts/implementation/verify.py
 
 Use `check.py --write` after changing the registry. To compare compilers, run
 the same checks with the pinned development executable first on `PATH` as
-`cue`. Compare `check.py --report` output for all 40 synthetic reviews. For a read-only GitHub comparison run
+`cue`. Compare `check.py --report` output for all 40 synthetic reviews.
+Both modes also run the private `_counterexamples` from the adversarial
+module. The runner checks its own expected inventory and outcomes before
+emitting the report. Run without `--report` for the separate counts.
+
+- Challenge all nine identity fields with zero, missing and malformed
+  values, then zero them together. Check both `#Review` and `#Evaluate`.
+- Compare seven event inputs against the application, focus and exact-limit
+  schemas. Only the application admits a different known signal kind.
+- Replay 13 assignment and 30 destination cases against a synthetic graph
+  built from the six implementation declarations. No network is required.
+
+For a read-only GitHub comparison run
 `python3 -IB .admin/contracts/implementation/check_issues.py --topic conformance`.
 Add `--current-thread` only in the originating session. The marker is a SHA-256
 digest of its identifier. Keep the raw identifier and discussion private.

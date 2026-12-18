@@ -1,6 +1,8 @@
 """Offline contract, independent fixtures and public projection checks."""
 
 import argparse
+import contextlib
+import io
 import json
 import runpy
 import subprocess
@@ -21,7 +23,12 @@ def require(ok, message):
 
 def cue(*args, source=None, reject=False):
     proc = subprocess.run(
-        ["cue", *args], text=True, input=source, capture_output=True, cwd=HERE
+        ["cue", *args],
+        check=False,
+        text=True,
+        input=source,
+        capture_output=True,
+        cwd=HERE,
     )
     if reject:
         require(
@@ -32,6 +39,9 @@ def cue(*args, source=None, reject=False):
                     "conflicting values",
                     "out of bound",
                     "required field missing",
+                    "field is required but not present",
+                    "kind: incomplete value",
+                    "window_id: incomplete value",
                     "field not allowed",
                 )
             ),
@@ -58,7 +68,7 @@ def fixture():
         **{
             key: "sha256:" + str(i) * 64
             for i, key in enumerate(
-                ("descriptor", "artifact", "contract", "toolchain", "closure")
+                ("descriptor", "artifact", "contract", "toolchain", "closure"), start=1
             )
         },
     }
@@ -150,6 +160,208 @@ def scenarios():
     return cases
 
 
+def check_bindings(zeros):
+    expected = {key: "0" * 40 for key in ("head", "base", "tree", "source")}
+    for key in ("descriptor", "contract", "artifact", "toolchain", "closure"):
+        expected[key] = "sha256:" + "0" * 64
+    require(zeros == expected, "identity mutation inventory drift")
+    changes = [zeros]
+    for key, zero in zeros.items():
+        changes.extend(({key: zero}, {key: None}, {key: "malformed"}))
+    for change in changes:
+        review = fixture()
+        # Equality alone must never admit a shared placeholder.
+        for binding in [
+            review["target"],
+            *(o["binding"] for o in review["observations"]),
+        ]:
+            for key, value in change.items():
+                if value is None:
+                    del binding[key]
+                else:
+                    binding[key] = value
+        data = json.dumps(review)
+        cue("vet", "-c", ".", "-d", "#Review", "json:", "-", source=data, reject=True)
+        cue("export", "-", source=HEADER + f"v: cf.#Evaluate({data})", reject=True)
+    return len(changes)
+
+
+def check_events(events):
+    require(
+        set(events)
+        == {"valid", "noKind", "noID", "badKind", "otherKind", "camelCase", "overflow"},
+        "event inventory drift",
+    )
+    for name, payload in events.items():
+        # The application also accepts window.created. This boundary is focus-only.
+        for package, schema, accept in [
+            ("../../../src/cue", "#Event", name in {"valid", "otherKind"}),
+            (".", "#Event", name == "valid"),
+            (".", "#AtLimit", name == "valid"),
+        ]:
+            cue(
+                "vet",
+                "-c",
+                package,
+                "-d",
+                schema,
+                "json:",
+                "-",
+                source=json.dumps(payload),
+                reject=not accept,
+            )
+
+
+def issue_fixture(plan, verifier, revision):
+    """Construct a complete graph locally without retaining provider payloads."""
+
+    def connection(nodes):
+        return {"nodes": nodes, "totalCount": len(nodes)}
+
+    def ref(n):
+        return {"number": n, "id": verifier["IDS"][n]}
+
+    def labels(*names):
+        return connection([{"name": name} for name in names])
+
+    root, parent = plan["umbrella"], plan["main"]["issue"]
+    units = {"main": plan["main"], **plan["fragments"]}
+    deps = {
+        v["issue"]: [units[k]["issue"] for k in v.get("needs", [])]
+        for v in units.values()
+    }
+    rows = {}
+    prefix = f"https://github.com/fatb4f/pinnacle-desktop/blob/{revision}/"
+    for key, unit in units.items():
+        n = unit["issue"]
+        path = f"conformance/{key}.cue"
+        kind = "proposal" if n == parent else "fragment"
+        source = unit["source"]
+        checks = "\n".join(
+            f"- [ ] Verify `{name}` in the offline profile against the reviewed candidate."
+            for name in unit["ci"]["checks"]
+        )
+        body = (
+            f"<!-- pinnacle:contract:conformance:{key} -->\n"
+            f"<!-- codex-thread-id-sha256: {'f' * 64} -->\n"
+            f"{unit['obligation']}\n{source}\n"
+            f"[Implementation declaration]({prefix}.admin/contracts/implementation/{path})\n"
+            f"[`{source}`]({prefix}{source})\n"
+            f"## Acceptance\n- [ ] {unit.get('reject', 'Review the proposal.')}\n{checks}"
+        )
+        rows[n] = dict(
+            ref(n),
+            title=f"{unit['title']} · {path}",
+            body=body,
+            labels=labels(
+                "origin:conversation",
+                "umbrella:architecture",
+                f"kind:{kind}",
+                "profile:offline",
+            ),
+            parent=ref(root if n == parent else parent),
+            subIssues=connection(
+                [ref(i) for i in deps if i != parent] if n == parent else []
+            ),
+            blockedBy=connection([ref(i) for i in deps[n]]),
+            blocking=connection([ref(i) for i, needs in deps.items() if n in needs]),
+        )
+    return {
+        "id": verifier["REPO"],
+        "issue": dict(
+            ref(root),
+            milestone=None,
+            subIssues=connection([ref(parent)]),
+            labels=labels("kind:umbrella", "umbrella:architecture"),
+        ),
+        "milestone": dict(
+            plan["milestone"],
+            id=verifier["MILESTONES"]["conformance"],
+            issues=connection(list(rows.values())),
+        ),
+    }, rows[72]
+
+
+def check_issues(assignments, links):
+    verifier = runpy.run_path(str(HERE.parent / "implementation/check_issues.py"))
+    package = "../implementation/conformance"
+    cue("vet", "-c", package)
+    plan = json.loads(cue("export", package, "-e", "proposal"))
+    revision = "a" * 40
+    repo, issue = issue_fixture(plan, verifier, revision)
+    original = issue["body"]
+    labels = issue["labels"]
+
+    def exercise(name, accept, errors):
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                verifier["verify"](plan, repo, revision=revision)
+        except ValueError as err:
+            require(
+                not accept and str(err) in {f"{e} drift #72" for e in errors},
+                f"{name}: {err}",
+            )
+        else:
+            require(accept, f"accepted {name}")
+
+    require(
+        set(assignments)
+        == {
+            "valid",
+            "unrelated",
+            "missing",
+            "renamed",
+            "additional",
+            "spaced",
+            "subheading",
+            "duplicate",
+            "wrongProfile",
+            "noProfile",
+            "missingLabel",
+            "wrongLabel",
+            "conflicting",
+        },
+        "assignment inventory drift",
+    )
+    for name, spec in assignments.items():
+        nodes = [n for n in labels["nodes"] if not n["name"].startswith("profile:")]
+        nodes.extend({"name": tag} for tag in spec["tags"])
+        issue["labels"] = {"nodes": nodes, "totalCount": len(nodes)}
+        issue["body"] = original.rsplit("\n", 1)[0] + "\n" + spec["body"]
+        exercise(
+            name, name in {"valid", "unrelated"}, ["assignment", "check", "profile"]
+        )
+    issue["labels"] = labels
+    require(set(links) == {"source", "declaration"}, "destination inventory drift")
+    for role, variants in links.items():
+        require(
+            set(variants)
+            == {
+                "exact",
+                "suffix",
+                "stale",
+                "repository",
+                "file",
+                "query",
+                "bare",
+                "misleading",
+                "duplicate",
+                "conflict",
+                "comment",
+                "decoy",
+                "fenced",
+                "bullet",
+                "interrupted",
+            },
+            f"{role} mutation inventory drift",
+        )
+        require(original.count(variants["exact"]) == 1, f"wrong control for {role}")
+        for name, replacement in variants.items():
+            issue["body"] = original.replace(variants["exact"], replacement)
+            exercise(f"{role}/{name}", name == "exact", ["source link"])
+    return len(assignments) + sum(map(len, links.values()))
+
+
 def check(write, report):
     cue("vet", "-c", "./modules")
     project = runpy.run_path(str(HERE.parent / "template/scripts/project.py"))[
@@ -157,6 +369,13 @@ def check(write, report):
     ]
     project(HERE, write=write)
     cue("vet", "-c", "./...")
+    vectors = json.loads(cue("export", "./modules", "-e", "_counterexamples"))
+    require(
+        set(vectors) == {"zeros", "events", "assignments", "links"}, "unknown suite"
+    )
+    bindings = check_bindings(vectors["zeros"])
+    check_events(vectors["events"])
+    issues = check_issues(vectors["assignments"], vectors["links"])
     pair = json.loads(cue("export", ".", "-e", "pair"))
     for role, value in (("control", LIMIT), ("probe", LIMIT + 1)):
         require(pair[role] == event(value), role)
@@ -239,6 +458,9 @@ def check(write, report):
         return
     print(
         f"Verified {len(cases)} synthetic reviews, {len(boundaries) + 1} application boundaries and {len(invalid_controls)} rejected mutations."
+    )
+    print(
+        f"Additional checks: {bindings} invalid bindings, {len(vectors['events'])} events across three schemas, {issues} offline issue cases."
     )
 
 

@@ -79,6 +79,69 @@ def labels(issue):
     return names
 
 
+def visible_lines(body):
+    # The issue template uses plain Markdown. Examples and provenance
+    # comments cannot supply assignments or revision-bound links.
+    fence = None
+    for line in re.sub(r"<!--.*?(?:-->|\Z)", " ", body, flags=re.DOTALL).splitlines():
+        if fence:
+            if re.fullmatch(r" {0,3}" + fence + fence[0] + r"*\s*", line):
+                fence = None
+        elif match := re.match(r" {0,3}(`{3,}|~{3,})", line):
+            fence = match[1]
+        elif not line.startswith(("    ", "\t")):
+            yield line.strip()
+
+
+def check_assignment(lines, names, unit):
+    n = unit["issue"]
+    profile = unit["ci"]["profile"]
+    profiles = {s for s in names if s.lower().startswith("profile:")}
+    require(profiles == {f"profile:{profile}"}, f"profile drift #{n}")
+    require(lines.count("## Acceptance") == 1, f"acceptance section drift #{n}")
+    checks = []
+    for line in lines[lines.index("## Acceptance") + 1 :]:
+        if re.match(r"^#{1,2}(?:\s|$)", line):
+            break
+        if not re.match(
+            r"(?:[-*+]|\d+[.)])\s+\[[ xX]\]\s+Verify\b", line, re.IGNORECASE
+        ):
+            continue
+        assignment = re.fullmatch(
+            r"- \[[ xX]\] Verify `([a-z][a-z0-9-]*)` in the ([a-z]+) profile "
+            r"against the reviewed candidate\.(?: [^`]*)?",
+            line,
+        )
+        require(assignment and assignment[2] == profile, f"assignment drift #{n}")
+        checks.append(assignment[1])
+    # List comparison also rejects duplicate assignments.
+    require(sorted(checks) == sorted(unit["ci"]["checks"]), f"check drift #{n}")
+
+
+def check_links(lines, revision, topic, key, unit):
+    require(
+        re.fullmatch(r"[0-9a-f]{40}", revision) and revision != "0" * 40,
+        "invalid source revision",
+    )
+    prefix = f"https://github.com/fatb4f/pinnacle-desktop/blob/{revision}/"
+    expected = {
+        "Implementation declaration": f".admin/contracts/implementation/{topic}/{key}.cue",
+        f"`{unit['source']}`": unit["source"],
+    }
+    # Require one canonical template link. Count other uses of its label
+    # or destination too, including links in prose or list items.
+    text = "\n".join(lines)
+    items = [item for line in lines for item in line.split(" · ")]
+    for label, path in expected.items():
+        destination = prefix + path
+        require(
+            f"[{label}]({destination})" in items
+            and text.count(f"[{label}](") == 1
+            and text.count(f"]({destination})") == 1,
+            f"source link drift #{unit['issue']}",
+        )
+
+
 def verify(plan, repo, thread_digest=None, revision=None):
     topic = plan["topic"]
     root = plan["umbrella"]
@@ -128,6 +191,7 @@ def verify(plan, repo, thread_digest=None, revision=None):
             f"title drift #{n}",
         )
         body = issue["body"]
+        lines = list(visible_lines(body))
         require(
             re.findall(r"<!-- pinnacle:contract:([^ ]+) -->", body)
             == [f"{topic}:{key}"]
@@ -140,20 +204,16 @@ def verify(plan, repo, thread_digest=None, revision=None):
                 "origin:conversation",
                 "umbrella:architecture",
                 f"kind:{kind}",
-                f"profile:{unit['ci']['profile']}",
             }
-            require(expected <= labels(issue), f"label drift #{n}")
+            names = labels(issue)
+            require(expected <= names, f"label drift #{n}")
+            check_assignment(lines, names, unit)
             require(
                 unit["obligation"] in body and unit.get("reject", "") in body,
                 f"scope drift #{n}",
             )
-        if revision:
-            prefix = f"https://github.com/fatb4f/pinnacle-desktop/blob/{revision}/"
-            for path in (
-                unit["source"],
-                f".admin/contracts/implementation/{topic}/{key}.cue",
-            ):
-                require(prefix + path in body, f"source link drift #{n}")
+        if revision is not None:
+            check_links(lines, revision, topic, key, unit)
         found = re.findall(r"<!-- codex-thread-id-sha256: ([a-f0-9]{64}) -->", body)
         require(len(found) == 1, f"invalid thread marker #{n}")
         markers.update(found)
