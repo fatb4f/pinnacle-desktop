@@ -9,7 +9,7 @@ import (
 // This projection neither opens a bus nor resolves or starts a service.
 artifacts: "desktop.py": {
 	let bus = architecture.projections.bus
-	let ticket = architecture.projections.types.ticket
+	let tickets = architecture.control.tickets
 	let phases = list.SortStrings([for phase, _ in architecture.control.transitions {phase}])
 	let layers = list.SortStrings([for layer, _ in architecture.pinnacle.preview.layers {layer}])
 	let methods = {for name in list.SortStrings([for k, _ in bus.methods {k}]) {
@@ -18,6 +18,7 @@ artifacts: "desktop.py": {
 	}}
 	let mapping = {for row in architecture.projections.focus {(row.id): [row.direction, row.native]}}
 	"""
+		import asyncio
 		from typing import Annotated, Literal, Self
 
 		from dbus_fast import DBusError, Message, MessageFlag, MessageType
@@ -32,7 +33,9 @@ artifacts: "desktop.py": {
 		Phase = Literal\(json.Marshal(phases))
 		Layer = Literal\(json.Marshal(layers))
 		Outcome = Literal\(json.Marshal(architecture.control.outcomes))
-		U64 = Annotated[int, Field(ge=\(ticket.min), le=\(ticket.max))]
+		MAX_TICKET = \(tickets.last)
+		U64 = Annotated[int, Field(ge=0, le=2**64 - 1)]
+		Ticket = Annotated[int, Field(ge=\(tickets.first), le=MAX_TICKET)]
 		Text = Annotated[str, Field(pattern=r"\\S")]
 
 
@@ -66,24 +69,29 @@ artifacts: "desktop.py": {
 
 
 		class Receipt(Model):
-		    ticket: U64
+		    ticket: Ticket
 
 
 		class Completion(Model):
-		    ticket: U64
+		    ticket: Ticket
 		    action_id: ActionId
 		    outcome: Outcome
 
 
 		class Client:
-		    def __init__(self, bus: MessageBus, owner: str) -> None:
+		    def __init__(self, bus: MessageBus, owner: str, *, max_pending: int = 256) -> None:
 		        if not owner.startswith(":"):
 		            raise ValueError("Expected the unique name of the desktop service")
+		        if type(max_pending) is not int or max_pending < 1:
+		            raise ValueError("Expected a positive pending limit")
 		        self._bus = bus
 		        self._owner = owner
-		        # Retire tickets for this owner even after completion. An old
-		        # signal carries no epoch to distinguish a reused ticket.
-		        self._tickets: dict[int, ActionId | None] = {}
+		        self._limit = max_pending
+		        self._dispatch = asyncio.Lock()
+		        self._last_ticket = 0
+		        self._pending: dict[int, ActionId] = {}
+		        self._dispatching: ActionId | None = None
+		        self._early: dict[int, tuple[Completion, asyncio.Future[Completion]]] = {}
 
 		    async def _call(self, member: str, *args: str) -> list:
 		        signature, expected = METHODS[member]
@@ -109,24 +117,58 @@ artifacts: "desktop.py": {
 
 		    async def dispatch_action(self, request: DispatchRequest) -> Receipt:
 		        action = DispatchRequest.model_validate(request).action_id
-		        receipt = Receipt.decode(await self._call("DispatchAction", action))
-		        if receipt.ticket in self._tickets:
-		            self._tickets[receipt.ticket] = None
-		            raise ValueError("Ambiguous ticket")
-		        self._tickets[receipt.ticket] = action
-		        return receipt
+		        # Serialize receipt waits so increasing tickets retire all older
+		        # IDs except those still pending. Completions can arrive in any order.
+		        async with self._dispatch:
+		            if self._last_ticket == MAX_TICKET:
+		                raise ValueError("Owner exhausted its ticket space")
+		            if len(self._pending) >= self._limit:
+		                raise ValueError("Too many pending dispatches")
+		            self._dispatching = action
+		            try:
+		                receipt = Receipt.decode(await self._call("DispatchAction", action))
+		                if receipt.ticket <= self._last_ticket:
+		                    self._pending.pop(receipt.ticket, None)
+		                    raise ValueError("Non-increasing ticket")
+		                self._last_ticket = receipt.ticket
+		                early = self._early.pop(receipt.ticket, None)
+		                if early is None:
+		                    self._pending[receipt.ticket] = action
+		                else:
+		                    event, result = early
+		                    if not result.done():
+		                        result.set_result(event)
+		                return receipt
+		            finally:
+		                # Unmatched signals cannot carry over to a later dispatch,
+		                # including when the call fails or its caller is cancelled.
+		                self._dispatching = None
+		                for _, result in self._early.values():
+		                    if not result.done():
+		                        result.set_exception(ValueError("No matching receipt"))
+		                self._early.clear()
 
-		    def completion(self, signal: Message) -> Completion:
+		    def completion(self, signal: Message) -> asyncio.Future[Completion]:
+		        "Submit a signal synchronously. Await its result outside the bus callback."
 		        if (signal.message_type != MessageType.SIGNAL or signal.sender != self._owner
 		                or signal.path != PATH or signal.interface != INTERFACE
 		                or signal.member != "ActionCompleted"
 		                or signal.signature != "\(bus.signals.ActionCompleted.signature)"):
 		            raise ValueError("Unexpected completion signal")
 		        event = Completion.decode(signal.body)
-		        if self._tickets.get(event.ticket) != event.action_id:
+		        result = asyncio.get_running_loop().create_future()
+		        if self._pending.get(event.ticket) == event.action_id:
+		            del self._pending[event.ticket]
+		            result.set_result(event)
+		        elif event.ticket <= self._last_ticket or self._dispatching != event.action_id:
 		            raise ValueError("Unknown ticket or mismatched action")
-		        self._tickets[event.ticket] = None
-		        return event
+		        elif event.ticket in self._early:
+		            raise ValueError("Duplicate early completion")
+		        elif len(self._early) >= self._limit:
+		            raise ValueError("Too many early completions")
+		        else:
+		            self._early[event.ticket] = event, result
+		        return result
 
 		"""
 }

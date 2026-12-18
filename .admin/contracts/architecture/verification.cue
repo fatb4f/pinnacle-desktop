@@ -28,6 +28,8 @@ _expected: [
 ]
 _sample: #Request & {
 	action:        *"focus_left" | string
+	owner:         *7 | #Identity
+	target:        *42 | #Identity
 	phase:         *"ready" | #Phase
 	lock:          *"unlocked" | "locked" | "unknown"
 	epoch:         *10 | uint64
@@ -56,13 +58,14 @@ _cases: {
 	denyFirst:       {change: {queueFull: true, authorized: false}, want: "deny"}
 }
 
-// Acceptance captures the original epoch. Fresh observations from a new
-// session must never authorize an old ticket.
-_accepted: #Accepted & {ticket: 18446744073709551615, action_id: "focus_left", epoch: 10}
+// Independently state what was bound before observations can change.
+_accepted: #Accepted & {ticket: 1, action_id: "focus_left", epoch: 10, owner: 7, target: 42}
 _execution: {
 	confirmed:   {change: {}, readback: "confirmed", want: "applied"}
 	fullNow:     {change: {queueFull: true}, readback: "confirmed", want: "applied"}
 	newSession:  {change: {epoch: 11, observedEpoch: 11}, readback: "confirmed", want: "denied"}
+	newOwner:    {change: {owner: 8}, readback: "confirmed", want: "denied"}
+	newTarget:   {change: {target: 43, eligible: true, sameOutput: true}, readback: "confirmed", want: "denied"}
 	substituted: {change: {action: "focus_right"}, readback: "confirmed", want: "denied"}
 	failure:     {change: {}, readback: "failed", want: "failed"}
 	mismatch:    {change: {}, readback: "mismatch", want: "uncertain"}

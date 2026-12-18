@@ -62,6 +62,7 @@ artifacts: "domain.rs": {
 	}]
 	"""
 		use serde::{Deserialize, Serialize};
+		use std::num::NonZeroU64;
 
 		pub const LIVE_DISPATCH_ENABLED: bool = \(architecture.control.liveDispatchEnabled);
 
@@ -113,9 +114,14 @@ artifacts: "domain.rs": {
 		        }
 		    };
 		}
+		#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, zvariant::Type)]
+		#[serde(transparent)]
+		#[zvariant(signature = "t")]
+		pub struct Ticket(pub NonZeroU64);
+
 		record!(DispatchRequest { action_id: ActionId });
-		record!(Receipt { ticket: u64 });
-		record!(Completion { ticket: u64, action_id: ActionId, outcome: Outcome });
+		record!(Receipt { ticket: Ticket });
+		record!(Completion { ticket: Ticket, action_id: ActionId, outcome: Outcome });
 		record!(Status { epoch: u64, phase: Phase, requested_layer: Layer,
 		                 confirmed_layer: Layer, observation_fresh: bool });
 
@@ -138,6 +144,7 @@ artifacts: "domain.rs": {
 		#[derive(Deserialize)]
 		#[serde(deny_unknown_fields, rename_all = "camelCase")]
 		pub struct Observation {
+		    owner: NonZeroU64, target: NonZeroU64,
 		    action: String, phase: Phase, lock: Lock, epoch: u64, observed_epoch: u64,
 		    authorized: bool, fresh: bool, same_output: bool, eligible: bool, queue_full: bool,
 		}
@@ -148,29 +155,64 @@ artifacts: "domain.rs": {
 		\(strings.Join(rules, "\n"))
 		        action.ok_or(Rejection::Deny)
 		    }
+		}
 
-		    pub fn simulate_admission(&self, ticket: u64) -> Result<Accepted, Rejection> {
-		        Ok(Accepted { ticket, action_id: self.check(true)?, epoch: self.epoch })
+		// One allocator for the entire service ownership, including new epochs.
+		pub struct Controller { owner: NonZeroU64, last: u64 }
+
+		impl Controller {
+		    pub fn new(owner: NonZeroU64) -> Self {
+		        Self { owner, last: \(architecture.control.tickets.first) - 1 }
+		    }
+
+		    pub fn simulate_admission(&mut self, obs: &Observation) -> Result<Accepted, Rejection> {
+		        if obs.owner != self.owner { return Err(Rejection::Deny); }
+		        let action_id = obs.check(true)?;
+		        self.last = self.last.checked_add(1).ok_or(Rejection::\(strings.ToTitle(architecture.control.tickets.exhausted)))?;
+		        let ticket = Ticket(NonZeroU64::new(self.last).ok_or(Rejection::Deny)?);
+		        Ok(Accepted { ticket, action_id, epoch: obs.epoch,
+		                      owner: self.owner, target: obs.target })
 		    }
 		}
 
-		// Keep the accepted action and epoch private. Consume the ticket exactly once.
+		#[test]
+		fn never_wrap() {
+		    let fixtures: serde_json::Value = serde_json::from_str(include_str!("reference.json")).unwrap();
+		    let obs: Observation = serde_json::from_value(fixtures["requests"]["focus_left"].clone()).unwrap();
+		    let mut controller = Controller { owner: obs.owner, last: u64::MAX - 1 };
+		    assert_eq!(controller.simulate_admission(&obs).unwrap().ticket.0.get(), \(architecture.control.tickets.last));
+		    for _ in 0..2 {
+		        assert!(matches!(controller.simulate_admission(&obs), Err(Rejection::Busy)));
+		    }
+		}
+
+		/// Completing consumes the admission. A second attempt cannot compile.
+		/// ```compile_fail,E0382
+		/// use controller_conformance::{Accepted, Observation, Readback};
+		/// fn replay(q: Accepted, now: &Observation) {
+		///     q.complete(now, |_, _| Readback::Confirmed);
+		///     q.complete(now, |_, _| Readback::Confirmed);
+		/// }
+		/// ```
 		#[derive(Debug, Serialize)]
-		pub struct Accepted { ticket: u64, action_id: ActionId, epoch: u64 }
+		pub struct Accepted {
+		    ticket: Ticket, action_id: ActionId, epoch: u64, owner: NonZeroU64, target: NonZeroU64,
+		}
 
 		impl Accepted {
-		    pub fn complete(self, now: &Observation, attempt: impl FnOnce(Native) -> Readback)
+		    pub fn complete(self, now: &Observation, attempt: impl FnOnce(Native, NonZeroU64) -> Readback)
 		        -> (Completion, Phase)
 		    {
-		        let Self { ticket, action_id, epoch } = self;
+		        let Self { ticket, action_id, epoch, owner, target } = self;
 		        let mut phase = now.phase;
-		        let outcome = if epoch != now.epoch || Some(action_id) != ActionId::parse(&now.action) {
+		        let outcome = if owner != now.owner || epoch != now.epoch || target != now.target
+		            || Some(action_id) != ActionId::parse(&now.action) {
 		            Outcome::Denied
 		        } else {
 		            match now.check(false) {
 		                Err(Rejection::Noop) => Outcome::Noop,
 		                Err(_) => Outcome::Denied,
-		                Ok(action) => match attempt(action.native()) {
+		                Ok(action) => match attempt(action.native(), target) {
 		                    Readback::Confirmed => Outcome::Applied,
 		                    Readback::Failed => Outcome::Failed,
 		                    Readback::Mismatch | Readback::Unknown => {

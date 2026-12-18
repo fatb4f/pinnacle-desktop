@@ -2,10 +2,15 @@
 use controller_conformance::*;
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{from_str, from_value, json, to_value, Value};
+use std::num::NonZeroU64;
 use zvariant::{serialized::Context, to_bytes, Endian, Type};
 
 fn reference() -> Value {
     from_str(include_str!("../reference.json")).unwrap()
+}
+
+fn controller() -> Controller {
+    Controller::new(NonZeroU64::new(7).unwrap())
 }
 
 #[test]
@@ -25,6 +30,8 @@ fn domain_and_serde() {
         json!({"action_id":"quit"}),
         json!({"action_id":"output_left"}),
         json!({"action_id":"focus_left","authorized":true}),
+        json!({"action_id":"focus_left","target":42}),
+        json!({"action_id":"focus_left","owner":7}),
         json!({"action_id":{"focus_left":null}}),
     ] {
         assert!(from_value::<DispatchRequest>(invalid).is_err());
@@ -32,7 +39,7 @@ fn domain_and_serde() {
     for input in reference["requests"].as_object().unwrap().values() {
         assert!(from_value::<DispatchRequest>(input.clone()).is_err());
     }
-    for bad in ["-1", "18446744073709551616", "1.0", "true", "\"1\""] {
+    for bad in ["0", "-1", "18446744073709551616", "1.0", "true", "\"1\""] {
         assert!(from_str::<Receipt>(&format!("{{\"ticket\":{bad}}}")).is_err());
     }
     let receipt = json!({"ticket":u64::MAX});
@@ -46,7 +53,7 @@ fn domain_and_serde() {
     }))
     .is_err());
     assert!(from_value::<Completion>(json!({
-        "ticket":0, "action_id":"focus_left", "outcome":"queued"
+        "ticket":1, "action_id":"focus_left", "outcome":"queued"
     }))
     .is_err());
 }
@@ -56,7 +63,7 @@ fn admission() {
     let reference = reference();
     for (name, want) in reference["cases"].as_object().unwrap() {
         let obs: Observation = from_value(reference["requests"][name].clone()).unwrap();
-        let decision = match obs.simulate_admission(0) {
+        let decision = match controller().simulate_admission(&obs) {
             Ok(_) => json!("enqueue"),
             Err(reason) => json!(reason),
         };
@@ -65,16 +72,35 @@ fn admission() {
 }
 
 #[test]
+fn tickets_survive_epoch_changes() {
+    let reference = reference();
+    let mut service = controller();
+    for key in ["newOwner", "unverifiable"] {
+        let obs = from_value(reference["execution"][key]["request"].clone()).unwrap();
+        assert!(matches!(
+            service.simulate_admission(&obs),
+            Err(Rejection::Deny)
+        ));
+    }
+    for (key, ticket) in [("confirmed", 1), ("newSession", 2)] {
+        let obs = from_value(reference["execution"][key]["request"].clone()).unwrap();
+        let accepted = service.simulate_admission(&obs).unwrap();
+        assert_eq!(json!(accepted)["ticket"], ticket);
+    }
+}
+
+#[test]
 fn execution() {
     let reference = reference();
     let initial: Observation = from_value(reference["requests"]["focus_left"].clone()).unwrap();
     for (name, case) in reference["execution"].as_object().unwrap() {
-        let accepted = initial.simulate_admission(u64::MAX).unwrap();
+        let accepted = controller().simulate_admission(&initial).unwrap();
         assert_eq!(json!(accepted), reference["accepted"]);
         let now: Observation = from_value(case["request"].clone()).unwrap();
         let mut attempts = 0;
-        let (completion, phase) = accepted.complete(&now, |action| {
+        let (completion, phase) = accepted.complete(&now, |action, target| {
             assert_eq!(action, Native::FocusLeft);
+            assert_eq!(target.get(), 42);
             attempts += 1;
             from_value(case["readback"].clone()).unwrap()
         });
@@ -121,15 +147,21 @@ fn dbus_bodies_match_dbus_fast() {
     let request = DispatchRequest {
         action_id: ActionId::Left,
     };
-    let receipt = Receipt { ticket: u64::MAX };
+    let receipt = Receipt {
+        ticket: Ticket(NonZeroU64::MAX),
+    };
     body("dispatch", "s", request.action_id);
     body("ticket", "t", receipt.ticket);
-    let initial: Observation = from_value(reference()["requests"]["focus_left"].clone()).unwrap();
-    let accepted = initial.simulate_admission(receipt.ticket).unwrap();
-    let (event, _) = accepted.complete(&initial, |_| Readback::Confirmed);
+    let event = Completion {
+        ticket: receipt.ticket,
+        action_id: request.action_id,
+        outcome: Outcome::Applied,
+    };
     body("completed", "(tss)", event);
 
     let context = Context::new_dbus(Endian::Little, 0);
+    let zero = to_bytes(context, &0u64).unwrap();
+    assert!(zero.deserialize::<Ticket>().is_err());
     let bad = to_bytes(context, "quit").unwrap();
     assert!(bad.deserialize::<ActionId>().is_err());
     let invalid = to_bytes(context, &(42u64, "focus_left", "queued")).unwrap();

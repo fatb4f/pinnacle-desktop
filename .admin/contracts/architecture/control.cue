@@ -5,8 +5,14 @@ package architecture
 import "list"
 
 #Phase: "disconnected" | "connecting" | "registering" | "ready" | "degraded" | "stopping"
+
+// Internal generation tokens identify one service owner and one window
+// lifetime. Neither a reusable window ID nor a wire argument is a token.
+#Identity: uint64 & >0
 #Request: {
 	action:        string
+	owner:         #Identity
+	target:        #Identity
 	phase:         #Phase
 	lock:          "locked" | "unlocked" | "unknown"
 	epoch:         uint64
@@ -56,7 +62,7 @@ _check: func(r: #Request, admission: bool) -> #Decision: {
 _decide: #Decide & (func(r: #Request) -> #Decision: _check(r, true))
 
 // These values belong to the controller. They never come from the wire DTO.
-#Accepted: {ticket: uint64, action_id: #ActionID, epoch: uint64}
+#Accepted: {ticket: #Ticket, action_id: #ActionID, epoch: uint64, owner: #Identity, target: #Identity}
 #Readback: "confirmed" | "failed" | "mismatch" | "unknown"
 #Result: {
 	completion: #Completion
@@ -67,7 +73,8 @@ _decide: #Decide & (func(r: #Request) -> #Decision: _check(r, true))
 #Complete: func(q: #Accepted, r: #Request, readback: #Readback) -> #Result
 _complete: #Complete & (func(q: #Accepted, r: #Request, readback: #Readback) -> #Result: {
 	let decision = _check(r, false)
-	let reject = q.epoch != r.epoch || q.action_id != r.action || decision == "deny"
+	let reject = q.owner != r.owner || q.epoch != r.epoch || q.target != r.target ||
+		q.action_id != r.action || decision == "deny"
 	completion: {ticket: q.ticket, action_id: q.action_id}
 	if reject || decision == "noop" {
 		attempts: 0
@@ -87,6 +94,7 @@ _complete: #Complete & (func(q: #Accepted, r: #Request, readback: #Readback) -> 
 })
 
 #Control: {
+	tickets: {first: 1, last: 18446744073709551615, perOwner: true, wrap: false, exhausted: "busy"}
 	admission: {
 		rules:          _guards & [...#Guard]
 		semantics:      "The first failed check determines the result. If every check passes, enqueue one request."

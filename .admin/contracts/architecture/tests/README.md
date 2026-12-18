@@ -43,10 +43,24 @@ test files stay in memory or in the temporary test directory.
 [Python](client.py) exercises in-memory calls, replies and signals with the
 pinned dbus-fast codec. [Rust](controller.rs) compares the five nonempty
 little-endian D-Bus bodies byte for byte and decodes them using generated
-types. The client expects an authenticated unique owner and delivery of
-completion signals after the receipt. It remembers used tickets for its
-lifetime because the signal carries no epoch. Owner changes require a new
-client. The harness never connects to a bus or attempts a focus change.
+types. The harness never connects to a bus or attempts a focus change.
+
+Use one simulated controller per service ownership. Rust assigns increasing
+nonzero tickets across epochs and returns busy on exhaustion. The internal
+owner and target tokens identify specific lifetimes. Even an eligible
+replacement on the same output cannot receive the original action.
+The single-use admission passes its captured target to the mock operation.
+Token assignment and authoritative observations still require a real service.
+
+Bind each Python client to one authenticated unique service owner. Submit a
+signal with `result = client.completion(signal)` in the bus callback and
+`await result` outside the callback. An early result waits for a matching
+receipt. An unmatched result fails when the receipt wait ends. Receipt
+waits are serialized, and accepted requests can finish out of order. The
+client remembers the highest receipt and removes completed entries. Pending
+and early tables each default to 256 entries. At capacity it rejects new
+dispatches or early signals respectively. The ordering test alternates
+5,000 early and 5,000 late deliveries. Use a new client on owner change.
 
 ## Compare upstream descriptors
 

@@ -61,7 +61,7 @@ def check_reference(model):
     ref = model["verification"]["reference"]
     require(ref == json.loads(cue("export", ".", "-e", "evaluation")),
             "The exported evidence differs from evaluation")
-    require(ref["counts"] == {"mappings": 4, "dispatch": 16, "execution": 18,
+    require(ref["counts"] == {"mappings": 4, "dispatch": 16, "execution": 20,
                               "policyChecks": 4, "parity": 5},
             "Review reference coverage")
     require(ref["liveGate"] == "deny", "Synthetic admission enabled live dispatch")
@@ -118,8 +118,16 @@ INVALID = [
     ('architecture: baseline: telemetry: retainTitle: true', 'retainTitle'),
     ('bad: #DispatchRequest & {action_id:"quit"}', 'action_id'),
     ('bad: #DispatchRequest & {action_id:"focus_left", authorized:true}', 'authorized'),
+    ('bad: #DispatchRequest & {action_id:"focus_left", target:42}', 'target'),
+    ('bad: #Accepted & {ticket:0}', 'ticket'),
+    ('bad: #Request & {owner:0}', 'owner'),
+    ('bad: #Request & {target:0}', 'target'),
+    ('evaluation: execution: newTarget: result: attempts: 1', 'attempts'),
+    ('evaluation: execution: newOwner: result: attempts: 1', 'attempts'),
     ('bad: #DispatchReceipt & {ticket:18446744073709551616}', 'ticket'),
-    ('bad: #Completion & {ticket:0, action_id:"focus_left", outcome:"queued"}', 'outcome'),
+    ('bad: #DispatchReceipt & {ticket:0}', 'ticket'),
+    ('bad: #Completion & {ticket:0, action_id:"focus_left", outcome:"applied"}', 'ticket'),
+    ('bad: #Completion & {ticket:1, action_id:"focus_left", outcome:"queued"}', 'outcome'),
     ('evaluation: execution: newSession: result: attempts: 1', 'attempts'),
     ('evaluation: execution: substituted: result: completion: action_id: "focus_right"', 'action_id'),
     ('evaluation: execution: mismatch: result: phase: "ready"', 'phase'),
@@ -274,7 +282,7 @@ def check_adapters(artifacts, architecture, args):
         print("Scratch Cargo.lock SHA-256", hashlib.sha256((work / "Cargo.lock").read_bytes()).hexdigest())
         python = work / "venv/bin/python"
         run(python, "-B", "client.py")
-        run("cargo", "test", "--offline", "--locked", "--test", "controller")
+        run("cargo", "test", "--offline", "--locked")
         if args.sources:
             pins = architecture["pinnacle"]["compatibility"]["wire"]
             (work / "pins.json").write_text(json.dumps(pins))

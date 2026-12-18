@@ -1,5 +1,6 @@
 """Conformance of the projected client using in-memory D-Bus frames only."""
 
+import asyncio
 import json
 import unittest
 from io import BytesIO
@@ -32,6 +33,7 @@ def frame(message, sender=None):
 class Bus:
     serial = 0
     sender = OWNER
+    before_resume = None
 
     async def call(self, request):
         self.serial += 1
@@ -39,7 +41,10 @@ class Bus:
         self.request = frame(request)
         response = self.reply(self.request)
         response.serial = self.serial
-        return frame(response, self.sender)
+        reply = frame(response, self.sender)
+        if self.before_resume:
+            await self.before_resume(reply)
+        return reply
 
 
 def signal(ticket, action, outcome, sender=OWNER, signature="tss"):
@@ -95,22 +100,132 @@ class Conformance(unittest.IsolatedAsyncioTestCase):
             await self.client.get_status()
 
     async def test_dispatch(self):
-        for ticket, action in enumerate(api.FOCUS):
+        for ticket, action in enumerate(api.FOCUS, 1):
             self.bus.reply = lambda msg, ticket=ticket: Message.new_method_return(msg, "t", [ticket])
             receipt = await self.client.dispatch_action(api.DispatchRequest(action_id=action))
             self.check_call("DispatchAction", action)
             self.assertEqual(receipt.ticket, ticket)
-        for ticket, action in reversed(list(enumerate(api.FOCUS))):
-            outcome = ["applied", "noop", "denied", "failed"][ticket]
+        for ticket, action in reversed(list(enumerate(api.FOCUS, 1))):
+            outcome = ["applied", "noop", "denied", "failed"][ticket - 1]
             event = signal(ticket, action, outcome)
-            self.assertEqual(self.client.completion(event).outcome, outcome)
+            self.assertEqual((await self.client.completion(event)).outcome, outcome)
             with self.assertRaises(ValueError):
-                self.client.completion(event)
+                await self.client.completion(event)
+
+    async def test_before_receipt(self):
+        request = api.DispatchRequest(action_id="focus_left")
+        self.bus.reply = lambda msg: Message.new_method_return(msg, "t", [msg.serial * 10])
+        await self.client.dispatch_action(request)
+        early = signal(20, "focus_left", "applied")
+
+        async def deliver(reply):
+            # Another dispatch has the same action. Only its own ticket can
+            # resolve this signal, even when unrelated traffic arrives first.
+            self.unknown = self.client.completion(signal(21, "focus_left", "failed"))
+            for invalid in [signal(20, "focus_up", "applied"),
+                            signal(20, "focus_left", "applied", sender=":1.8")]:
+                with self.assertRaises(ValueError):
+                    self.client.completion(invalid)
+            self.result = self.client.completion(early)
+            self.assertFalse(self.result.done())
+            self.assertFalse(self.unknown.done())
+            with self.assertRaises(ValueError):
+                self.client.completion(early)
+            older = self.client.completion(signal(10, "focus_left", "denied"))
+            self.assertEqual(older.result().outcome, "denied")
+
+        self.bus.before_resume = deliver
+        receipt = await self.client.dispatch_action(request)
+        self.assertTrue(self.result.done())
+        event = await self.result
+        self.assertEqual((event.ticket, event.action_id, event.outcome),
+                         (receipt.ticket, request.action_id, "applied"))
+        with self.assertRaises(ValueError):
+            await self.unknown
+        with self.assertRaises(ValueError):
+            await self.client.completion(early)
+
+    async def test_cancelled_dispatch(self):
+        request = api.DispatchRequest(action_id="focus_down")
+        self.bus.reply = lambda msg: Message.new_method_return(msg, "t", [msg.serial])
+
+        async def pause(reply):
+            self.result = self.client.completion(signal(1, "focus_down", "failed"))
+            await asyncio.Future()
+
+        self.bus.before_resume = pause
+        first = asyncio.create_task(self.client.dispatch_action(request))
+        await asyncio.sleep(0)
+        self.assertFalse(first.done())
+        self.bus.before_resume = None
+        second = asyncio.create_task(self.client.dispatch_action(request))
+        await asyncio.sleep(0)
+        self.assertEqual(self.bus.serial, 1)
+        first.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await first
+        self.assertTrue(self.result.done())
+        with self.assertRaises(ValueError):
+            await self.result
+        self.assertEqual((await second).ticket, 2)
+        with self.assertRaises(ValueError):
+            await self.client.completion(signal(1, "focus_down", "failed"))
+        self.assertEqual((await self.client.completion(signal(2, "focus_down", "noop"))).ticket, 2)
+
+    async def test_bounded_retention(self):
+        request = api.DispatchRequest(action_id="focus_right")
+        self.bus.reply = lambda msg: Message.new_method_return(msg, "t", [msg.serial])
+
+        async def deliver(reply):
+            self.result = self.client.completion(signal(reply.body[0], "focus_right", "applied"))
+
+        for ticket in range(1, 10_001):
+            self.bus.before_resume = deliver if ticket % 2 else None
+            await self.client.dispatch_action(request)
+            if not self.bus.before_resume:
+                self.result = self.client.completion(signal(ticket, "focus_right", "applied"))
+            self.assertEqual((await self.result).ticket, ticket)
+            if ticket % 100 == 0:
+                await asyncio.sleep(0)
+        self.assertEqual(self.client._last_ticket, 10_000)
+        self.assertFalse(self.client._early)
+        self.assertFalse(self.client._pending)
+        self.bus.reply = lambda msg: Message.new_method_return(msg, "t", [1])
+        with self.assertRaises(ValueError):
+            await self.client.dispatch_action(request)
+        with self.assertRaises(ValueError):
+            await self.client.completion(signal(1, "focus_right", "applied"))
+
+    async def test_limits(self):
+        client = api.Client(self.bus, OWNER, max_pending=1)
+        request = api.DispatchRequest(action_id="focus_up")
+        self.bus.reply = lambda msg: Message.new_method_return(msg, "t", [1])
+        await client.dispatch_action(request)
+        with self.assertRaises(ValueError):
+            await client.dispatch_action(request)
+        self.assertEqual(self.bus.serial, 1)
+        await client.completion(signal(1, "focus_up", "noop"))
+
+        async def deliver(reply):
+            self.result = client.completion(signal(MAX, "focus_up", "failed"))
+            with self.assertRaises(ValueError):
+                client.completion(signal(MAX - 1, "focus_up", "failed"))
+
+        self.bus.before_resume = deliver
+        self.bus.reply = lambda msg: Message.new_method_return(msg, "t", [MAX])
+        await client.dispatch_action(request)
+        self.assertEqual((await self.result).ticket, MAX)
+        with self.assertRaises(ValueError):
+            await client.dispatch_action(request)
+        self.assertEqual(self.bus.serial, 2)
 
     async def test_rejections(self):
-        for invalid in [-1, 2**64, True, 1.5, "7"]:
+        self.assertEqual(api.Status.decode([0, *STATUS[1:]]).epoch, 0)
+        for invalid in [0, -1, 2**64, True, 1.5, "7"]:
             with self.assertRaises(ValueError):
                 api.Receipt(ticket=invalid)
+            with self.assertRaises(ValueError):
+                api.Completion(ticket=invalid, action_id="focus_left", outcome="applied")
         for bad in [{"action_id": "quit"}, {"action_id": "output_down"},
                     {"action_id": "focus_left", "authorized": True}] + list(REFERENCE["requests"].values()):
             with self.assertRaises(ValueError):
@@ -129,10 +244,18 @@ class Conformance(unittest.IsolatedAsyncioTestCase):
             await self.client.dispatch_action(request)
         self.bus.sender = ":1.43"
         self.bus.reply = lambda msg: Message.new_method_return(msg, "t", [1])
+
+        async def deliver(reply):
+            self.result = self.client.completion(signal(1, "focus_left", "applied"))
+
+        self.bus.before_resume = deliver
         with self.assertRaises(ValueError):
             await self.client.dispatch_action(request)
+        self.assertTrue(self.result.done())
         with self.assertRaises(ValueError):
-            self.client.completion(signal(1, "focus_left", "applied"))
+            await self.result
+        with self.assertRaises(ValueError):
+            await self.client.completion(signal(1, "focus_left", "applied"))
 
     async def test_ambiguous_ticket(self):
         self.bus.reply = lambda msg: Message.new_method_return(msg, "t", [1])
@@ -143,18 +266,21 @@ class Conformance(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ValueError):
                 await self.client.dispatch_action(api.DispatchRequest(action_id=action))
             with self.assertRaises(ValueError):
-                self.client.completion(signal(1, action, "applied"))
+                await self.client.completion(signal(1, action, "applied"))
 
     async def test_reuse_after_completion(self):
         self.bus.reply = lambda msg: Message.new_method_return(msg, "t", [42])
         request = api.DispatchRequest(action_id="focus_left")
         await self.client.dispatch_action(request)
         old = signal(42, request.action_id, "applied")
-        self.client.completion(old)
+        await self.client.completion(old)
         with self.assertRaises(ValueError):
             await self.client.dispatch_action(request)
         with self.assertRaises(ValueError):
-            self.client.completion(old)
+            await self.client.completion(old)
+        self.bus.reply = lambda msg: Message.new_method_return(msg, "t", [41])
+        with self.assertRaises(ValueError):
+            await self.client.dispatch_action(request)
 
     async def test_correlation(self):
         self.bus.reply = lambda msg: Message.new_method_return(msg, "t", [MAX])
@@ -163,8 +289,8 @@ class Conformance(unittest.IsolatedAsyncioTestCase):
                     signal(MAX, "focus_up", "queued"), signal(MAX, "focus_up", "applied", sender=":1.8"),
                     signal(str(MAX), "focus_up", "applied", signature="sss")]:
             with self.assertRaises(ValueError):
-                self.client.completion(bad)
-        event = self.client.completion(signal(MAX, "focus_up", "uncertain"))
+                await self.client.completion(bad)
+        event = await self.client.completion(signal(MAX, "focus_up", "uncertain"))
         self.assertEqual((event.ticket, event.action_id, event.outcome), (MAX, "focus_up", "uncertain"))
 
 
