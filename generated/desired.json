@@ -327,6 +327,18 @@
             "missingTarget": "stay",
             "directional": "same-output",
             "monitor": "nearest-enabled-in-direction",
+            "pointer": {
+                "follow": "verified-output-focus",
+                "motion": "preserve-local-position",
+                "unavailable": "focus-only",
+                "backend": "tty",
+                "device": {
+                    "name": "keyd virtual pointer",
+                    "vendor": 4012,
+                    "product": 6878,
+                    "acceleration": "flat"
+                }
+            },
             "overview": "visible-across-outputs",
             "selection": "raise-and-focus",
             "move": "follow-verified-destination"
@@ -436,6 +448,34 @@
                     "response": "google.protobuf.Empty",
                     "path": "/pinnacle.input.v1.InputService/MousebindOnPress",
                     "request": "pinnacle.input.v1.MousebindOnPressRequest",
+                    "clientStreaming": false,
+                    "serverStreaming": false
+                },
+                "GetDevices": {
+                    "response": "pinnacle.input.v1.GetDevicesResponse",
+                    "path": "/pinnacle.input.v1.InputService/GetDevices",
+                    "request": "pinnacle.input.v1.GetDevicesRequest",
+                    "clientStreaming": false,
+                    "serverStreaming": false
+                },
+                "GetDeviceInfo": {
+                    "response": "pinnacle.input.v1.GetDeviceInfoResponse",
+                    "path": "/pinnacle.input.v1.InputService/GetDeviceInfo",
+                    "request": "pinnacle.input.v1.GetDeviceInfoRequest",
+                    "clientStreaming": false,
+                    "serverStreaming": false
+                },
+                "GetDeviceCapabilities": {
+                    "response": "pinnacle.input.v1.GetDeviceCapabilitiesResponse",
+                    "path": "/pinnacle.input.v1.InputService/GetDeviceCapabilities",
+                    "request": "pinnacle.input.v1.GetDeviceCapabilitiesRequest",
+                    "clientStreaming": false,
+                    "serverStreaming": false
+                },
+                "SetDeviceLibinputSetting": {
+                    "response": "google.protobuf.Empty",
+                    "path": "/pinnacle.input.v1.InputService/SetDeviceLibinputSetting",
+                    "request": "pinnacle.input.v1.SetDeviceLibinputSettingRequest",
                     "clientStreaming": false,
                     "serverStreaming": false
                 },
@@ -656,6 +696,13 @@
                     "clientStreaming": false,
                     "serverStreaming": false
                 },
+                "GetLogicalSize": {
+                    "response": "pinnacle.output.v1.GetLogicalSizeResponse",
+                    "path": "/pinnacle.output.v1.OutputService/GetLogicalSize",
+                    "request": "pinnacle.output.v1.GetLogicalSizeRequest",
+                    "clientStreaming": false,
+                    "serverStreaming": false
+                },
                 "Spawn": {
                     "response": "pinnacle.process.v1.SpawnResponse",
                     "path": "/pinnacle.process.v1.ProcessService/Spawn",
@@ -709,6 +756,20 @@
                     "response": "pinnacle.signal.v1.OutputConnectResponse",
                     "path": "/pinnacle.signal.v1.SignalService/OutputConnect",
                     "request": "pinnacle.signal.v1.OutputConnectRequest",
+                    "clientStreaming": true,
+                    "serverStreaming": true
+                },
+                "OutputPointerEnter": {
+                    "response": "pinnacle.signal.v1.OutputPointerEnterResponse",
+                    "path": "/pinnacle.signal.v1.SignalService/OutputPointerEnter",
+                    "request": "pinnacle.signal.v1.OutputPointerEnterRequest",
+                    "clientStreaming": true,
+                    "serverStreaming": true
+                },
+                "InputDeviceAdded": {
+                    "response": "pinnacle.signal.v1.InputDeviceAddedResponse",
+                    "path": "/pinnacle.signal.v1.SignalService/InputDeviceAdded",
+                    "request": "pinnacle.signal.v1.InputDeviceAddedRequest",
                     "clientStreaming": true,
                     "serverStreaming": true
                 }

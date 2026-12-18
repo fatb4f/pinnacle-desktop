@@ -30,7 +30,7 @@ Rust paths below are relative to `pinnacle_api`. The table describes upstream ca
 
 ## Registration, IPC and observable effects
 
-[The CUE operation list](../src/cue/platform/pinnacle/ipc.cue) selects **52 RPCs across eight services**. It records the fully qualified method path, request and response message types, and streaming flags. The descriptor digest covers all fields and enum values in the eight service packages and their shared util package. [The wire probe](../tests/check_pinnacle_wire.py) sorts those nine descriptor files by name before deterministic serialization and SHA-256. A change to an unused method in one of those files also requires review. Other upstream operations such as setting the XKB configuration or changing output power are outside that list.
+[The CUE operation list](../src/cue/platform/pinnacle/ipc.cue) selects **59 RPCs across eight services**. It records the fully qualified method path, request and response message types, and streaming flags. The descriptor digest covers all fields and enum values in the eight service packages and their shared util package. [The wire probe](../tests/check_pinnacle_wire.py) sorts those nine descriptor files by name before deterministic serialization and SHA-256. A change to an unused method in one of those files also requires review. Other upstream operations such as setting the XKB configuration or changing output power are outside that list.
 
 | Wire service | Request and response | What the result establishes |
 | --- | --- | --- |
@@ -44,6 +44,12 @@ Rust paths below are relative to `pinnacle_api`. The table describes upstream ca
 The candidate `generated/desktop.json` and terminal matrix `generated/bindings.txt` describe intended behavior. Read registered binds through [Lua `Input.bind_infos()`](https://github.com/pinnacle-comp/pinnacle/blob/v0.2.4/api/lua/pinnacle/input.lua#L466-L541) or [Rust `input::bind_infos() -> impl Iterator<Item = BindInfo>`](https://github.com/pinnacle-comp/pinnacle/blob/v0.2.4/api/rust/src/input.rs#L807-L890). Both omit wire IDs. Rust also decodes ignored ISO Level 3 and 5 modifiers as required modifiers. Use raw protobuf for those comparisons.
 
 The [window list](https://github.com/pinnacle-comp/pinnacle/blob/v0.2.4/src/api/window/v1.rs#L55-L67) follows layout order. [Raising](https://github.com/pinnacle-comp/pinnacle/blob/v0.2.4/src/focus.rs#L224-L233) changes stacking separately. The cycle action searches this list in either direction from the keyboard-focused window, skips ineligible entries and wraps. Keyboard focus can settle after the request returns. The Lua callback checks focus up to ten times, yielding for 10 ms between checks. If focus never arrives, it leaves fullscreen unchanged.
+
+## Pointer following on the dedicated desktop
+
+Pinnacle 0.2.4 [focuses the output](https://github.com/pinnacle-comp/pinnacle/blob/v0.2.4/src/api/output/v1.rs#L357-L372) without moving the pointer. The Lua profile tracks the most recent `OutputPointerEnter` and uses the previously focused output until that first event. `GetLogicalSize` and output locations must describe the configured pair with equal dimensions and touching horizontal edges. After focus readback, a single relative X displacement preserves the cursor's local position.
+
+`GetDevices`, `InputDeviceAdded`, `GetDeviceInfo` and `GetDeviceCapabilities` identify the keyd pointer by virtual sysfs path, name, vendor, product and pointer-only capability. The profile opens that device write-only, nonblocking and close-on-exec. `SetDeviceLibinputSetting` selects flat acceleration for that virtual device. The Linux event pair contains only `REL_X` and `SYN_REPORT`. No new device, privilege, daemon or permission change is required. Nested sessions never open an input device.
 
 ## Limits of static validation
 

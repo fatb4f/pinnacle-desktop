@@ -339,6 +339,18 @@
                         "missingTarget": "stay",
                         "directional": "same-output",
                         "monitor": "nearest-enabled-in-direction",
+                        "pointer": {
+                            "follow": "verified-output-focus",
+                            "motion": "preserve-local-position",
+                            "unavailable": "focus-only",
+                            "backend": "tty",
+                            "device": {
+                                "name": "keyd virtual pointer",
+                                "vendor": 4012,
+                                "product": 6878,
+                                "acceleration": "flat"
+                            }
+                        },
                         "overview": "visible-across-outputs",
                         "selection": "raise-and-focus",
                         "move": "follow-verified-destination"
@@ -448,6 +460,34 @@
                                 "response": "google.protobuf.Empty",
                                 "path": "/pinnacle.input.v1.InputService/MousebindOnPress",
                                 "request": "pinnacle.input.v1.MousebindOnPressRequest",
+                                "clientStreaming": false,
+                                "serverStreaming": false
+                            },
+                            "GetDevices": {
+                                "response": "pinnacle.input.v1.GetDevicesResponse",
+                                "path": "/pinnacle.input.v1.InputService/GetDevices",
+                                "request": "pinnacle.input.v1.GetDevicesRequest",
+                                "clientStreaming": false,
+                                "serverStreaming": false
+                            },
+                            "GetDeviceInfo": {
+                                "response": "pinnacle.input.v1.GetDeviceInfoResponse",
+                                "path": "/pinnacle.input.v1.InputService/GetDeviceInfo",
+                                "request": "pinnacle.input.v1.GetDeviceInfoRequest",
+                                "clientStreaming": false,
+                                "serverStreaming": false
+                            },
+                            "GetDeviceCapabilities": {
+                                "response": "pinnacle.input.v1.GetDeviceCapabilitiesResponse",
+                                "path": "/pinnacle.input.v1.InputService/GetDeviceCapabilities",
+                                "request": "pinnacle.input.v1.GetDeviceCapabilitiesRequest",
+                                "clientStreaming": false,
+                                "serverStreaming": false
+                            },
+                            "SetDeviceLibinputSetting": {
+                                "response": "google.protobuf.Empty",
+                                "path": "/pinnacle.input.v1.InputService/SetDeviceLibinputSetting",
+                                "request": "pinnacle.input.v1.SetDeviceLibinputSettingRequest",
                                 "clientStreaming": false,
                                 "serverStreaming": false
                             },
@@ -668,6 +708,13 @@
                                 "clientStreaming": false,
                                 "serverStreaming": false
                             },
+                            "GetLogicalSize": {
+                                "response": "pinnacle.output.v1.GetLogicalSizeResponse",
+                                "path": "/pinnacle.output.v1.OutputService/GetLogicalSize",
+                                "request": "pinnacle.output.v1.GetLogicalSizeRequest",
+                                "clientStreaming": false,
+                                "serverStreaming": false
+                            },
                             "Spawn": {
                                 "response": "pinnacle.process.v1.SpawnResponse",
                                 "path": "/pinnacle.process.v1.ProcessService/Spawn",
@@ -721,6 +768,20 @@
                                 "response": "pinnacle.signal.v1.OutputConnectResponse",
                                 "path": "/pinnacle.signal.v1.SignalService/OutputConnect",
                                 "request": "pinnacle.signal.v1.OutputConnectRequest",
+                                "clientStreaming": true,
+                                "serverStreaming": true
+                            },
+                            "OutputPointerEnter": {
+                                "response": "pinnacle.signal.v1.OutputPointerEnterResponse",
+                                "path": "/pinnacle.signal.v1.SignalService/OutputPointerEnter",
+                                "request": "pinnacle.signal.v1.OutputPointerEnterRequest",
+                                "clientStreaming": true,
+                                "serverStreaming": true
+                            },
+                            "InputDeviceAdded": {
+                                "response": "pinnacle.signal.v1.InputDeviceAddedResponse",
+                                "path": "/pinnacle.signal.v1.SignalService/InputDeviceAdded",
+                                "request": "pinnacle.signal.v1.InputDeviceAddedRequest",
                                 "clientStreaming": true,
                                 "serverStreaming": true
                             }
@@ -1207,6 +1268,18 @@
                     "missingTarget": "stay",
                     "directional": "same-output",
                     "monitor": "nearest-enabled-in-direction",
+                    "pointer": {
+                        "follow": "verified-output-focus",
+                        "motion": "preserve-local-position",
+                        "unavailable": "focus-only",
+                        "backend": "tty",
+                        "device": {
+                            "name": "keyd virtual pointer",
+                            "vendor": 4012,
+                            "product": 6878,
+                            "acceleration": "flat"
+                        }
+                    },
                     "overview": "visible-across-outputs",
                     "selection": "raise-and-focus",
                     "move": "follow-verified-destination"
@@ -1316,6 +1389,34 @@
                             "response": "google.protobuf.Empty",
                             "path": "/pinnacle.input.v1.InputService/MousebindOnPress",
                             "request": "pinnacle.input.v1.MousebindOnPressRequest",
+                            "clientStreaming": false,
+                            "serverStreaming": false
+                        },
+                        "GetDevices": {
+                            "response": "pinnacle.input.v1.GetDevicesResponse",
+                            "path": "/pinnacle.input.v1.InputService/GetDevices",
+                            "request": "pinnacle.input.v1.GetDevicesRequest",
+                            "clientStreaming": false,
+                            "serverStreaming": false
+                        },
+                        "GetDeviceInfo": {
+                            "response": "pinnacle.input.v1.GetDeviceInfoResponse",
+                            "path": "/pinnacle.input.v1.InputService/GetDeviceInfo",
+                            "request": "pinnacle.input.v1.GetDeviceInfoRequest",
+                            "clientStreaming": false,
+                            "serverStreaming": false
+                        },
+                        "GetDeviceCapabilities": {
+                            "response": "pinnacle.input.v1.GetDeviceCapabilitiesResponse",
+                            "path": "/pinnacle.input.v1.InputService/GetDeviceCapabilities",
+                            "request": "pinnacle.input.v1.GetDeviceCapabilitiesRequest",
+                            "clientStreaming": false,
+                            "serverStreaming": false
+                        },
+                        "SetDeviceLibinputSetting": {
+                            "response": "google.protobuf.Empty",
+                            "path": "/pinnacle.input.v1.InputService/SetDeviceLibinputSetting",
+                            "request": "pinnacle.input.v1.SetDeviceLibinputSettingRequest",
                             "clientStreaming": false,
                             "serverStreaming": false
                         },
@@ -1536,6 +1637,13 @@
                             "clientStreaming": false,
                             "serverStreaming": false
                         },
+                        "GetLogicalSize": {
+                            "response": "pinnacle.output.v1.GetLogicalSizeResponse",
+                            "path": "/pinnacle.output.v1.OutputService/GetLogicalSize",
+                            "request": "pinnacle.output.v1.GetLogicalSizeRequest",
+                            "clientStreaming": false,
+                            "serverStreaming": false
+                        },
                         "Spawn": {
                             "response": "pinnacle.process.v1.SpawnResponse",
                             "path": "/pinnacle.process.v1.ProcessService/Spawn",
@@ -1589,6 +1697,20 @@
                             "response": "pinnacle.signal.v1.OutputConnectResponse",
                             "path": "/pinnacle.signal.v1.SignalService/OutputConnect",
                             "request": "pinnacle.signal.v1.OutputConnectRequest",
+                            "clientStreaming": true,
+                            "serverStreaming": true
+                        },
+                        "OutputPointerEnter": {
+                            "response": "pinnacle.signal.v1.OutputPointerEnterResponse",
+                            "path": "/pinnacle.signal.v1.SignalService/OutputPointerEnter",
+                            "request": "pinnacle.signal.v1.OutputPointerEnterRequest",
+                            "clientStreaming": true,
+                            "serverStreaming": true
+                        },
+                        "InputDeviceAdded": {
+                            "response": "pinnacle.signal.v1.InputDeviceAddedResponse",
+                            "path": "/pinnacle.signal.v1.SignalService/InputDeviceAdded",
+                            "request": "pinnacle.signal.v1.InputDeviceAddedRequest",
                             "clientStreaming": true,
                             "serverStreaming": true
                         }
@@ -1769,7 +1891,7 @@
         },
         "generated/desktop.lua": {
             "encoding": "text",
-            "contents": "local P = require(\"pinnacle\")\nlocal I = require(\"pinnacle.input\")\nlocal O = require(\"pinnacle.output\")\nlocal T = require(\"pinnacle.tag\")\nlocal W = require(\"pinnacle.window\")\nlocal L = require(\"pinnacle.layout\")\nlocal Proc = require(\"pinnacle.process\")\nP.setup(function()\n    local mod = P.backend() == \"window\" and \"alt\" or \"super\"\n    I.enter_bind_layer(nil)\n\n    -- Apply before mapping so neither launch path splits the current tile.\n    W.add_window_rule(function(win)\n        if win:app_id() == \"org.wezfurlong.wezterm\" then\n            win:set_maximized(true)\n        end\n    end)\n\n    local function visible_output(win)\n        if not win or not win:loc() or not win:is_on_active_tag() then return end\n        local out = win:output()\n        if out and out:enabled() then return out end\n    end\n\n    local function focus(win, expected_output, follow)\n        local out = visible_output(win)\n        if not out or out.name ~= expected_output then return false end\n        if follow then out:focus() end\n        win:raise()\n        win:set_focused(true)\n        return true\n    end\n\n    local function overview()\n        local rows, choices = {}, {}\n        for _, win in ipairs(W.get_all()) do\n            local out = visible_output(win)\n            if out then\n                local title = win:title()\n                if title == \"\" then title = win:app_id() end\n                rows[#rows + 1] = string.format(\"%s   #%d\", title:gsub(\"%c\", \" \"), win.id)\n                choices[#rows] = {win=win, output=out.name}\n            end\n        end\n        if #rows == 0 then return end\n\n        -- Keep titles in a private pipe. Yield while Fuzzel owns the keyboard.\n        local px, cq = require(\"posix\"), require(\"cqueues\")\n        local job = px.popen_pipeline({\n            function() io.write(table.concat(rows, \"\\n\"), \"\\n\") end,\n            {\"fuzzel\", \"--dmenu\", \"--index\", \"--only-match\",\n             \"--cache=/dev/null\", \"--log-level=none\", \"--no-icons\", \"--minimal-lines\",\n             \"--width=68\", \"--prompt=Windows  \", \"--placeholder=Window title\"},\n        }, \"r\")\n        cq.poll({pollfd=job.fd, events=\"r\"})\n        cq.cancel(job.fd)\n        local line = px.read(job.fd, 64)\n        local reason, status = px.pclose(job)\n        if reason ~= \"exited\" or status ~= 0 or not line then return end\n\n        -- Recheck the original handle and output after the picker closes.\n        local index = tonumber(line:match(\"^(%d+)%s*$\") or \"\")\n        local choice = index and choices[index + 1]\n        if choice then focus(choice.win, choice.output, true) end\n    end\n\n    local positions = {\n        [\"HDMI-A-1\"] = {x=1920, y=0},\n        [\"eDP-1\"] = {x=0, y=0},\n    }\n    O.for_each_output(function(out)\n        local pos = positions[out.name]\n        if pos and out:enabled() then\n            local mode, current = out:preferred_mode(), out:current_mode()\n            if mode and (not current or mode.width ~= current.width or mode.height ~= current.height\n                    or mode.refresh_rate_mhz ~= current.refresh_rate_mhz) then\n                out:set_mode(mode.width, mode.height, mode.refresh_rate_mhz)\n            end\n            if out:scale() ~= 1 then out:set_scale(1) end\n            local loc = out:loc()\n            if not loc or loc.x ~= pos.x or loc.y ~= pos.y then out:set_loc(pos.x, pos.y) end\n        end\n        local tag = T.add(out, {\"main\"})[1]\n        if tag then tag:set_active(true) end\n    end)\n    local layout = L.builtin.master_stack()\n    L.manage(function(args)\n        if not args.tags[1] then return {root_node={}, tree_id=0} end\n        return {root_node=layout:layout(args.window_count), tree_id=1}\n    end)\n\n    local function focused(run)\n        return function()\n            local win = W.get_focused()\n            if win then run(win) end\n        end\n    end\n\n    local function directional(direction)\n        return focused(function(win)\n            local out = visible_output(win)\n            if not out then return end\n            for _, next_win in ipairs(win:in_direction(direction)) do\n                if next_win.id ~= win.id and focus(next_win, out.name, false) then return end\n            end\n        end)\n    end\n\n    local function monitor(direction)\n        return function()\n            -- The focused output can be empty.\n            local out = O.get_focused()\n            if not out or not out:enabled() then return end\n            for _, dest in ipairs(out:in_direction(direction)) do\n                if dest.name ~= out.name and dest:enabled() then\n                    dest:focus()\n                    return\n                end\n            end\n        end\n    end\n\n    local function transfer_fullscreen(win, next_win, name)\n        -- Keyboard focus settles on the next compositor loop.\n        for attempt = 1, 10 do\n            if next_win:focused() then\n                local dest = visible_output(next_win)\n                if not dest or dest.name ~= name then return end\n                if win:fullscreen() then win:set_fullscreen(false) end\n                next_win:set_fullscreen(true)\n                return\n            end\n            if attempt < 10 then require(\"cqueues\").sleep(0.01) end\n        end\n    end\n\n    local function cycle(step)\n        return focused(function(win)\n            local out = visible_output(win)\n            if not out then return end\n            -- Layout order survives raising a window. Focus history would toggle a pair.\n            local windows, start = W.get_all()\n            for i, candidate in ipairs(windows) do\n                if candidate.id == win.id then start = i; break end\n            end\n            if not start then return end\n            for distance = 1, #windows - 1 do\n                local index = (start - 1 + step * distance) % #windows + 1\n                local next_win = windows[index]\n                if focus(next_win, out.name, false) then\n                    return transfer_fullscreen(win, next_win, out.name)\n                end\n            end\n        end)\n    end\n\n    local function move_to(name)\n        return focused(function(win)\n            local from, dest = visible_output(win), O.get_by_name(name)\n            if not from or from.name == name or not dest or not dest:enabled() then return end\n            win:move_to_output(dest)\n            -- MoveToOutput has no success flag. Follow only on verified arrival.\n            focus(win, name, true)\n        end)\n    end\n\n    local function osd(action)\n        return function()\n            local home = os.getenv(\"HOME\")\n            if home then\n                Proc.spawn({home .. \"/\" .. \".local/bin/session\", \"osd\", action})\n            end\n        end\n    end\n\n    local actions = {\n        BrightnessUp = osd(\"brightness-up\"),\n        BrightnessDown = osd(\"brightness-down\"),\n        VolumeUp = osd(\"volume-up\"),\n        VolumeDown = osd(\"volume-down\"),\n        Mute = osd(\"volume-toggle\"),\n        Terminal = function() Proc.spawn({\"wezterm\", \"--config\", \"enable_tab_bar=false\", \"start\", \"--always-new-process\"}) end,\n        Launcher = function() Proc.spawn({\"fuzzel\"}) end,\n        Overview = overview,\n        Close = focused(function(win) win:close() end),\n        Float = focused(function(win) win:toggle_floating() end),\n        Maximize = focused(function(win)\n            win:toggle_maximized()\n            win:raise()\n        end),\n        Fullscreen = focused(function(win)\n            win:toggle_fullscreen()\n            win:raise()\n        end),\n        MonitorLeft = monitor(\"left\"), MonitorRight = monitor(\"right\"),\n        CycleNext = cycle(1), CyclePrev = cycle(-1),\n        MoveInternal = move_to(\"eDP-1\"),\n        MoveExternal = move_to(\"HDMI-A-1\"),\n        MoveGrab = W.begin_move,\n        ResizeGrab = W.begin_resize,\n        FocusLeft = directional(\"left\"), FocusRight = directional(\"right\"),\n        FocusUp = directional(\"up\"), FocusDown = directional(\"down\"),\n        EnterLayer = I.enter_bind_layer,\n        ExitLayer = function() I.enter_bind_layer(nil) end,\n    }\n\n    local function bind(key, mods, layer, action, group, description, target)\n        local b = {mods=mods, group=group, description=description}\n        if layer ~= \"default\" then b.bind_layer = layer end\n        if key == \"btn_left\" or key == \"btn_right\" then\n            b.button = key\n            b.on_press = function() actions[action](key) end\n            I.mousebind(b)\n            return\n        end\n        b.key = key\n        if action == \"Quit\" then b.quit = true\n        elseif action == \"Reload\" then b.reload_config = true\n        elseif action == \"EnterLayer\" then b.on_press = function() actions.EnterLayer(target) end\n        else b.on_press = assert(actions[action], action) end\n        I.keybind(b)\n    end\n    bind(\"Return\", {mod}, \"default\", \"Terminal\", \"Apps\", \"Open WezTerm\")\n    bind(\"space\", {mod}, \"default\", \"Launcher\", \"Apps\", \"Launch an application\")\n    bind(\"o\", {mod}, \"default\", \"Overview\", \"Apps\", \"Pick a visible window\")\n    bind(\"q\", {mod}, \"default\", \"Close\", \"Window\", \"Close focused window\")\n    bind(\"v\", {mod}, \"default\", \"Float\", \"Window\", \"Toggle floating\")\n    bind(\"f\", {mod}, \"default\", \"Maximize\", \"Window\", \"Toggle maximized\")\n    bind(\"f\", {mod, \"shift\"}, \"default\", \"Fullscreen\", \"Window\", \"Toggle fullscreen\")\n    bind(\"Left\", {mod}, \"default\", \"FocusLeft\", \"Focus\", \"Focus Left\")\n    bind(\"Right\", {mod}, \"default\", \"FocusRight\", \"Focus\", \"Focus Right\")\n    bind(\"Up\", {mod}, \"default\", \"FocusUp\", \"Focus\", \"Focus Up\")\n    bind(\"Down\", {mod}, \"default\", \"FocusDown\", \"Focus\", \"Focus Down\")\n    bind(\"Tab\", {mod}, \"default\", \"CycleNext\", \"Focus\", \"Fullscreen next window on monitor\")\n    bind(\"Tab\", {mod, \"shift\"}, \"default\", \"CyclePrev\", \"Focus\", \"Fullscreen previous window on monitor\")\n    bind(\"h\", {mod}, \"default\", \"MonitorLeft\", \"Output\", \"Focus monitor to the left\")\n    bind(\"l\", {mod}, \"default\", \"MonitorRight\", \"Output\", \"Focus monitor to the right\")\n    bind(\"h\", {mod, \"shift\"}, \"default\", \"MoveInternal\", \"Output\", \"Move and follow to internal display\")\n    bind(\"l\", {mod, \"shift\"}, \"default\", \"MoveExternal\", \"Output\", \"Move and follow to external display\")\n    bind(\"btn_left\", {mod}, \"default\", \"MoveGrab\", \"Window\", \"Drag window\")\n    bind(\"btn_right\", {mod}, \"default\", \"ResizeGrab\", \"Window\", \"Resize window\")\n    bind(\"XF86MonBrightnessUp\", {}, \"default\", \"BrightnessUp\", \"Hardware\", \"Increase brightness\")\n    bind(\"XF86MonBrightnessDown\", {}, \"default\", \"BrightnessDown\", \"Hardware\", \"Decrease brightness\")\n    bind(\"XF86AudioRaiseVolume\", {}, \"default\", \"VolumeUp\", \"Hardware\", \"Increase volume\")\n    bind(\"XF86AudioLowerVolume\", {}, \"default\", \"VolumeDown\", \"Hardware\", \"Decrease volume\")\n    bind(\"XF86AudioMute\", {}, \"default\", \"Mute\", \"Hardware\", \"Toggle mute\")\n    bind(\"r\", {mod, \"ctrl\"}, \"default\", \"Reload\", \"Session\", \"Reload configuration\")\n    bind(\"e\", {mod, \"shift\"}, \"default\", \"Quit\", \"Session\", \"Quit Pinnacle\")\nend)"
+            "contents": "local P = require(\"pinnacle\")\nlocal I = require(\"pinnacle.input\")\nlocal O = require(\"pinnacle.output\")\nlocal T = require(\"pinnacle.tag\")\nlocal W = require(\"pinnacle.window\")\nlocal L = require(\"pinnacle.layout\")\nlocal Proc = require(\"pinnacle.process\")\nP.setup(function()\n    local mod = P.backend() == \"window\" and \"alt\" or \"super\"\n    I.enter_bind_layer(nil)\n\n    -- Apply before mapping so neither launch path splits the current tile.\n    W.add_window_rule(function(win)\n        if win:app_id() == \"org.wezfurlong.wezterm\" then\n            win:set_maximized(true)\n        end\n    end)\n\n    local function visible_output(win)\n        if not win or not win:loc() or not win:is_on_active_tag() then return end\n        local out = win:output()\n        if out and out:enabled() then return out end\n    end\n\n    local positions = {\n        [\"HDMI-A-1\"] = {x=1920, y=0},\n        [\"eDP-1\"] = {x=0, y=0},\n    }\n    -- Pinnacle 0.2.4 focuses an output without moving the pointer.\n    -- Only the dedicated session can use the existing keyd virtual mouse.\n    local pointer_fd, pointer_output\n    if P.backend() == \"tty\" then\n        local px = require(\"posix\")\n        O.connect_signal({pointer_enter=function(out) pointer_output = out end})\n        require(\"pinnacle.input.libinput\").for_each_device(function(dev)\n            if not dev.sysname:match(\"^event%d+$\") or dev:name() ~= \"keyd virtual pointer\" then return end\n            local link = px.readlink(\"/sys/class/input/\" .. dev.sysname)\n            if not link or not link:find(\"/devices/virtual/input/\", 1, true) then return end\n            local caps = dev:capabilities()\n            if not caps.pointer or caps.keyboard or dev:vendor_id() ~= 4012\n                    or dev:product_id() ~= 6878 then return end\n            local fd = px.open(\"/dev/input/\" .. dev.sysname, px.O_WRONLY | px.O_NONBLOCK | px.O_CLOEXEC)\n            if not fd then return end\n            dev:set_accel_profile(\"flat\")\n            if pointer_fd then px.close(pointer_fd) end\n            pointer_fd = fd\n        end)\n    end\n\n    local function focus_output(dest)\n        local from = pointer_output or O.get_focused()\n        dest:focus()\n        if not pointer_fd or not from or from.name == dest.name or not dest:focused() then return end\n        if not positions[from.name] or not positions[dest.name] then return end\n        local a, b = from:loc(), dest:loc()\n        local src, dst = from:logical_size(), dest:logical_size()\n        if not a or not b or not src or not dst or a.y ~= b.y or src.height ~= dst.height\n                or src.width ~= dst.width or math.abs(b.x - a.x) ~= src.width then return end\n        -- Linux input_event: one relative horizontal displacement and SYN_REPORT.\n        local events = string.pack(\"llHHi\", 0, 0, 2, 0, b.x - a.x)\n            .. string.pack(\"llHHi\", 0, 0, 0, 0, 0)\n        if require(\"posix\").write(pointer_fd, events) == #events then pointer_output = dest end\n    end\n\n    local function focus(win, expected_output, follow)\n        local out = visible_output(win)\n        if not out or out.name ~= expected_output then return false end\n        if follow then focus_output(out) end\n        win:raise()\n        win:set_focused(true)\n        return true\n    end\n\n    local function overview()\n        local rows, choices = {}, {}\n        for _, win in ipairs(W.get_all()) do\n            local out = visible_output(win)\n            if out then\n                local title = win:title()\n                if title == \"\" then title = win:app_id() end\n                rows[#rows + 1] = string.format(\"%s   #%d\", title:gsub(\"%c\", \" \"), win.id)\n                choices[#rows] = {win=win, output=out.name}\n            end\n        end\n        if #rows == 0 then return end\n\n        -- Keep titles in a private pipe. Yield while Fuzzel owns the keyboard.\n        local px, cq = require(\"posix\"), require(\"cqueues\")\n        local job = px.popen_pipeline({\n            function() io.write(table.concat(rows, \"\\n\"), \"\\n\") end,\n            {\"fuzzel\", \"--dmenu\", \"--index\", \"--only-match\",\n             \"--cache=/dev/null\", \"--log-level=none\", \"--no-icons\", \"--minimal-lines\",\n             \"--width=68\", \"--prompt=Windows  \", \"--placeholder=Window title\"},\n        }, \"r\")\n        cq.poll({pollfd=job.fd, events=\"r\"})\n        cq.cancel(job.fd)\n        local line = px.read(job.fd, 64)\n        local reason, status = px.pclose(job)\n        if reason ~= \"exited\" or status ~= 0 or not line then return end\n\n        -- Recheck the original handle and output after the picker closes.\n        local index = tonumber(line:match(\"^(%d+)%s*$\") or \"\")\n        local choice = index and choices[index + 1]\n        if choice then focus(choice.win, choice.output, true) end\n    end\n\n    O.for_each_output(function(out)\n        local pos = positions[out.name]\n        if pos and out:enabled() then\n            local mode, current = out:preferred_mode(), out:current_mode()\n            if mode and (not current or mode.width ~= current.width or mode.height ~= current.height\n                    or mode.refresh_rate_mhz ~= current.refresh_rate_mhz) then\n                out:set_mode(mode.width, mode.height, mode.refresh_rate_mhz)\n            end\n            if out:scale() ~= 1 then out:set_scale(1) end\n            local loc = out:loc()\n            if not loc or loc.x ~= pos.x or loc.y ~= pos.y then out:set_loc(pos.x, pos.y) end\n        end\n        local tag = T.add(out, {\"main\"})[1]\n        if tag then tag:set_active(true) end\n    end)\n    local layout = L.builtin.master_stack()\n    L.manage(function(args)\n        if not args.tags[1] then return {root_node={}, tree_id=0} end\n        return {root_node=layout:layout(args.window_count), tree_id=1}\n    end)\n\n    local function focused(run)\n        return function()\n            local win = W.get_focused()\n            if win then run(win) end\n        end\n    end\n\n    local function directional(direction)\n        return focused(function(win)\n            local out = visible_output(win)\n            if not out then return end\n            for _, next_win in ipairs(win:in_direction(direction)) do\n                if next_win.id ~= win.id and focus(next_win, out.name, false) then return end\n            end\n        end)\n    end\n\n    local function monitor(direction)\n        return function()\n            -- The focused output can be empty.\n            local out = O.get_focused()\n            if not out or not out:enabled() then return end\n            for _, dest in ipairs(out:in_direction(direction)) do\n                if dest.name ~= out.name and dest:enabled() then\n                    focus_output(dest)\n                    return\n                end\n            end\n        end\n    end\n\n    local function transfer_fullscreen(win, next_win, name)\n        -- Keyboard focus settles on the next compositor loop.\n        for attempt = 1, 10 do\n            if next_win:focused() then\n                local dest = visible_output(next_win)\n                if not dest or dest.name ~= name then return end\n                if win:fullscreen() then win:set_fullscreen(false) end\n                next_win:set_fullscreen(true)\n                return\n            end\n            if attempt < 10 then require(\"cqueues\").sleep(0.01) end\n        end\n    end\n\n    local function cycle(step)\n        return focused(function(win)\n            local out = visible_output(win)\n            if not out then return end\n            -- Layout order survives raising a window. Focus history would toggle a pair.\n            local windows, start = W.get_all()\n            for i, candidate in ipairs(windows) do\n                if candidate.id == win.id then start = i; break end\n            end\n            if not start then return end\n            for distance = 1, #windows - 1 do\n                local index = (start - 1 + step * distance) % #windows + 1\n                local next_win = windows[index]\n                if focus(next_win, out.name, false) then\n                    return transfer_fullscreen(win, next_win, out.name)\n                end\n            end\n        end)\n    end\n\n    local function move_to(name)\n        return focused(function(win)\n            local from, dest = visible_output(win), O.get_by_name(name)\n            if not from or from.name == name or not dest or not dest:enabled() then return end\n            win:move_to_output(dest)\n            -- MoveToOutput has no success flag. Follow only on verified arrival.\n            focus(win, name, true)\n        end)\n    end\n\n    local function osd(action)\n        return function()\n            local home = os.getenv(\"HOME\")\n            if home then\n                Proc.spawn({home .. \"/\" .. \".local/bin/session\", \"osd\", action})\n            end\n        end\n    end\n\n    local actions = {\n        BrightnessUp = osd(\"brightness-up\"),\n        BrightnessDown = osd(\"brightness-down\"),\n        VolumeUp = osd(\"volume-up\"),\n        VolumeDown = osd(\"volume-down\"),\n        Mute = osd(\"volume-toggle\"),\n        Terminal = function() Proc.spawn({\"wezterm\", \"--config\", \"enable_tab_bar=false\", \"start\", \"--always-new-process\"}) end,\n        Launcher = function() Proc.spawn({\"fuzzel\"}) end,\n        Overview = overview,\n        Close = focused(function(win) win:close() end),\n        Float = focused(function(win) win:toggle_floating() end),\n        Maximize = focused(function(win)\n            win:toggle_maximized()\n            win:raise()\n        end),\n        Fullscreen = focused(function(win)\n            win:toggle_fullscreen()\n            win:raise()\n        end),\n        MonitorLeft = monitor(\"left\"), MonitorRight = monitor(\"right\"),\n        CycleNext = cycle(1), CyclePrev = cycle(-1),\n        MoveInternal = move_to(\"eDP-1\"),\n        MoveExternal = move_to(\"HDMI-A-1\"),\n        MoveGrab = W.begin_move,\n        ResizeGrab = W.begin_resize,\n        FocusLeft = directional(\"left\"), FocusRight = directional(\"right\"),\n        FocusUp = directional(\"up\"), FocusDown = directional(\"down\"),\n        EnterLayer = I.enter_bind_layer,\n        ExitLayer = function() I.enter_bind_layer(nil) end,\n    }\n\n    local function bind(key, mods, layer, action, group, description, target)\n        local b = {mods=mods, group=group, description=description}\n        if layer ~= \"default\" then b.bind_layer = layer end\n        if key == \"btn_left\" or key == \"btn_right\" then\n            b.button = key\n            b.on_press = function() actions[action](key) end\n            I.mousebind(b)\n            return\n        end\n        b.key = key\n        if action == \"Quit\" then b.quit = true\n        elseif action == \"Reload\" then b.reload_config = true\n        elseif action == \"EnterLayer\" then b.on_press = function() actions.EnterLayer(target) end\n        else b.on_press = assert(actions[action], action) end\n        I.keybind(b)\n    end\n    bind(\"Return\", {mod}, \"default\", \"Terminal\", \"Apps\", \"Open WezTerm\")\n    bind(\"space\", {mod}, \"default\", \"Launcher\", \"Apps\", \"Launch an application\")\n    bind(\"o\", {mod}, \"default\", \"Overview\", \"Apps\", \"Pick a visible window\")\n    bind(\"q\", {mod}, \"default\", \"Close\", \"Window\", \"Close focused window\")\n    bind(\"v\", {mod}, \"default\", \"Float\", \"Window\", \"Toggle floating\")\n    bind(\"f\", {mod}, \"default\", \"Maximize\", \"Window\", \"Toggle maximized\")\n    bind(\"f\", {mod, \"shift\"}, \"default\", \"Fullscreen\", \"Window\", \"Toggle fullscreen\")\n    bind(\"Left\", {mod}, \"default\", \"FocusLeft\", \"Focus\", \"Focus Left\")\n    bind(\"Right\", {mod}, \"default\", \"FocusRight\", \"Focus\", \"Focus Right\")\n    bind(\"Up\", {mod}, \"default\", \"FocusUp\", \"Focus\", \"Focus Up\")\n    bind(\"Down\", {mod}, \"default\", \"FocusDown\", \"Focus\", \"Focus Down\")\n    bind(\"Tab\", {mod}, \"default\", \"CycleNext\", \"Focus\", \"Fullscreen next window on monitor\")\n    bind(\"Tab\", {mod, \"shift\"}, \"default\", \"CyclePrev\", \"Focus\", \"Fullscreen previous window on monitor\")\n    bind(\"h\", {mod}, \"default\", \"MonitorLeft\", \"Output\", \"Focus monitor to the left\")\n    bind(\"l\", {mod}, \"default\", \"MonitorRight\", \"Output\", \"Focus monitor to the right\")\n    bind(\"h\", {mod, \"shift\"}, \"default\", \"MoveInternal\", \"Output\", \"Move and follow to internal display\")\n    bind(\"l\", {mod, \"shift\"}, \"default\", \"MoveExternal\", \"Output\", \"Move and follow to external display\")\n    bind(\"btn_left\", {mod}, \"default\", \"MoveGrab\", \"Window\", \"Drag window\")\n    bind(\"btn_right\", {mod}, \"default\", \"ResizeGrab\", \"Window\", \"Resize window\")\n    bind(\"XF86MonBrightnessUp\", {}, \"default\", \"BrightnessUp\", \"Hardware\", \"Increase brightness\")\n    bind(\"XF86MonBrightnessDown\", {}, \"default\", \"BrightnessDown\", \"Hardware\", \"Decrease brightness\")\n    bind(\"XF86AudioRaiseVolume\", {}, \"default\", \"VolumeUp\", \"Hardware\", \"Increase volume\")\n    bind(\"XF86AudioLowerVolume\", {}, \"default\", \"VolumeDown\", \"Hardware\", \"Decrease volume\")\n    bind(\"XF86AudioMute\", {}, \"default\", \"Mute\", \"Hardware\", \"Toggle mute\")\n    bind(\"r\", {mod, \"ctrl\"}, \"default\", \"Reload\", \"Session\", \"Reload configuration\")\n    bind(\"e\", {mod, \"shift\"}, \"default\", \"Quit\", \"Session\", \"Quit Pinnacle\")\nend)"
         },
         "generated/assessment.json": {
             "contents": {

@@ -29,6 +29,7 @@ plan: create: {
 	"generated/desktop.lua": {
 		let pc = desired.pinnacle
 		let outputs = pc.windows.outputs
+		let pointer = pc.focus.pointer
 		let positions = [for role, pos in outputs.position {
 			"[\(strconv.Quote(outputs[role]))] = {x=\(pos.x), y=\(pos.y)},"
 		}]
@@ -74,10 +75,49 @@ plan: create: {
 			        if out and out:enabled() then return out end
 			    end
 
+			    local positions = {
+			        \(strings.Join(positions, "\n        "))
+			    }
+			    -- Pinnacle 0.2.4 focuses an output without moving the pointer.
+			    -- Only the dedicated session can use the existing keyd virtual mouse.
+			    local pointer_fd, pointer_output
+			    if P.backend() == \(strconv.Quote(pointer.backend)) then
+			        local px = require("posix")
+			        O.connect_signal({pointer_enter=function(out) pointer_output = out end})
+			        require("pinnacle.input.libinput").for_each_device(function(dev)
+			            if not dev.sysname:match("^event%d+$") or dev:name() ~= \(strconv.Quote(pointer.device.name)) then return end
+			            local link = px.readlink("/sys/class/input/" .. dev.sysname)
+			            if not link or not link:find("/devices/virtual/input/", 1, true) then return end
+			            local caps = dev:capabilities()
+			            if not caps.pointer or caps.keyboard or dev:vendor_id() ~= \(pointer.device.vendor)
+			                    or dev:product_id() ~= \(pointer.device.product) then return end
+			            local fd = px.open("/dev/input/" .. dev.sysname, px.O_WRONLY | px.O_NONBLOCK | px.O_CLOEXEC)
+			            if not fd then return end
+			            dev:set_accel_profile(\(strconv.Quote(pointer.device.acceleration)))
+			            if pointer_fd then px.close(pointer_fd) end
+			            pointer_fd = fd
+			        end)
+			    end
+
+			    local function focus_output(dest)
+			        local from = pointer_output or O.get_focused()
+			        dest:focus()
+			        if not pointer_fd or not from or from.name == dest.name or not dest:focused() then return end
+			        if not positions[from.name] or not positions[dest.name] then return end
+			        local a, b = from:loc(), dest:loc()
+			        local src, dst = from:logical_size(), dest:logical_size()
+			        if not a or not b or not src or not dst or a.y ~= b.y or src.height ~= dst.height
+			                or src.width ~= dst.width or math.abs(b.x - a.x) ~= src.width then return end
+			        -- Linux input_event: one relative horizontal displacement and SYN_REPORT.
+			        local events = string.pack("llHHi", 0, 0, 2, 0, b.x - a.x)
+			            .. string.pack("llHHi", 0, 0, 0, 0, 0)
+			        if require("posix").write(pointer_fd, events) == #events then pointer_output = dest end
+			    end
+
 			    local function focus(win, expected_output, follow)
 			        local out = visible_output(win)
 			        if not out or out.name ~= expected_output then return false end
-			        if follow then out:focus() end
+			        if follow then focus_output(out) end
 			        win:raise()
 			        win:set_focused(true)
 			        return true
@@ -116,9 +156,6 @@ plan: create: {
 			        if choice then focus(choice.win, choice.output, true) end
 			    end
 
-			    local positions = {
-			        \(strings.Join(positions, "\n        "))
-			    }
 			    O.for_each_output(function(out)
 			        local pos = positions[out.name]
 			        if pos and out:enabled() then
@@ -164,7 +201,7 @@ plan: create: {
 			            if not out or not out:enabled() then return end
 			            for _, dest in ipairs(out:in_direction(direction)) do
 			                if dest.name ~= out.name and dest:enabled() then
-			                    dest:focus()
+			                    focus_output(dest)
 			                    return
 			                end
 			            end

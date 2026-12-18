@@ -15,7 +15,8 @@ SERVICES = {
     "pinnacle.v1.PinnacleService": "Backend Keepalive Quit ReloadConfig",
     "pinnacle.input.v1.InputService": (
         "Bind SetBindProperties GetBindInfos EnterBindLayer GetBindLayerStack "
-        "KeybindStream MousebindStream KeybindOnPress MousebindOnPress"
+        "KeybindStream MousebindStream KeybindOnPress MousebindOnPress "
+        "GetDevices GetDeviceInfo GetDeviceCapabilities SetDeviceLibinputSetting"
     ),
     "pinnacle.window.v1.WindowService": (
         "GetWindows GetFocused GetWindowsInDir GetLayoutMode GetLoc GetSize GetTagIds GetTitle GetAppId "
@@ -24,12 +25,12 @@ SERVICES = {
     ),
     "pinnacle.output.v1.OutputService": (
         "GetOutputs GetEnabled Focus GetOutputFocused GetOutputsInDir GetModes SetMode "
-        "GetScale SetScale GetOutputLoc SetLoc"
+        "GetScale SetScale GetOutputLoc SetLoc GetLogicalSize"
     ),
     "pinnacle.process.v1.ProcessService": "Spawn WaitOnSpawn",
     "pinnacle.tag.v1.TagService": "Add SetActive GetOutputName GetActive",
     "pinnacle.layout.v1.LayoutService": "Layout",
-    "pinnacle.signal.v1.SignalService": "OutputConnect",
+    "pinnacle.signal.v1.SignalService": "OutputConnect OutputPointerEnter InputDeviceAdded",
 }
 METHODS = {
     "GetWindows": "Get", "GetOutputs": "Get",

@@ -2,6 +2,8 @@
 local function check(backend, primary)
     local binds, focused, raised, followed, current, moved, candidates = {}
     local monitor, connected, rule, on_sleep
+    local pointer_enter, add_device, flat, refuse_open
+    local motion = {}
     local function output(name)
         return {
             name=name, on=true, neighbors={},
@@ -13,10 +15,12 @@ local function check(backend, primary)
             end,
             scale=function(self) return self.factor end,
             loc=function(self) return {x=self.x, y=self.y} end,
+            logical_size=function(self) return {width=self.width or 1920, height=1080} end,
             set_scale=function(self, scale) self.factor=scale end,
             set_loc=function(self, x, y) self.x, self.y=x, y end,
             in_direction=function(self, dir) return self.neighbors[dir] or {} end,
-            focus=function(self) followed=self end,
+            focus=function(self) followed=self; if not self.refuse then monitor=self end end,
+            focused=function(self) return monitor==self end,
         }
     end
     local a, b = output("eDP-1"), output("HDMI-A-1")
@@ -66,11 +70,33 @@ local function check(backend, primary)
         get_all=function() return candidates end,
     }
     package.loaded["pinnacle.output"]={
+        connect_signal=function(signals) pointer_enter=signals.pointer_enter end,
         for_each_output=function(cb) connected=cb; cb(b); cb(a) end,
         get_focused=function() return monitor end,
         get_by_name=function(name)
             if name==a.name then return a end
             if name==b.name and not b.absent then return b end
+        end,
+    }
+    local function device(sysname, name, keyboard)
+        return {
+            sysname=sysname, name=function() return name end,
+            vendor_id=function() return 0x0fac end, product_id=function() return 0x1ade end,
+            capabilities=function() return {pointer=true, keyboard=keyboard} end,
+            set_accel_profile=function(_, profile) assert(sysname=="event27"); flat=profile end,
+        }
+    end
+    local pointer=device("event27", "keyd virtual pointer", false)
+    package.loaded["pinnacle.input.libinput"]={
+        for_each_device=function(cb)
+            assert(backend=="tty")
+            add_device=cb
+            cb(device("event3","physical mouse",false))
+            cb(device("event4","keyd virtual pointer",true))
+            cb(device("../event5","keyd virtual pointer",false))
+            refuse_open=true
+            cb(pointer)
+            refuse_open=false
         end,
     }
     package.loaded["pinnacle.tag"]={add=function(out, names)
@@ -80,6 +106,21 @@ local function check(backend, primary)
     package.loaded["pinnacle.layout"]={builtin={master_stack=function() return {} end}, manage=function() end}
     package.loaded["pinnacle.process"]={spawn=function() error("unexpected launch") end}
     package.loaded["posix"]={
+        O_WRONLY=1, O_NONBLOCK=2048, O_CLOEXEC=524288,
+        readlink=function() return "../../devices/virtual/input/input45/event27" end,
+        open=function(path,flags)
+            assert(path=="/dev/input/event27" and flags==526337)
+            if not refuse_open then return 73 end
+        end,
+        write=function(fd, data)
+            assert(fd==73 and flat=="flat")
+            local _,_,kind,code,dx,pos=string.unpack("llHHi",data)
+            assert(kind==2 and code==0 and math.abs(dx)==1920)
+            assert(data:sub(pos)==string.rep("\0",24))
+            motion[#motion+1]=dx
+            return #data
+        end,
+        close=function(fd) assert(fd==73) end,
         popen_pipeline=function(stages)
             local argv=table.concat(stages[2], " ")
             assert(argv:find("--cache=/dev/null",1,true) and not argv:find("duplicate"))
@@ -132,9 +173,33 @@ local function check(backend, primary)
     b.on=true
     east()
     assert(followed==b and not focused and not moved)
+    assert(#motion==0 and not flat)
+    if backend=="tty" then
+        add_device(pointer)
+        assert(flat=="flat")
+        pointer_enter(b)
+        monitor=a
+        east()
+        assert(#motion==0, "cursor already on destination")
+        pointer_enter(a)
+        monitor, b.refuse=a, true
+        east()
+        assert(#motion==0, "failed focus")
+        b.refuse, b.width=false, 1280
+        east()
+        assert(#motion==0, "different output sizes")
+        monitor, b.width=a, 1920
+        east()
+        assert(#motion==1 and motion[1]==1920)
+        pointer_enter(b)
+    end
     monitor=b
     west()
     assert(followed==a and not focused and not moved)
+    if backend=="tty" then
+        assert(#motion==2 and motion[2]==-1920)
+        pointer_enter(a)
+    end
     monitor, followed=a, nil
     left()
     assert(not focused)
@@ -158,6 +223,11 @@ local function check(backend, primary)
     assert(not moved and not followed)
     bind("shift+h").on_press()
     assert(moved==a and followed==a and first.out==a and raised==first and focused==first)
+    if backend=="tty" then
+        assert(#motion==4 and motion[3]==1920 and motion[4]==-1920)
+    else
+        assert(#motion==0 and not add_device and not pointer_enter)
+    end
     followed, raised, focused = nil, nil, nil
 
     -- Use three eligible windows so forward and backward cannot both toggle a pair.
