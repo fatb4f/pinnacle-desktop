@@ -4,11 +4,12 @@ import argparse
 import copy
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-PROPOSED = {"ci", "codex"}
+PROPOSED = {"ci", "codex", "conformance"}
 TOPICS = {"architecture", "template", "testing", "tree", "worktrees"} | PROPOSED
 
 
@@ -174,6 +175,20 @@ def verify(profiles):
                     <= set(plan["checks"]),
                     f"missing checks for {ref}",
                 )
+        if topic == "conformance":
+            folder = ROOT / ".admin/contracts/conformance"
+            actual = {
+                p.relative_to(ROOT).as_posix()
+                for p in folder.rglob("*")
+                if p.is_file() and "__pycache__" not in p.parts
+            }
+            declared = {proposal["main"]["source"]} | {
+                name for fragment in fragments.values() for name in fragment["owns"]
+            }
+            check(actual == declared, f"conformance path drift: {actual ^ declared}")
+            if profiles:
+                # Exercise the offline contract in the existing #22 CI job.
+                print(read(sys.executable, "-IB", str(folder / "check.py")).strip())
         if topic not in PROPOSED:
             expected = {
                 p
