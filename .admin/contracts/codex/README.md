@@ -18,6 +18,9 @@ domains in [domains.cue](modules/domains.cue). Android can control only
 The pilot accepts the `cycle` command from the reviewed Host plugin and the
 two pinned worktree adapter digests. Pass the previous result digest on
 recovery and bind it to the new target. Check it against the private journal.
+Pin the digest of the approved profile and the digest of the ordered
+prerequisite manifest. Independently measure the active worker and profile
+at execution. A change to either input requires a new evidence target.
 
 Before dispatch, an independent coordinator pins [the handoff](modules/handoff.cue),
 preserves the exact head under a recovery ref and derives `#Target(plan)`.
@@ -38,6 +41,8 @@ verification checks, then the integrator assesses the combined tree. Assign
 four distinct actors. Keep raw identities and telemetry private.
 
 The gate requires seven successful checks exactly once within 300 seconds.
+Each role must finish strictly before the next role starts. Tied timestamps
+across role boundaries cannot establish the required order.
 Invalid input or evaluation failure means hold. Even complete offline coverage
 leaves promotion on hold and grants no dispatch, merge, deployment or cleanup.
 The coordinator must authenticate observations, check Git pins and isolation,
