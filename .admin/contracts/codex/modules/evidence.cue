@@ -9,8 +9,12 @@ import (
 )
 
 #Cycle: {
-	plan!:         #Handoff
-	readback!:     #Handoff
+	plan!:     #Handoff
+	readback!: #Handoff
+	activeProfile!: {
+		worker!: string
+		digest!: _digest
+	}
 	checkout!:     {clean!: true, locked!: true, ancestryVerified!: true, recoveryVerified!: true}
 	claim!:        #Claim
 	plugin!:       #Plugin
@@ -47,6 +51,7 @@ _evaluate: func(c: #Cycle) -> #Verdict: {
 		}]
 		reasons: list.Concat([gate.reasons, [
 			if p != c.readback {"handoff-drift"},
+			if c.activeProfile.worker != p.route.worker || c.activeProfile.digest != p.profileDigest {"profile-drift"},
 			if c.claim.run != p.run || c.claim.attempt != p.attempt || c.claim.runId != t.runId {"claim-mismatch"},
 			if c.claim.state != "completed" || c.claim.previous == "uncertain" {"unresolved-claim"},
 			if !c.sdk.completed {"incomplete-sdk"},
@@ -54,7 +59,7 @@ _evaluate: func(c: #Cycle) -> #Verdict: {
 			for i, a in rows for j, b in rows if i < j
 			if (a.index == b.index) != (a.obs.actorDigest == b.obs.actorDigest) {"actor-conflict"},
 			for a in rows for b in rows if a.index < b.index
-			if a.obs.span.endNs > b.obs.span.startNs {"out-of-order"},
+			if a.obs.span.endNs >= b.obs.span.startNs {"out-of-order"},
 		]])
 	}
 }

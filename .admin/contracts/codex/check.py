@@ -22,6 +22,8 @@ def fixture(client="cli", worker="locale-host", controller="direct", attempt=1):
         "tree": "c" * 40,
         "recovery": {"ref": "refs/heads/recovery/example", "commit": "b" * 40},
         "workerRevision": "d" * 40,
+        "profileDigest": "sha256:" + "5" * 64,
+        "prerequisiteDigest": "sha256:" + "6" * 64,
         "adapterDigest": "sha256:d632d59ae784894d45b2d0f2bfef4514e267a7bebf80304bd2bc02173fffb759",
         "previousResult": "none" if attempt == 1 else "sha256:" + "1" * 64,
         "toolchain": "sha256:" + "2" * 64,
@@ -42,6 +44,8 @@ def fixture(client="cli", worker="locale-host", controller="direct", attempt=1):
         pins["contractDigest"],
         pins["artifactDigest"],
         pins["previousResult"],
+        pins["profileDigest"],
+        pins["prerequisiteDigest"],
     ]
     run_id = hashlib.sha256(
         json.dumps(identity, separators=(",", ":")).encode()
@@ -85,6 +89,7 @@ def fixture(client="cli", worker="locale-host", controller="direct", attempt=1):
     return {
         "plan": pins,
         "readback": deepcopy(pins),
+        "activeProfile": {"worker": worker, "digest": pins["profileDigest"]},
         "observations": rows,
         "nowNs": 50,
         "checkout": {
@@ -171,6 +176,23 @@ def main():
     retry["claim"]["previous"] = "uncertain"
     check("unresolved prior attempt", retry, "hold")
     cases = [
+        ("absent profile", lambda c: c.pop("activeProfile"), "invalid"),
+        (
+            "wrong profile",
+            lambda c: c["activeProfile"].update(worker="remote-cloud"),
+            "hold",
+        ),
+        (
+            "stale profile",
+            lambda c: c["activeProfile"].update(digest="sha256:" + "7" * 64),
+            "hold",
+        ),
+        ("unbound input", lambda c: c["plan"].pop("prerequisiteDigest"), "invalid"),
+        (
+            "ambiguous order",
+            lambda c: c["observations"][0]["span"].update(endNs=20),
+            "hold",
+        ),
         ("order", lambda c: c["observations"][4]["span"].update(endNs=33), "hold"),
         ("claim", lambda c: c["claim"].update(runId="0" * 64), "hold"),
         (
@@ -216,8 +238,13 @@ def main():
         cycle = fixture()
         change(cycle)
         check(case, cycle, expected)
+    for field in ("profileDigest", "prerequisiteDigest"):
+        cycle = fixture()
+        cycle["plan"][field] = cycle["readback"][field] = "sha256:" + "8" * 64
+        cycle["activeProfile"]["digest"] = cycle["plan"]["profileDigest"]
+        check(f"old evidence after changing {field}", cycle, "hold")
     print(
-        f"PASS projection, CUE vet and {len(cases) + len(routes) + 2} synthetic cycles"
+        f"PASS projection, CUE vet and {len(cases) + len(routes) + 4} synthetic cycles"
     )
 
 
