@@ -1,5 +1,5 @@
 {
-  "revision": "2889b2d50600e1c66e8e9e9b0c2f88b68cb98c67",
+  "revision": "ccd29a23527e430a113458097d4b8ffff33e18b1",
   "blobs": {
     ".admin/contracts/architecture/README.md": "b97681f456a44908365bae9d7c4b3a0b390e468d",
     ".admin/contracts/architecture/baseline.cue": "5e0258b0779d0ff5a02761ede90d2dc3ff50293b",
@@ -52,13 +52,13 @@
     ".admin/contracts/tree/README.md": "a7ff9c10e4b811d1022a8fdfd774b04c7086fc6c",
     ".admin/contracts/tree/check.py": "635d949e5699c0b07aa021450e06294446055067",
     ".admin/contracts/tree/layout.cue": "03ca807d85a7a0e3d19c0eafb4a8a17919cc6c55",
-    ".admin/contracts/tree/main.cue": "225670871cf44b427303ac73a8610eef74a811c3",
-    ".admin/contracts/tree/test_tree.py": "684b8b9db5c5d39056704b237c597416dbe8e266",
-    ".admin/contracts/worktrees/DESKTOP.md": "09aec0eeb4b29b96ac24d799abe158769a2fe635",
+    ".admin/contracts/tree/main.cue": "2a3b1109a6f29af547dad98c29fdc9852fb37910",
+    ".admin/contracts/tree/test_tree.py": "74ec49ec4033974c6341d4f051b68e50495cd265",
+    ".admin/contracts/worktrees/DESKTOP.md": "a1753ee6b623d6f50b7c13b938f3aed386decb2c",
     ".admin/contracts/worktrees/README.md": "861258397501e7af7485b23fc2c14a35d80a7ba6",
-    ".admin/contracts/worktrees/instructions.cue": "ab2ca1f385d9c361d28b83686aaab1497d5a8284",
+    ".admin/contracts/worktrees/instructions.cue": "f6ee224e45e9865ef6f246c02637d823b669efe8",
     ".admin/contracts/worktrees/main.cue": "e11af814bd453c60b3053bf8538804b3a30a63e8",
-    ".admin/contracts/worktrees/project.py": "b71038962d3c69fb47e83368295019084ecade69",
-    ".admin/contracts/worktrees/test_worktrees.py": "6b5ac82ad89d6cc0669586e29c8d2d0e0d1f642f"
+    ".admin/contracts/worktrees/project.py": "4a13c2b09e8fe018141b9d273d6d707a074fbdb8",
+    ".admin/contracts/worktrees/test_worktrees.py": "a4a6ec3d926bd56ed89b92f2ed78041b242a64d4"
   }
 }

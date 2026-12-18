@@ -10,6 +10,7 @@ import (
 	layout "example.org/desktop/.admin/contracts/implementation/tree:plan"
 	lifecycle "example.org/desktop/.admin/contracts/implementation/worktrees:plan"
 	automation "example.org/desktop/.admin/contracts/implementation/ci:plan"
+	workers "example.org/desktop/.admin/contracts/implementation/codex:plan"
 )
 
 // Resolve each request from its owning implementation contract. Detect a
@@ -21,6 +22,7 @@ _requests: {
 	tree:         layout.requests
 	worktrees:    lifecycle.requests
 	ci:           automation.requests
+	codex:        workers.requests
 	[string]~(topicName,_): {
 		main!:                 policy.#Request
 		[string]~(unitName,_): policy.#Request & {topic: topicName, unit: unitName}
