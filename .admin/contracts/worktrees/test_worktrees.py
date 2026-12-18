@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -10,6 +11,59 @@ import unittest
 SCRIPT = Path(__file__).resolve().parents[2] / "worktrees.py"
 TOPIC = "feat/123-example"
 MAIN = "refs/remotes/origin/main"
+
+
+class Instructions(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.here = self.root / ".admin/contracts/worktrees"
+        self.here.mkdir(parents=True)
+        shutil.copytree(SCRIPT.parents[1] / "cue.mod", self.root / "cue.mod")
+        shutil.copyfile(SCRIPT, self.root / ".admin/worktrees.py")
+        for name in ("main.cue", "instructions.cue", "project.py"):
+            shutil.copyfile(Path(__file__).with_name(name), self.here / name)
+        self.guide = self.root / ".agents/AGENTS.md"
+
+    def project(self, *args, error=None):
+        result = subprocess.run(
+            [sys.executable, "-I", self.here / "project.py", *args],
+            cwd=self.root, capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, int(error is not None), result.stderr)
+        if error:
+            self.assertIn(error, result.stderr)
+
+    def test_pointer_and_drift(self):
+        self.project(error=".agents/AGENTS.md")
+        self.assertFalse(self.guide.parent.exists())
+        self.project("--write")
+        self.project()
+        desktop = self.here / "DESKTOP.md"
+        entry = self.root / "AGENTS.md"
+        self.assertIn("](.agents/AGENTS.md)", entry.read_text())
+        pointer = desktop.read_text().split("## ChatGPT project instructions\n\n")[1].split("\n\n")[0]
+        self.assertIn("https://github.com/fatb4f/pinnacle-desktop/blob/main/.agents/AGENTS.md", pointer)
+        self.assertLess(len(pointer), 300)
+        for path in (entry, self.guide, desktop):
+            with self.subTest(path=path):
+                contents = path.read_bytes()
+                path.write_bytes(contents + b"drift")
+                self.project(error=str(path.relative_to(self.root)))
+                self.assertTrue(path.read_bytes().endswith(b"drift"))
+                self.project("--write")
+                self.assertEqual(path.read_bytes(), contents)
+
+    def test_linked_guide_refused(self):
+        target = self.root / "private"
+        target.mkdir()
+        self.guide.parent.symlink_to(target)
+        self.project("--write", error="symlink")
+        self.assertFalse((target / "AGENTS.md").exists())
+        self.guide.parent.unlink()
+        self.guide.parent.mkdir()
+        self.guide.symlink_to(target / "file")
+        self.project("--write", error="regular file")
+        self.assertFalse((target / "file").exists())
 
 
 class Worktrees(unittest.TestCase):
