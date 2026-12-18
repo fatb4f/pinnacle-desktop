@@ -1,0 +1,40 @@
+@experiment(functions)
+
+package modules
+
+import model "example.org/desktop/.admin/contracts/template"
+
+#Architecture: model.#Module & {
+	packageName: "pilot"
+	modules: {
+		"architecture.cue": [
+			{name: "#Architecture", kind: "schema", doc: "Pilot function registry."},
+			{name: "contract", kind: "value", doc: "Compiled pilot catalog."},
+		]
+		"schema.cue": [
+			{name: "#Edge", kind: "schema", doc: "Edge wire contract."},
+			{name: "#Issue", kind: "schema", doc: "Issue wire contract."},
+			{name: "#Label", kind: "schema", doc: "Label wire contract."},
+			{name: "#Milestone", kind: "schema", doc: "Milestone wire contract."},
+			{name: "#Identity", kind: "schema", doc: "Identity wire contract."},
+			{name: "#Snapshot", kind: "schema", doc: "Snapshot wire contract."},
+			{name: "#Message", kind: "schema", doc: "Message wire contract."},
+			{name: "#Provenance", kind: "schema", doc: "Provenance wire contract."},
+			{name: "#Page", kind: "schema", doc: "Ordered message identifiers and pagination cursor receipt."},
+			{name: "#Grant", kind: "schema", doc: "Operator-approved additions for one pinned source."},
+			{name: "#Request", kind: "schema", doc: "Request wire contract."},
+			{name: "#Plan", kind: "schema", doc: "Plan wire contract."},
+			{name: "edges", kind: "value", doc: "Ordered set of seven permitted additions."},
+			{name: "pins", kind: "value", doc: "Reviewed native identities and body digests."},
+			{name: "ports", kind: "value", doc: "Effect boundaries for Python adapters."},
+			{name: "#ValidateDiscoveryFn", kind: "signature", doc: "Signature of ValidateDiscovery."},
+			{name: "#ValidateDiscovery", kind: "function", doc: "Require successful complete observations.", signature: "#ValidateDiscoveryFn"},
+			{name: "#ValidateIdentityFn", kind: "signature", doc: "Signature of ValidateIdentity."},
+			{name: "#ValidateIdentity", kind: "function", doc: "Compare immutable registry and provenance.", signature: "#ValidateIdentityFn"},
+			{name: "#ValidateGraphFn", kind: "signature", doc: "Signature of ValidateGraph."},
+			{name: "#ValidateGraph", kind: "function", doc: "Reject contradictory, duplicate or unowned relationships.", signature: "#ValidateGraphFn"},
+		]
+	}
+}
+
+contract: model.#Build(spec: #Architecture)
