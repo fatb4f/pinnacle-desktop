@@ -185,6 +185,17 @@ def verify(profiles):
             declared = {proposal["main"]["source"]} | {
                 name for fragment in fragments.values() for name in fragment["owns"]
             }
+            # The decoder and its probe live beside the generated Event's
+            # consumers. Keep the cross-package surface explicit and closed.
+            native = {
+                "crates/signal-contract/src/lib.rs",
+                "crates/signal-contract/src/decoder.rs",
+                "crates/desktop-native/src/lib.rs",
+                "crates/desktop-native/src/bin/decoder_probe.rs",
+            }
+            check(native <= set(fragments["operations"]["owns"]), "unowned decoder")
+            check(all((ROOT / p).is_file() for p in native), "missing decoder source")
+            actual.update(native)
             check(actual == declared, f"conformance path drift: {actual ^ declared}")
             if profiles:
                 # Exercise the offline contract in the existing #22 CI job.

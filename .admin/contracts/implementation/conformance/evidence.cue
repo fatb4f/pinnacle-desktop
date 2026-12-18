@@ -14,6 +14,8 @@ proposal: fragments: "evidence": {
 	"owns": [
 		".admin/contracts/conformance/modules/evidence.cue",
 		".admin/contracts/conformance/check.py",
+		".admin/contracts/conformance/native.py",
+		".admin/contracts/conformance/test_native.py",
 	]
 	"needs": [
 		"operations",

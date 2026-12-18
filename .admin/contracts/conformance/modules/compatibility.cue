@@ -10,6 +10,23 @@ _windowID:  desktop.#Event.window_id
 
 _digest: string & =~"^sha256:[a-f0-9]{64}$" & !~"^sha256:0+$"
 _git:    string & =~"^[a-f0-9]{40}$" & !~"^0+$"
+
+// Linux amd64 execution pins for the isolated native review. The shared
+// module continues to accept the stable compiler used by the CI projector.
+_nativeTools: {
+	python: "3.15.3"
+	cue: {
+		language: "v0.19.0"
+		revision: "c6a22c6c282d3cb4d11e66acca4e23818f680a9b"
+		archive:  "sha256:913a9aa6765b81a2193bf1ee9c481b40b0cdb40b8bba281f2a0388efc3aabc12"
+		binary:   "sha256:cd543f555cee1628ecf59649050d506e8653dda73b34fb898e2da55faa298d1e"
+	}
+	collector: {
+		version: "0.153.0"
+		binary:  "sha256:94ba79a176cb816ea19683f6d30452e6ab805bfb87fa28e52ba320f26ef7e1d4"
+	}
+}
+
 #Binding: {
 	head!:       _git
 	base!:       _git

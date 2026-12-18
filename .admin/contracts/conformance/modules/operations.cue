@@ -17,3 +17,24 @@ _expect: func(id: int) -> #Expectation: #Expectation & {
 }
 
 #Expect: #ExpectFn & _expect
+
+// Count only dispatches inside the decode interval. The bracketing events
+// must traverse the same logger and reach a separate Collector process.
+_native: {
+	tools:  _nativeTools
+	inputs: pair.inputs
+	expected: {
+		control: #Expect(pair.control.window_id)
+		probe:   #Expect(pair.probe.window_id)
+	}
+	dispatch: {
+		scope:    "desktop.pinnacle"
+		kind:     "window.focused"
+		canaries: [1, 2]
+	}
+	observation: {
+		scope:  "pinnacle.conformance"
+		body:   "decoder.observe"
+		fields: ["correlation", "input", "decode", "decoded", "reason", "dispatches", "before", "after"]
+	}
+}

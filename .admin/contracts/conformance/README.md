@@ -26,9 +26,9 @@ flowchart TB
     N --> H
     H --> J["Internal JSON via Serde"]
     H -.-> K["Separate ProtoJSON, protobuf and D-Bus suites"]
-    J --> T["OTel instrumentation, transport and detector"]
-    J --> R["Independent input, decode and dispatch readback"]
-    T --> B["Authenticated normalization"]
+    J --> T["Rust OTel logs → private Collector → file"]
+    J --> R["Decoded value, reason and calibrated counter on stdout"]
+    T --> B["Independent readback and Python integer oracle"]
     R --> B
     I["Reviewed candidate, artifact and attempt"] --> B
     B --> V["CUE evaluator"]
@@ -43,10 +43,10 @@ flowchart TB
     OK --> Q["Separate CI evidence gate"]
 ```
 
-The executable slice covers CUE, encoded inputs and synthetic normalized
-observations. The Rust harness, trusted observer, live pipelines and replay
-loop in the diagram are design obligations. Keep the oracle independent of
-the generator and implementation. Review a discrepancy before changing a rule.
+The native pair uses synthetic inputs and real Rust decoding, dispatch
+instrumentation and OTLP transport. The offline suite supplies its own
+synthetic observations. Authenticated release qualification, integrated
+desktop effects and the automatic replay loop remain separate.
 
 ## Semantic derivation
 
@@ -64,8 +64,9 @@ The local contracts own Pinnacle semantics.
 
 Constrain the instance before projecting types. Python or xonsh orchestrates
 the adapter, captures a normalized JSON review, validates it and invokes
-`#Evaluate`. Keep CUE v0.18.0 authoritative and compare the pinned development
-compiler separately. The Python checker authors its own expected outcomes.
+`#Evaluate`. Use the pinned CUE master build and CPython for native evidence.
+The shared module's v0.18 language floor preserves the separate #55 projector.
+The Python checker authors its own expected outcomes.
 For larger state spaces use Hypothesis to shrink transitions and replay seeds,
 and Rust proptest for differential checks against independent fixtures.
 Preserve the changed property and the valid counterpart while minimizing.
@@ -110,9 +111,10 @@ transport and detector results distinct. Coordinate with
 [testing #44](../testing/modules/findings.cue) before adopting the rule for
 confirmed effects when a detector is unavailable. Retain #47's separate
 qualification policy. The [native entry point](../../../crates/desktop-native/src/lib.rs)
-collapses decoder errors into `invalid signal`. That can only yield an unknown
-reason. A dedicated decoder observation and an independent effect counter
-remain outstanding. No live product finding follows from this example.
+preserves the public `invalid signal` exception. The probe observes the shared
+[Rust decoder](../../../crates/signal-contract/src/decoder.rs) before that mapping.
+Only a Serde data rejection that succeeds with the same signal shape and a
+wider integer outside `u32` establishes `integer-out-of-range`.
 
 Cache only immutable inputs under a digest of their complete dependency
 closure, including source, extractor, descriptor, generator, adapter and
@@ -121,6 +123,54 @@ immutable inputs can be reused after digest verification. Always collect fresh
 qualification evidence for the exact head, base, tree, contract, artifact and
 attempt. The [template gate](../template/modules/promotion.cue) and CI owner
 retain the evidence decision. No verdict grants dispatch, merge or cleanup.
+
+## Native pair and private OTLP capture
+
+Use a clean, locked test checkout at the independently reviewed head and
+base. The [execution pins](modules/compatibility.cue) select CPython 3.15.3,
+Linux amd64 CUE master `c6a22c6c282d3cb4d11e66acca4e23818f680a9b`
+(language v0.19.0) and the Collector Contrib 0.153.0 binary. Verify the
+archive and binary hashes before use. To reproduce CUE, extract the
+[source archive](https://codeload.github.com/cue-lang/cue/tar.gz/c6a22c6c282d3cb4d11e66acca4e23818f680a9b)
+and use Go 1.27.5 with `CGO_ENABLED=0 GOEXPERIMENT=nodwarf5 go build
+-trimpath -mod=readonly -buildvcs=false -o ../cue ./cmd/cue`.
+
+Put that `cue` and the Rust toolchain on `PATH`. Set `PY` and `OTELCOL` to
+the Python and Collector executables. Set `CANDIDATE` and `BASE` from the
+PR handoff. The locked Rust dependencies must already be available to Cargo.
+The observer builds just the probe in a temporary target directory, with
+PyO3's forward-compatibility build option for the containing crate.
+
+```bash
+set -euo pipefail
+export CUE_REGISTRY=none
+private=$(mktemp -d)
+"$PY" -IB .admin/contracts/conformance/native.py \
+  --head "$CANDIDATE" --base "$BASE" --collector "$OTELCOL" --out "$private/pair"
+"$PY" -IB .admin/contracts/conformance/test_native.py "$private/pair"
+```
+
+The observer measures the Git tree, last decoder source revision, local
+`generated/wire.pb`, contract inventory, toolchain and compiled probe. It
+derives a fresh correlation from the invocation, role and exact input bytes.
+Each case runs against its own temporary loopback Collector and file exporter.
+The probe receives only the port, correlation and raw input. Never send
+desktop traffic to this test listener.
+
+The SDK counts `desktop.pinnacle` emissions synchronously. Real calibration
+events 1 and 2 bracket the measured interval on that same logger. A zero
+requires the counter to read 1 both before and after decode and the Collector
+to receive both calibration events with nothing between them. The separate
+`decoder.observe` record must agree with stdout, including the decoded
+value or null, rejection reason and counter readings. Both reports originate
+in one decoder. The observer checks the bytes, clock, delivered events and
+integer semantics separately. A wrong decoder result and a disagreement
+between the detector and CUE are distinct failures.
+
+Keep `plan.json`, per-case readbacks, raw logs, hashes, `review.json` and
+`verdict.json` outside Git. A capture error, partial directory or nonzero exit
+requires a hold. Auditing a saved capture preserves its original clock and
+cannot renew eligibility. This experiment grants no desktop or release authority.
 
 ## Coverage against the integration proposal
 

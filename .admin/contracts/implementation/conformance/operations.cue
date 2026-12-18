@@ -12,7 +12,11 @@ proposal: fragments: "operations": {
 		]
 	}
 	"owns": [
-		".admin/contracts/conformance/modules/operations.cue"
+		".admin/contracts/conformance/modules/operations.cue",
+		"crates/signal-contract/src/lib.rs",
+		"crates/signal-contract/src/decoder.rs",
+		"crates/desktop-native/src/lib.rs",
+		"crates/desktop-native/src/bin/decoder_probe.rs",
 	]
 	"needs": [
 		"semantics"
