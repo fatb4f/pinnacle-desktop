@@ -18,15 +18,28 @@ def export(field):
 
 
 adapter = ROOT / ".admin/worktrees.py"
+guide = ROOT / ".agents/AGENTS.md"
+if export("instructions.guide").strip() != guide.relative_to(ROOT).as_posix():
+    raise SystemExit("Instruction path does not match the repository tree contract")
+if guide.parent.is_symlink() or adapter.is_symlink():
+    raise SystemExit("Refusing a symlink in the projection paths")
 before, rest = adapter.read_text().split("# Begin CUE policy\n")
 _, after = rest.split("# End CUE policy\n")
 files = {
     adapter: before + "# Begin CUE policy\n" + export("python") + "# End CUE policy\n" + after,
-    ROOT / "AGENTS.md": export("instructions.repository"),
+    guide: export("instructions.repository"),
+    ROOT / "AGENTS.md": export("instructions.root"),
     HERE / "DESKTOP.md": export("desktop"),
 }
+for path in files:
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        raise SystemExit(f"Expected a regular file at {path.relative_to(ROOT)}")
+if args.write:
+    guide.parent.mkdir(exist_ok=True)
 for path, value in files.items():
+    if path.is_file() and path.read_bytes() == value.encode("utf-8"):
+        continue
     if args.write:
-        path.write_text(value)
-    elif not path.is_file() or path.read_text() != value:
-        raise SystemExit(f"Projection drift in {path.name}")
+        path.write_text(value, encoding="utf-8")
+    else:
+        raise SystemExit(f"Projection drift in {path.relative_to(ROOT)}")

@@ -15,7 +15,7 @@ proposal: fragments: "qualification": {
 		".admin/contracts/ci/README.md",
 		".github/workflows/contract-qualification.yml",
 	]
-	"obligation": "Project the six proposal plans and every fragment through the registered CI functions. Bind each required observation to its head, base, tree, artifact, checks, clock and run."
+	"obligation": "Project every proposal and fragment through the registered CI functions. Bind each required observation to its head, base, tree, artifact, checks, clock and run."
 	"reject":     "Reject a missing span, duplicate check, stale observation, rerun substitution or a cache hit offered as evidence. Keep merge and deployment disabled."
 	"needs":      []
 	"ci": {
