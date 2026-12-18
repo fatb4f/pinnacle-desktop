@@ -20,16 +20,23 @@ SERVICES = {
     "pinnacle.window.v1.WindowService": (
         "GetWindows GetFocused GetWindowsInDir GetLayoutMode GetLoc GetSize GetTagIds GetTitle GetAppId "
         "SetFocused SetMaximized SetFullscreen SetFloating Close Raise "
-        "MoveToOutput MoveGrab ResizeGrab MoveToTag"
+        "MoveToOutput MoveGrab ResizeGrab MoveToTag WindowRule"
     ),
-    "pinnacle.output.v1.OutputService": "GetOutputs GetEnabled Focus",
+    "pinnacle.output.v1.OutputService": (
+        "GetOutputs GetEnabled Focus GetOutputFocused GetOutputsInDir GetModes SetMode "
+        "GetScale SetScale GetOutputLoc SetLoc"
+    ),
     "pinnacle.process.v1.ProcessService": "Spawn WaitOnSpawn",
     "pinnacle.tag.v1.TagService": "Add SetActive GetOutputName GetActive",
     "pinnacle.layout.v1.LayoutService": "Layout",
     "pinnacle.signal.v1.SignalService": "OutputConnect",
 }
+METHODS = {
+    "GetWindows": "Get", "GetOutputs": "Get",
+    "GetOutputFocused": "GetFocused", "GetOutputLoc": "GetLoc",
+}
 PATHS = {
-    name: f"/{service}/{'Get' if name in ('GetWindows', 'GetOutputs') else name}"
+    name: f"/{service}/{METHODS.get(name, name)}"
     for service, names in SERVICES.items()
     for name in names.split()
 }

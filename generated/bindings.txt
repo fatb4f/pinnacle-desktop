@@ -11,6 +11,10 @@ default          | Super+Left               | Focus    | Focus Left
 default          | Super+Right              | Focus    | Focus Right
 default          | Super+Up                 | Focus    | Focus Up
 default          | Super+Down               | Focus    | Focus Down
+default          | Super+Tab                | Focus    | Fullscreen next window on monitor
+default          | Super+Shift+Tab          | Focus    | Fullscreen previous window on monitor
+default          | Super+h                  | Output   | Focus monitor to the left
+default          | Super+l                  | Output   | Focus monitor to the right
 default          | Super+Shift+h            | Output   | Move and follow to internal display
 default          | Super+Shift+l            | Output   | Move and follow to external display
 default          | Super+Mouse1             | Window   | Drag window

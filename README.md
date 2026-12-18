@@ -36,9 +36,12 @@ For manual module runs from the project root, use `PYTHONPATH=src:generated .ven
 
 Print the bindings with `cat generated/bindings.txt` or render the projection directly with `cue export ./src/cue generated/wire.json -e 'plan.create."generated/bindings.txt".contents' --out text`. Use Super in a dedicated session and Alt when nested.
 
-- Super+O opens the Fuzzel window picker. Titles and IDs travel through a local pipe with the cache disabled. Super+Space launches apps and Super+Return opens WezTerm.
+- Super+O opens the Fuzzel window picker. Titles and IDs travel through a local pipe with the cache disabled. Super+Space launches apps and Super+Return opens WezTerm. Windows with the exact WezTerm app ID open maximized from either launcher.
 - Super+F maximizes, Super+Shift+F toggles fullscreen, Super+V floats and Super+Q closes. WezTerm also uses Super+F and Super+V by default. Use Ctrl+Shift+F for search and Ctrl+Shift+V for paste. Pane navigation remains in WezTerm.
-- Super+arrows selects the first eligible window on the current output. Super+Shift+H and Super+Shift+L move to eDP-1 and HDMI-A-1 and follow only after verifying arrival. Super+left and right mouse buttons drag and resize.
+- The laptop panel (eDP-1) starts at (0, 0) and HDMI-A-1 at (1920, 0). Both use their preferred mode and scale 1. Other connectors keep their display settings.
+- Super+H and Super+L focus the nearest enabled monitor to the left or right, including an empty one. Super+Shift+H and Super+Shift+L move the focused window to eDP-1 or HDMI-A-1 and follow only after verifying arrival.
+- Super+Tab and Super+Shift+Tab cycle forward and backward through mapped windows on the current monitor's active tag. Cycling wraps in layout order and transfers fullscreen after confirming focus. With no other eligible window, the current window stays as it is.
+- Super+arrows select the first eligible window on the current output without wrapping. Super+left and right mouse buttons drag and resize.
 - Brightness, volume and mute keysyms invoke the existing `$HOME/.local/bin/session osd` helper. It uses brightnessctl or wpctl, then notify-send for Mako. OpenTelemetry remains outside that path. Physical top-row mapping is the responsibility of keyd. The profile leaves F1–F10 available to applications.
 - Reload with Super+Ctrl+R and quit with Super+Shift+E. Pinnacle treats these as global built-ins. Start in the default layer. Future modes require an entry from default and an unmodified Escape exit.
 
@@ -62,7 +65,7 @@ The normal build runs `python tests/check_contract.py` to check the serialized p
     python tests/check_pinnacle_wire.py "$PINNACLE_SOURCE"
     tests/check-pinnacle-api.sh "$PINNACLE_SOURCE"
 
-The first command compares 43 signatures to a descriptor built in a temporary directory. The second compiles the Rust registration bridge and API probe offline using the supplied lockfile with Snowcap disabled. It needs bubblewrap, protoc, a populated Cargo cache and the Rust toolchain.
+The first command compares 52 signatures to a descriptor built in a temporary directory. The second compiles the Rust registration bridge and API probe offline using the supplied lockfile with Snowcap disabled. It needs bubblewrap, protoc, a populated Cargo cache and the Rust toolchain.
 
 ## Reproduce
 

@@ -6,7 +6,11 @@ import "example.org/desktop/src/cue/platform"
 desired: platform.#System & {
 	pinnacle: {
 		version: "0.2.4"
-		windows: outputs:    {internal: "eDP-1", external: "HDMI-A-1"}
+		windows: outputs: {
+			internal: "eDP-1"
+			external: "HDMI-A-1"
+			position: external: x: 1920
+		}
 		telemetry: capacity: 64
 		binds: {
 			layers: ["default"]
@@ -21,6 +25,10 @@ desired: platform.#System & {
 				for direction in ["Left", "Right", "Up", "Down"] {
 					{layer: "default", mods: "mod", key: direction, action: "Focus\(direction)"}
 				},
+				{layer: "default", mods: "mod", key: "Tab", action: "CycleNext"},
+				{layer: "default", mods: "mod+shift", key: "Tab", action: "CyclePrev"},
+				{layer: "default", mods: "mod", key: "h", action: "MonitorLeft"},
+				{layer: "default", mods: "mod", key: "l", action: "MonitorRight"},
 				{layer: "default", mods: "mod+shift", key: "h", action: "MoveInternal"},
 				{layer: "default", mods: "mod+shift", key: "l", action: "MoveExternal"},
 				{layer: "default", mods: "mod", key: "btn_left", action: "MoveGrab"},

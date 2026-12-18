@@ -28,6 +28,10 @@ plan: create: {
 	"generated/pinnacle.toml": {encoding: "text", contents: "run = [\"lua\", \"desktop.lua\"]\n"}
 	"generated/desktop.lua": {
 		let pc = desired.pinnacle
+		let outputs = pc.windows.outputs
+		let positions = [for role, pos in outputs.position {
+			"[\(strconv.Quote(outputs[role]))] = {x=\(pos.x), y=\(pos.y)},"
+		}]
 		let mods = {mod: "{mod}", "mod+shift": "{mod, \"shift\"}", "mod+ctrl": "{mod, \"ctrl\"}", none: "{}"}
 		let commands = {for name in ["terminal", "launcher"] {
 			(name): strings.Join([for arg in pc.processes[name].argv {strconv.Quote(arg)}], ", ")
@@ -56,6 +60,13 @@ plan: create: {
 			P.setup(function()
 			    local mod = P.backend() == "window" and \(strconv.Quote(pc.input.nested)) or \(strconv.Quote(pc.input.dedicated))
 			    I.enter_bind_layer(nil)
+
+			    -- Apply before mapping so neither launch path splits the current tile.
+			    W.add_window_rule(function(win)
+			        if win:app_id() == \(strconv.Quote(pc.windows.maximizeOnOpen)) then
+			            win:set_maximized(true)
+			        end
+			    end)
 
 			    local function visible_output(win)
 			        if not win or not win:loc() or not win:is_on_active_tag() then return end
@@ -105,7 +116,21 @@ plan: create: {
 			        if choice then focus(choice.win, choice.output, true) end
 			    end
 
+			    local positions = {
+			        \(strings.Join(positions, "\n        "))
+			    }
 			    O.for_each_output(function(out)
+			        local pos = positions[out.name]
+			        if pos and out:enabled() then
+			            local mode, current = out:preferred_mode(), out:current_mode()
+			            if mode and (not current or mode.width ~= current.width or mode.height ~= current.height
+			                    or mode.refresh_rate_mhz ~= current.refresh_rate_mhz) then
+			                out:set_mode(mode.width, mode.height, mode.refresh_rate_mhz)
+			            end
+			            if out:scale() ~= \(outputs.scale) then out:set_scale(\(outputs.scale)) end
+			            local loc = out:loc()
+			            if not loc or loc.x ~= pos.x or loc.y ~= pos.y then out:set_loc(pos.x, pos.y) end
+			        end
 			        local tag = T.add(out, {\(delivery.tags)})[1]
 			        if tag then tag:set_active(true) end
 			    end)
@@ -128,6 +153,54 @@ plan: create: {
 			            if not out then return end
 			            for _, next_win in ipairs(win:in_direction(direction)) do
 			                if next_win.id ~= win.id and focus(next_win, out.name, false) then return end
+			            end
+			        end)
+			    end
+
+			    local function monitor(direction)
+			        return function()
+			            -- The focused output can be empty.
+			            local out = O.get_focused()
+			            if not out or not out:enabled() then return end
+			            for _, dest in ipairs(out:in_direction(direction)) do
+			                if dest.name ~= out.name and dest:enabled() then
+			                    dest:focus()
+			                    return
+			                end
+			            end
+			        end
+			    end
+
+			    local function transfer_fullscreen(win, next_win, name)
+			        -- Keyboard focus settles on the next compositor loop.
+			        for attempt = 1, 10 do
+			            if next_win:focused() then
+			                local dest = visible_output(next_win)
+			                if not dest or dest.name ~= name then return end
+			                if win:fullscreen() then win:set_fullscreen(false) end
+			                next_win:set_fullscreen(true)
+			                return
+			            end
+			            if attempt < 10 then require("cqueues").sleep(0.01) end
+			        end
+			    end
+
+			    local function cycle(step)
+			        return focused(function(win)
+			            local out = visible_output(win)
+			            if not out then return end
+			            -- Layout order survives raising a window. Focus history would toggle a pair.
+			            local windows, start = W.get_all()
+			            for i, candidate in ipairs(windows) do
+			                if candidate.id == win.id then start = i; break end
+			            end
+			            if not start then return end
+			            for distance = 1, #windows - 1 do
+			                local index = (start - 1 + step * distance) % #windows + 1
+			                local next_win = windows[index]
+			                if focus(next_win, out.name, false) then
+			                    return transfer_fullscreen(win, next_win, out.name)
+			                end
 			            end
 			        end)
 			    end
@@ -158,10 +231,18 @@ plan: create: {
 			        Overview = overview,
 			        Close = focused(function(win) win:close() end),
 			        Float = focused(function(win) win:toggle_floating() end),
-			        Maximize = focused(function(win) win:toggle_maximized() end),
-			        Fullscreen = focused(function(win) win:toggle_fullscreen() end),
-			        MoveInternal = move_to(\(strconv.Quote(pc.windows.outputs.internal))),
-			        MoveExternal = move_to(\(strconv.Quote(pc.windows.outputs.external))),
+			        Maximize = focused(function(win)
+			            win:toggle_maximized()
+			            win:raise()
+			        end),
+			        Fullscreen = focused(function(win)
+			            win:toggle_fullscreen()
+			            win:raise()
+			        end),
+			        MonitorLeft = monitor("left"), MonitorRight = monitor("right"),
+			        CycleNext = cycle(1), CyclePrev = cycle(-1),
+			        MoveInternal = move_to(\(strconv.Quote(outputs.internal))),
+			        MoveExternal = move_to(\(strconv.Quote(outputs.external))),
 			        MoveGrab = W.begin_move,
 			        ResizeGrab = W.begin_resize,
 			        FocusLeft = directional("left"), FocusRight = directional("right"),

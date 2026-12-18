@@ -12,6 +12,10 @@ package pinnacle
 	ResizeGrab:   {group: "Window", capability: "windows", description: "Resize window"}
 	MoveInternal: {group: "Output", capability: "outputs", description: "Move and follow to internal display"}
 	MoveExternal: {group: "Output", capability: "outputs", description: "Move and follow to external display"}
+	MonitorLeft:  {group: "Output", capability: "outputs", description: "Focus monitor to the left"}
+	MonitorRight: {group: "Output", capability: "outputs", description: "Focus monitor to the right"}
+	CycleNext:    {group: "Focus", capability: "windows", description: "Fullscreen next window on monitor"}
+	CyclePrev:    {group: "Focus", capability: "windows", description: "Fullscreen previous window on monitor"}
 	for dir in ["Left", "Right", "Up", "Down"] {
 		"Focus\(dir)": {group: "Focus", capability: "windows", description: "Focus \(dir)"}
 	}

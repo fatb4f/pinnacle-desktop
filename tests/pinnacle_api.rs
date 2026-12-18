@@ -23,12 +23,20 @@ use pinnacle_api_defs::pinnacle::input::v1::{
 
 fn main() {}
 
-async fn session(internal_tag: &'static str) -> Result<(), Box<dyn std::error::Error>> {
+async fn session(
+    internal_tag: &'static str,
+    maximize_on_open: &'static str,
+) -> Result<(), Box<dyn std::error::Error>> {
     pinnacle_api::connect().await?;
     register::reset();
     match pinnacle::backend() {
         Backend::Tty | Backend::Window => {}
     }
+    window::add_window_rule(move |win| {
+        if win.app_id() == maximize_on_open {
+            win.set_maximized(true);
+        }
+    });
     output::for_each_output(move |out| {
         if let Some(tag) = tag::add(out, [internal_tag]).next() {
             tag.set_active(true);
@@ -84,6 +92,28 @@ fn visible_output(win: &window::WindowHandle) -> Option<output::OutputHandle> {
         .filter(|out| out.enabled() && win.is_on_active_tag())
 }
 
+fn monitor(direction: Direction) {
+    if let Some(out) = output::get_focused() {
+        if let Some(next) = out.in_direction(direction).find(|next| next.enabled()) {
+            next.focus();
+        }
+    }
+}
+
+fn configure(out: &output::OutputHandle, x: i32, y: i32) {
+    if let Some(mode) = out.preferred_mode() {
+        if out.current_mode() != Some(mode) {
+            out.set_mode(mode.size.w, mode.size.h, mode.refresh_rate_mhz);
+        }
+    }
+    if out.scale() != 1.0 {
+        out.set_scale(1.0);
+    }
+    if out.loc().map(|p| (p.x, p.y)) != Some((x, y)) {
+        out.set_loc(x, y);
+    }
+}
+
 fn navigation(direction: Direction) {
     let Some(win) = window::get_focused() else {
         return;
@@ -123,8 +153,14 @@ fn window_action(action: Action) {
         return;
     };
     match action {
-        Action::Maximize => win.toggle_maximized(),
-        Action::Fullscreen => win.toggle_fullscreen(),
+        Action::Maximize => {
+            win.toggle_maximized();
+            win.raise();
+        }
+        Action::Fullscreen => {
+            win.toggle_fullscreen();
+            win.raise();
+        }
         Action::Float => win.toggle_floating(),
         Action::Close => win.close(),
         _ => {}

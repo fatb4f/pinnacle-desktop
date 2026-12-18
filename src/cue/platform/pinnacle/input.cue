@@ -15,7 +15,7 @@ package pinnacle
 // aliases. Each admitted physical chord has just one representation.
 #LayerName: =~"^[a-z][a-z0-9_-]{0,15}$"
 #Hardware:  "XF86MonBrightnessUp" | "XF86MonBrightnessDown" | "XF86AudioRaiseVolume" | "XF86AudioLowerVolume" | "XF86AudioMute"
-#Keyboard:  =~"^[a-z]$" | "Escape" | "space" | "Return" | "Left" | "Right" | "Up" | "Down"
+#Keyboard:  =~"^[a-z]$" | "Escape" | "space" | "Return" | "Tab" | "Left" | "Right" | "Up" | "Down"
 #Binding: {
 	layer:  #LayerName
 	mods:   "mod" | "mod+shift" | "mod+ctrl" | "none"

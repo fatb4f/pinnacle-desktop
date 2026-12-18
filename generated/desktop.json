@@ -78,6 +78,26 @@
             "capability": "outputs",
             "description": "Move and follow to external display"
         },
+        "MonitorLeft": {
+            "group": "Output",
+            "capability": "outputs",
+            "description": "Focus monitor to the left"
+        },
+        "MonitorRight": {
+            "group": "Output",
+            "capability": "outputs",
+            "description": "Focus monitor to the right"
+        },
+        "CycleNext": {
+            "group": "Focus",
+            "capability": "windows",
+            "description": "Fullscreen next window on monitor"
+        },
+        "CyclePrev": {
+            "group": "Focus",
+            "capability": "windows",
+            "description": "Fullscreen previous window on monitor"
+        },
         "BrightnessUp": {
             "group": "Hardware",
             "capability": "osd",
@@ -210,6 +230,30 @@
                 "action": "FocusDown"
             },
             {
+                "key": "Tab",
+                "layer": "default",
+                "mods": "mod",
+                "action": "CycleNext"
+            },
+            {
+                "key": "Tab",
+                "layer": "default",
+                "mods": "mod+shift",
+                "action": "CyclePrev"
+            },
+            {
+                "key": "h",
+                "layer": "default",
+                "mods": "mod",
+                "action": "MonitorLeft"
+            },
+            {
+                "key": "l",
+                "layer": "default",
+                "mods": "mod",
+                "action": "MonitorRight"
+            },
+            {
                 "key": "h",
                 "layer": "default",
                 "mods": "mod+shift",
@@ -281,6 +325,7 @@
         "source": "keyboard",
         "missingTarget": "stay",
         "directional": "same-output",
+        "monitor": "nearest-enabled-in-direction",
         "overview": "visible-across-outputs",
         "selection": "raise-and-focus",
         "move": "follow-verified-destination"
@@ -526,6 +571,13 @@
                 "clientStreaming": false,
                 "serverStreaming": false
             },
+            "WindowRule": {
+                "response": "pinnacle.window.v1.WindowRuleResponse",
+                "path": "/pinnacle.window.v1.WindowService/WindowRule",
+                "request": "pinnacle.window.v1.WindowRuleRequest",
+                "clientStreaming": true,
+                "serverStreaming": true
+            },
             "GetOutputs": {
                 "response": "pinnacle.output.v1.GetResponse",
                 "path": "/pinnacle.output.v1.OutputService/Get",
@@ -544,6 +596,62 @@
                 "response": "pinnacle.output.v1.FocusResponse",
                 "path": "/pinnacle.output.v1.OutputService/Focus",
                 "request": "pinnacle.output.v1.FocusRequest",
+                "clientStreaming": false,
+                "serverStreaming": false
+            },
+            "GetOutputFocused": {
+                "response": "pinnacle.output.v1.GetFocusedResponse",
+                "path": "/pinnacle.output.v1.OutputService/GetFocused",
+                "request": "pinnacle.output.v1.GetFocusedRequest",
+                "clientStreaming": false,
+                "serverStreaming": false
+            },
+            "GetOutputsInDir": {
+                "response": "pinnacle.output.v1.GetOutputsInDirResponse",
+                "path": "/pinnacle.output.v1.OutputService/GetOutputsInDir",
+                "request": "pinnacle.output.v1.GetOutputsInDirRequest",
+                "clientStreaming": false,
+                "serverStreaming": false
+            },
+            "GetModes": {
+                "response": "pinnacle.output.v1.GetModesResponse",
+                "path": "/pinnacle.output.v1.OutputService/GetModes",
+                "request": "pinnacle.output.v1.GetModesRequest",
+                "clientStreaming": false,
+                "serverStreaming": false
+            },
+            "SetMode": {
+                "response": "google.protobuf.Empty",
+                "path": "/pinnacle.output.v1.OutputService/SetMode",
+                "request": "pinnacle.output.v1.SetModeRequest",
+                "clientStreaming": false,
+                "serverStreaming": false
+            },
+            "GetScale": {
+                "response": "pinnacle.output.v1.GetScaleResponse",
+                "path": "/pinnacle.output.v1.OutputService/GetScale",
+                "request": "pinnacle.output.v1.GetScaleRequest",
+                "clientStreaming": false,
+                "serverStreaming": false
+            },
+            "SetScale": {
+                "response": "google.protobuf.Empty",
+                "path": "/pinnacle.output.v1.OutputService/SetScale",
+                "request": "pinnacle.output.v1.SetScaleRequest",
+                "clientStreaming": false,
+                "serverStreaming": false
+            },
+            "GetOutputLoc": {
+                "response": "pinnacle.output.v1.GetLocResponse",
+                "path": "/pinnacle.output.v1.OutputService/GetLoc",
+                "request": "pinnacle.output.v1.GetLocRequest",
+                "clientStreaming": false,
+                "serverStreaming": false
+            },
+            "SetLoc": {
+                "response": "google.protobuf.Empty",
+                "path": "/pinnacle.output.v1.OutputService/SetLoc",
+                "request": "pinnacle.output.v1.SetLocRequest",
                 "clientStreaming": false,
                 "serverStreaming": false
             },
@@ -673,11 +781,30 @@
     "windows": {
         "layout": "master-stack",
         "placement": "manual",
+        "maximizeOnOpen": "org.wezfurlong.wezterm",
         "numberedNavigation": false,
         "showTagNames": false,
         "outputs": {
             "internal": "eDP-1",
-            "external": "HDMI-A-1"
+            "external": "HDMI-A-1",
+            "mode": "preferred",
+            "scale": 1,
+            "position": {
+                "internal": {
+                    "x": 0,
+                    "y": 0
+                },
+                "external": {
+                    "x": 1920,
+                    "y": 0
+                }
+            }
+        },
+        "cycle": {
+            "order": "layout",
+            "scope": "same-output-active-tag",
+            "wrap": true,
+            "fullscreen": true
         },
         "navigation": {
             "order": "first-eligible",
