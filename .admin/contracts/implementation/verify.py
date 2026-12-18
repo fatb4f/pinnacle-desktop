@@ -8,7 +8,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-TOPICS = {"architecture", "template", "testing", "tree", "worktrees", "ci"}
+PROPOSED = {"ci", "codex"}
+TOPICS = {"architecture", "template", "testing", "tree", "worktrees"} | PROPOSED
 
 
 def check(ok, message):
@@ -122,7 +123,7 @@ def verify(profiles):
         )
         check(
             proposal["status"]
-            == ("proposed-source" if topic == "ci" else "merged-source"),
+            == ("proposed-source" if topic in PROPOSED else "merged-source"),
             "incorrect status",
         )
         if profiles:
@@ -173,7 +174,7 @@ def verify(profiles):
                     <= set(plan["checks"]),
                     f"missing checks for {ref}",
                 )
-        if topic != "ci":
+        if topic not in PROPOSED:
             expected = {
                 p
                 for p in blobs
