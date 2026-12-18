@@ -72,6 +72,12 @@ artifacts: "desktop.py": {
 		    ticket: Ticket
 
 
+		class CompletionOverflow(RuntimeError):
+		    def __init__(self, receipt: Receipt) -> None:
+		        super().__init__("Dispatch accepted but completion uncertain after overflow. Do not retry.")
+		        self.receipt = receipt
+
+
 		class Completion(Model):
 		    ticket: Ticket
 		    action_id: ActionId
@@ -92,6 +98,7 @@ artifacts: "desktop.py": {
 		        self._pending: dict[int, ActionId] = {}
 		        self._dispatching: ActionId | None = None
 		        self._early: dict[int, tuple[Completion, asyncio.Future[Completion]]] = {}
+		        self._overflow = False
 
 		    async def _call(self, member: str, *args: str) -> list:
 		        signature, expected = METHODS[member]
@@ -133,6 +140,10 @@ artifacts: "desktop.py": {
 		                self._last_ticket = receipt.ticket
 		                early = self._early.pop(receipt.ticket, None)
 		                if early is None:
+		                    # A discarded signal may be our only completion. Retire
+		                    # this accepted ticket without waiting or replaying it.
+		                    if self._overflow:
+		                        raise CompletionOverflow(receipt)
 		                    self._pending[receipt.ticket] = action
 		                else:
 		                    event, result = early
@@ -143,6 +154,7 @@ artifacts: "desktop.py": {
 		                # Unmatched signals cannot carry over to a later dispatch,
 		                # including when the call fails or its caller is cancelled.
 		                self._dispatching = None
+		                self._overflow = False
 		                for _, result in self._early.values():
 		                    if not result.done():
 		                        result.set_exception(ValueError("No matching receipt"))
@@ -165,6 +177,7 @@ artifacts: "desktop.py": {
 		        elif event.ticket in self._early:
 		            raise ValueError("Duplicate early completion")
 		        elif len(self._early) >= self._limit:
+		            self._overflow = True
 		            raise ValueError("Too many early completions")
 		        else:
 		            self._early[event.ticket] = event, result

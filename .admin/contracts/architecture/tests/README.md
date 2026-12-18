@@ -59,7 +59,11 @@ receipt. An unmatched result fails when the receipt wait ends. Receipt
 waits are serialized, and accepted requests can finish out of order. The
 client remembers the highest receipt and removes completed entries. Pending
 and early tables each default to 256 entries. At capacity it rejects new
-dispatches or early signals respectively. The ordering test alternates
+dispatches or early signals respectively. After early buffer overflow,
+an accepted receipt without a buffered match raises `CompletionOverflow`.
+Its `receipt` identifies an uncertain action. Reconcile without retrying.
+The client retires that ticket so later requests can still proceed.
+The ordering test alternates
 5,000 early and 5,000 late deliveries. Use a new client on owner change.
 
 ## Compare upstream descriptors

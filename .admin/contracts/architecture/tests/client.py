@@ -196,6 +196,30 @@ class Conformance(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             await self.client.completion(signal(1, "focus_right", "applied"))
 
+    async def test_foreign_signal_fills_buffer(self):
+        client = api.Client(self.bus, OWNER, max_pending=1)
+        request = api.DispatchRequest(action_id="focus_up")
+        self.bus.reply = lambda msg: Message.new_method_return(msg, "t", [msg.serial + 1])
+
+        async def deliver(reply):
+            self.foreign = client.completion(signal(1, "focus_up", "noop"))
+            with self.assertRaises(ValueError):
+                client.completion(signal(2, "focus_up", "applied"))
+
+        self.bus.before_resume = deliver
+        with self.assertRaises(api.CompletionOverflow) as error:
+            await client.dispatch_action(request)
+        with self.assertRaises(ValueError):
+            await self.foreign
+        self.assertEqual(error.exception.receipt.ticket, 2)
+        self.assertFalse(client._pending)
+        self.assertFalse(client._early)
+        with self.assertRaises(ValueError):
+            client.completion(signal(2, "focus_up", "applied"))
+        self.bus.before_resume = None
+        self.assertEqual((await client.dispatch_action(request)).ticket, 3)
+        self.assertEqual((await client.completion(signal(3, "focus_up", "noop"))).ticket, 3)
+
     async def test_limits(self):
         client = api.Client(self.bus, OWNER, max_pending=1)
         request = api.DispatchRequest(action_id="focus_up")
