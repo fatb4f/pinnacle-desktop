@@ -2,7 +2,10 @@
 
 import hashlib
 import importlib.util
+import io
 import json
+import os
+import subprocess
 import tarfile
 import unittest
 from pathlib import Path
@@ -85,7 +88,7 @@ class RunnerTests(unittest.TestCase):
         self.out.mkdir()
         self.runner = {"cache": {}, "replay": {}}
         self.records = {}
-        for name in ("stable", "collector", "edge", "edgeBinary", "pinnacle"):
+        for name in ("stable", "collector", "edge", "edgeBinary", "pinnacle", "python"):
             data = name.encode()
             sha = hashlib.sha256(data).hexdigest()
             (self.store / sha).write_bytes(data)
@@ -95,6 +98,9 @@ class RunnerTests(unittest.TestCase):
         lock.parent.mkdir()
         lock.write_bytes(b"reviewed lock")
         self.runner["replay"]["pinnacle/Cargo.lock"] = cache.digest(lock)
+        archive = self.out / "python.tar.gz"
+        archive.write_bytes(b"python")
+        self.runner["replay"][archive.name] = self.records["python"]["sha256"]
 
     def check(self):
         cache.check_runner(self.store, self.out, self.runner, self.records, True)
@@ -124,6 +130,11 @@ class RunnerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "runner output"):
             self.check()
 
+    def test_python_replay_drift(self):
+        (self.out / "python.tar.gz").write_bytes(b"substituted")
+        with self.assertRaisesRegex(ValueError, "runner output"):
+            self.check()
+
     def test_unlisted_file_blocks_save_without_deletion(self):
         extra = self.store / "receipt.json"
         extra.write_bytes(b"{}")
@@ -135,6 +146,52 @@ class RunnerTests(unittest.TestCase):
         (self.store / self.records["stable"]["sha256"]).write_bytes(b"partial")
         with self.assertRaisesRegex(ValueError, "invalid cache object"):
             self.check()
+
+
+def python_archive(path, names=("python/bin/python3.15",)):
+    data = b"#!/bin/sh\necho 'Python 3.15.3'\n"
+    with tarfile.open(path, "w:gz") as tar:
+        for name in names:
+            member = tarfile.TarInfo(name)
+            member.size = len(data)
+            tar.addfile(member, io.BytesIO(data))
+    return {"version": "3.15.3", "archive": {"sha256": cache.digest(path)}}
+
+
+class PythonTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory()))
+        self.path = self.root / "python.tar.gz"
+
+    def test_version_and_pinned_bytes(self):
+        spec = python_archive(self.path)
+        cache.verify_python(self.path, spec)
+        with self.assertRaisesRegex(ValueError, "version"):
+            cache.verify_python(self.path, spec | {"version": "3.15.4"})
+        self.path.write_bytes(b"corrupt")
+        with (
+            self.assertRaisesRegex(ValueError, "archive"),
+            patch.object(cache, "command") as run,
+        ):
+            cache.verify_python(self.path, spec)
+        run.assert_not_called()
+
+    def test_only_one_regular_member(self):
+        name = "python/bin/python3.15"
+        for names in (("../python",), ("/" + name,), (name, name)):
+            spec = python_archive(self.path, names)
+            with (
+                self.subTest(names=names),
+                self.assertRaisesRegex(ValueError, "executable"),
+            ):
+                cache.verify_python(self.path, spec)
+        with tarfile.open(self.path, "w:gz") as tar:
+            symlink = tarfile.TarInfo(name)
+            symlink.type, symlink.linkname = tarfile.SYMTYPE, "/usr/bin/python"
+            tar.addfile(symlink)
+        spec["archive"]["sha256"] = cache.digest(self.path)
+        with self.assertRaisesRegex(ValueError, "executable"):
+            cache.verify_python(self.path, spec)
 
 
 class NestedTests(unittest.TestCase):
@@ -249,6 +306,177 @@ class NestedTests(unittest.TestCase):
         (self.root / "fresh-target").mkdir()
         with self.assertRaises(FileExistsError):
             cache.compile_pinnacle(self.root, self.store, self.identity)
+
+
+class BundleTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory()))
+        self.tools = self.root / "tools"
+        self.out = self.root / "host-tools"
+        self.revision = "a" * 40
+        self.enterContext(
+            patch.dict(
+                os.environ,
+                {
+                    "GITHUB_EVENT_NAME": "push",
+                    "GITHUB_SHA": self.revision,
+                    "GITHUB_RUN_ID": "70",
+                    "GITHUB_RUN_ATTEMPT": "2",
+                },
+            )
+        )
+        self.lock = self.tools / "pinnacle/Cargo.lock"
+        self.lock.parent.mkdir(parents=True)
+        self.lock.write_bytes(b"lock")
+        self.producer = self.tools / "fresh-target/debug/pinnacle"
+        self.producer.parent.mkdir(parents=True)
+        self.restored = self.root / "nested/pinnacle"
+        self.restored.parent.mkdir()
+        for binary in (self.producer, self.restored):
+            binary.write_bytes(b"pinnacle")
+        self.identity = {"build": {"cargoLock": cache.digest(self.lock)}}
+        self.enterContext(patch.object(cache, "recipe", return_value=self.identity))
+        self.probe = self.enterContext(patch.object(cache, "verify_version"))
+        self.pin = cache.fingerprint(self.identity) + "-" + cache.digest(self.producer)
+        self.write("pinnacle-build.json", {"recipe": self.identity, "pin": self.pin})
+        self.write(
+            "cargo.jsonl",
+            {
+                "reason": "compiler-artifact",
+                "fresh": False,
+                "target": {"kind": ["bin"], "name": "pinnacle"},
+                "executable": str(self.producer),
+            },
+        )
+        self.write(
+            "nested-input.json",
+            cache.nested_input(
+                self.restored.parent,
+                self.root / "unused",
+                self.identity,
+                self.pin,
+                70,
+                2,
+            ),
+        )
+        self.probe.reset_mock()
+        for name in ("cue", "cue-edge"):
+            (self.tools / name).write_bytes(name.encode())
+        spec = python_archive(self.tools / "python.tar.gz")
+        replay = {
+            name: cache.digest(self.tools / name)
+            for name in ("cue", "cue-edge", "python.tar.gz")
+        }
+        self.enterContext(patch.dict(cache.BOOTSTRAP, {"sha256": replay["cue"]}))
+        self.plan = {"compiler": cache.BOOTSTRAP, "python": spec}
+        self.runner = {"replay": replay, "platform": "linux-amd64"}
+        self.write(
+            "build-inputs.json", {"plan": self.plan, "runnerAssets": self.runner}
+        )
+        self.command = self.enterContext(
+            patch.object(cache, "command", side_effect=self.run_command)
+        )
+
+    def write(self, name, data):
+        (self.tools / name).write_text(json.dumps(data) + "\n")
+
+    def run_command(self, _program, mode, *args, **kwargs):
+        if mode == "rev-parse":
+            return self.revision
+        if mode == "version":
+            return "cue version v0.18.0"
+        if mode == "export":
+            return json.dumps({"assets": self.plan, "runnerAssets": self.runner})
+        if mode == "-ISB":
+            return "Python 3.15.3"
+        self.assertEqual(mode, "vet")
+        return ""
+
+    def bundle(self):
+        cache.bundle_cli(
+            ["--tools", str(self.tools), "--pin", self.pin, "--out", str(self.out)]
+        )
+
+    def test_exact_contents_and_binding(self):
+        (self.tools / "raw.log").write_text("private")
+        self.bundle()
+        manifest = (self.out / "manifest.json").read_text()
+        expected = {"cue", "cue-edge", "pinnacle", "python.tar.gz"}
+        self.assertEqual(
+            {f.name for f in self.out.iterdir()}, expected | {"manifest.json"}
+        )
+        self.assertTrue(
+            all(f.is_file() and not f.is_symlink() for f in self.out.iterdir())
+        )
+        self.assertEqual(
+            json.loads(manifest),
+            {
+                "kind": "host-tools-v1",
+                "platform": "linux-amd64",
+                "revision": self.revision,
+                "run": 70,
+                "attempt": 2,
+                "pin": self.pin,
+                "files": {name: cache.digest(self.out / name) for name in expected},
+                "qualificationEvidence": False,
+            },
+        )
+        self.assertNotIn(str(self.root), manifest)
+        self.probe.assert_called_once()
+        self.assertIn("#HostBundle", self.command.call_args.args)
+        self.assertEqual(self.command.call_args.kwargs["input"], manifest)
+        with self.assertRaisesRegex(ValueError, "destination"):
+            self.bundle()
+
+    def test_changed_payload_or_lock(self):
+        for path in (
+            self.lock,
+            self.producer,
+            self.restored,
+            *(self.tools / name for name in self.runner["replay"]),
+        ):
+            data = path.read_bytes()
+            path.write_bytes(b"changed")
+            with self.subTest(name=path.name), self.assertRaises(ValueError):
+                self.bundle()
+            self.assertFalse(self.out.exists())
+            path.write_bytes(data)
+
+    def test_wrong_run_or_revision(self):
+        for key, value in (
+            ("GITHUB_SHA", "b" * 40),
+            ("GITHUB_RUN_ID", "0"),
+            ("GITHUB_RUN_ATTEMPT", "3"),
+            ("GITHUB_EVENT_NAME", "pull_request"),
+        ):
+            with patch.dict(os.environ, {key: value}), self.assertRaises(ValueError):
+                self.bundle()
+            self.assertFalse(self.out.exists())
+
+    def test_substituted_recipe_and_source(self):
+        with (
+            patch.dict(self.identity, {"rustc": "changed"}),
+            self.assertRaisesRegex(ValueError, "recipe"),
+        ):
+            self.bundle()
+        self.write("pinnacle-build.json", {"recipe": {}, "pin": self.pin})
+        with self.assertRaisesRegex(ValueError, "producer"):
+            self.bundle()
+        self.write("build-inputs.json", {"plan": {}, "runnerAssets": self.runner})
+        with self.assertRaisesRegex(ValueError, "asset plan"):
+            self.bundle()
+        self.assertFalse(self.out.exists())
+
+    def test_failed_manifest_validation_never_publishes(self):
+        def reject_manifest(*args, **kwargs):
+            if "#HostBundle" in args:
+                raise subprocess.CalledProcessError(1, "cue")
+            return self.run_command(*args, **kwargs)
+
+        self.command.side_effect = reject_manifest
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.bundle()
+        self.assertFalse(self.out.exists())
 
 
 if __name__ == "__main__":
