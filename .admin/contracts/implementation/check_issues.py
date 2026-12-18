@@ -89,8 +89,10 @@ def visible_lines(body):
                 fence = None
         elif match := re.match(r" {0,3}(`{3,}|~{3,})", line):
             fence = match[1]
-        elif not line.startswith(("    ", "\t")):
-            yield line.strip()
+        else:
+            # Four spaces or a tab can continue a task list. Keep indentation
+            # so nested conflicts count without becoming top-level evidence.
+            yield line.rstrip()
 
 
 def check_assignment(lines, names, unit):
@@ -104,7 +106,7 @@ def check_assignment(lines, names, unit):
         if re.match(r"^#{1,2}(?:\s|$)", line):
             break
         if not re.match(
-            r"(?:[-*+]|\d+[.)])\s+\[[ xX]\]\s+Verify\b", line, re.IGNORECASE
+            r"\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]\s+Verify\b", line, re.IGNORECASE
         ):
             continue
         assignment = re.fullmatch(
@@ -131,7 +133,9 @@ def check_links(lines, revision, topic, key, unit):
     # Require one canonical template link. Count other uses of its label
     # or destination too, including links in prose or list items.
     text = "\n".join(lines)
-    items = [item for line in lines for item in line.split(" · ")]
+    items = [
+        item for line in lines if not line[:1].isspace() for item in line.split(" · ")
+    ]
     for label, path in expected.items():
         destination = prefix + path
         require(

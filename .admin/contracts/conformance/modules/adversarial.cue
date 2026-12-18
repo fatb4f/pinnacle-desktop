@@ -63,6 +63,8 @@ _linkCases: func(label: string, path: string) -> {[string]: string}: {
 	decoy:       "\(wrong) · [Other](\(url))"
 	fenced:      "```\n\(link)\n```"
 	bullet:      "\(link)\n- \(wrong)."
+	nested:      "\(link)\n- Other references\n    - \(wrong)"
+	tabbed:      "\(link)\n- Other references\n\t- \(wrong)"
 	interrupted: strings.Replace(link, "blob/", "blob/<!-- gap -->", 1)
 }
 
@@ -89,6 +91,8 @@ _counterexamples: {
 		renamed:      _assignment([wrong], labels)
 		additional:   _assignment([check, wrong], labels)
 		spaced:       _assignment([check, strings.Replace(wrong, "- ", "-  ", 1)], labels)
+		nested:       _assignment([check, "    \(wrong)"], labels)
+		tabbed:       _assignment([check, "\t\(wrong)"], labels)
 		subheading:   _assignment([check, "### Additional", wrong], labels)
 		duplicate:    _assignment([check, check], labels)
 		wrongProfile: _assignment([_task("bound-verdict", "nested")], labels)

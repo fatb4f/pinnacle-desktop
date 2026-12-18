@@ -157,7 +157,7 @@ emitting the report. Run without `--report` for the separate counts.
   values, then zero them together. Check both `#Review` and `#Evaluate`.
 - Compare seven event inputs against the application, focus and exact-limit
   schemas. Only the application admits a different known signal kind.
-- Replay 13 assignment and 30 destination cases against a synthetic graph
+- Replay 15 assignment and 34 destination cases against a synthetic graph
   built from the six implementation declarations. No network is required.
 
 For a read-only GitHub comparison run
