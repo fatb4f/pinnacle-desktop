@@ -52,11 +52,12 @@ class TreeTests(unittest.TestCase):
         self.check(index=True)
 
     def test_root_files_and_hidden_names(self):
-        for name in ("stray.py", ".scratch", "_private", "#shadow", "plan.json"):
+        for name in ("stray.py", ".scratch", "_private", "#shadow", "plan.json",
+                     ".agents/private.log"):
             with self.subTest(name=name):
                 path = self.root / name
                 path.touch()
-                self.check(error=name)
+                self.check(error=path.name)
                 path.unlink()
 
     def test_empty_and_misplaced_directories(self):
@@ -68,7 +69,7 @@ class TreeTests(unittest.TestCase):
                 path.rmdir()
 
     def test_missing_and_wrong_kind(self):
-        for name in ("README.md", "uv.lock", "src/cue/app.cue",
+        for name in ("README.md", "AGENTS.md", ".agents/AGENTS.md", "uv.lock", "src/cue/app.cue",
                      "crates/signal-contract/Cargo.toml"):
             with self.subTest(name=name):
                 path = self.root / name
