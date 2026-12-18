@@ -2,6 +2,20 @@ package worktrees
 
 // The project field locates the guide. Keep policy in the owning contracts.
 instructions: {
+	workflow: """
+		Consult the integration contract's #Plan and name the owning fragment, target
+		and dependencies. Reuse one locked integration/<topic> checkout per proposal.
+		Declare interfaces there. Start each named fragment from its approved full
+		integration pin. Keep implementation, tests and projections within its ownership.
+		Update one branch and PR per fragment, including corrections. Merge fragment
+		PRs into integration with ancestry intact. Only the final integration PR
+		targets main for squash merge.
+		Lock active worktrees. Test the exact candidate in a separate locked, named
+		test checkout. Never commit there. Recheck affected dependents after drift.
+		Record the reviewed revisions, digests and trusted OTel receipts privately.
+		Governance is advisory. Hold on blockers or missing evidence. Separate current
+		eligibility from historical promotion and offline checks from deployment.
+		"""
 	guide: ".agents/AGENTS.md"
 	project: """
 		Before starting a Host task, read and follow https://github.com/fatb4f/pinnacle-desktop/blob/main/\(instructions.guide) on GitHub. If the guide is missing, use the root AGENTS.md on main and report the gap.
