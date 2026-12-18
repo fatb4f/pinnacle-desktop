@@ -21,6 +21,7 @@ class Guards(fixtures.Repository):
             "cue.mod/module.cue",
             ".admin/worktrees.py",
             "AGENTS.md",
+            ".agents/AGENTS.md",
             *(
                 package + "/" + name
                 for name in ("project.py", "main.cue", "instructions.cue", "DESKTOP.md")

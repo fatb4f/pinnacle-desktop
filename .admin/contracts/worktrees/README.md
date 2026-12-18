@@ -2,7 +2,9 @@
 
 [main.cue](main.cue) owns creation, isolation, local receipts and retirement.
 [instructions.cue](instructions.cue) projects [AGENTS.md](../../../AGENTS.md)
-and [Desktop previews](DESKTOP.md). These previews leave personal settings alone.
+and the [Host guide](../../../.agents/AGENTS.md), along with [Desktop previews](DESKTOP.md).
+Read the fragment workflow with `cue export . -e instructions.workflow --out text`
+from this package. These previews leave personal settings alone.
 The [adapter](../../worktrees.py) runs on Linux from the primary checkout on
 `main` with Python 3.12 and Git supporting `merge-tree --write-tree`. It prints
 a JSON plan by default. Review that plan before adding `--apply`.
