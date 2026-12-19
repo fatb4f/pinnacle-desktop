@@ -46,7 +46,7 @@ jobs:
           cache="$RUNNER_TEMP/pinnacle-cache"
           python3 -IB .admin/contracts/ci/cache.py --cache "$cache" --out "$RUNNER_TEMP/tools"
           python3 -IB .admin/contracts/ci/cache.py --cache "$cache" --out "$RUNNER_TEMP/replay" --offline --exact-store
-          for asset in cue cue-edge otelcol-contrib pinnacle/Cargo.lock; do
+          for asset in cue cue-edge python.tar.gz otelcol-contrib pinnacle/Cargo.lock; do
             cmp "$RUNNER_TEMP/tools/$asset" "$RUNNER_TEMP/replay/$asset"
           done
       - name: Save verified inputs on push
@@ -124,6 +124,33 @@ jobs:
           test "$MATCHED" = "$EXPECTED"
           python3 -IB .admin/contracts/ci/cache.py pinnacle restore --tools "$RUNNER_TEMP/tools" --pin "$PIN"
           echo "PINNACLE_NESTED_EXE=$RUNNER_TEMP/nested/pinnacle" >> "$GITHUB_ENV"
+      # Transfer only verified tools from reviewed branch pushes. Branch
+      # caches remain performance inputs and confer no promotion authority.
+      - name: Stage verified Host tools after the fresh build and exact restore
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integration/desktop-ci')
+        env:
+          PIN: ${{ steps.binary.outputs.pin }}
+        run: |
+          set -euo pipefail
+          python3 -IB .admin/contracts/ci/cache.py bundle \
+            --tools "$RUNNER_TEMP/tools" --pin "$PIN" --out "$RUNNER_TEMP/host-tools"
+      - name: Publish Linux Host tools
+        id: publish
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integration/desktop-ci')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: host-tools-linux-amd64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/host-tools/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Record the downloadable ZIP identity
+        if: steps.publish.outcome == 'success'
+        env:
+          ARTIFACT_ID: ${{ steps.publish.outputs.artifact-id }}
+          DIGEST: ${{ steps.publish.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          printf 'Host tools artifact %s with ZIP SHA-256 %s\n' "$ARTIFACT_ID" "${DIGEST#sha256:}" >> "$GITHUB_STEP_SUMMARY"
       - name: Record build metadata only
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
