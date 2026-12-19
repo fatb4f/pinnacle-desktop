@@ -160,7 +160,13 @@ cargo test --manifest-path "$manifest" --locked --offline --target-dir "$private
 ```
 
 The observer builds the binary in a new temporary target with a restricted
-tool path that excludes Python and Maturin. It checks the lockfile and
+tool path that excludes Python and Maturin. Rust maps checkout and Cargo
+home paths to stable prefixes in compiled diagnostics. Cargo also uses
+the absolute path of the local decoder dependency in its build identity.
+For the #55 comparison, expose the combined tree read-only at the same
+logical checkout path in a private mount namespace. Use a fresh target
+and require identical binary and dependency graph digests.
+The observer checks the lockfile and
 resolved Linux graph for extension dependencies and inspects ELF dynamic
 libraries and imports for Python linkage. The private `build.json` records
 manifest and lockfile digests, package versions, features and dependency

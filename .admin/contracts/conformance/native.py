@@ -301,6 +301,13 @@ def cargo_env(target):
     path.mkdir()
     for tool in ("cargo", "rustc", "cc", "as", "ld", "ar"):
         (path / tool).symlink_to(shutil.which(tool))
+    # Keep local source paths out of compiled diagnostics. Cargo also needs
+    # the same logical checkout path for byte-for-byte comparisons.
+    cargo_home = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")).resolve()
+    remap = [
+        f"--remap-path-prefix={ROOT}=/pinnacle-desktop",
+        f"--remap-path-prefix={cargo_home}=/cargo",
+    ]
     return {
         **{
             k: os.environ[k]
@@ -314,6 +321,7 @@ def cargo_env(target):
             if k in os.environ
         },
         "PATH": str(path),
+        "CARGO_ENCODED_RUSTFLAGS": "\x1f".join(remap),
         "CARGO_TARGET_DIR": str(target),
         "CARGO_PROFILE_DEV_DEBUG": "0",
         "CARGO_INCREMENTAL": "0",
