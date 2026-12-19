@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import subprocess
 from copy import deepcopy
 from hashlib import sha256
@@ -214,8 +215,8 @@ def main():
     )
     args = parser.parse_args()
     require(
-        cue("version").stdout.splitlines()[0] == "cue version v0.18.0",
-        "Use CUE v0.18.0",
+        re.fullmatch(r"cue version v0\.18\.\d+", cue("version").stdout.splitlines()[0]),
+        "Use CUE v0.18.*",
     )
     result = cue("vet", "-c", "./modules")
     require(not result.returncode, result.stderr)
