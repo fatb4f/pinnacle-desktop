@@ -2,6 +2,8 @@
 // cue vet -c . && cue export . -e architecture
 // cue export . -e proposal --out text
 // python3 verify.py checks round-trip fidelity and negative overlays.
+// python3 verify.py --adapters runs the offline Rust and Python tests.
+// See tests/README.md for dependencies and optional upstream checks.
 package architecture
 
 #Proposal: {

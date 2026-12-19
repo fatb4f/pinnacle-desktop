@@ -37,7 +37,7 @@ _ids:        [for row in _rows {row.id}]
 	// and checked conversions, never treat any D-Bus string as an ActionID.
 	types: {
 		actionID:  {rust: "ActionId", python: "Literal", steel: "checked-string", dbus: "s", values: _ids}
-		ticket:    {rust: "u64", python: "int", steel: "exact-integer", dbus: "t", min: 0, max: 18446744073709551615}
+		ticket:    {rust: "Ticket", python: "int", steel: "exact-integer", dbus: "t", min: _control.tickets.first, max: _control.tickets.last}
 		fresh:     {rust: "bool", python: "bool", steel: "boolean", dbus: "b"}
 		procedure: {rust: "local-handle", steel: "procedure", exportable: false}
 	}
@@ -51,7 +51,7 @@ _ids:        [for row in _rows {row.id}]
 		methods: {
 			GetStatus:      {in: "", out: "tsssb", fields: ["epoch", "phase", "requested_layer", "confirmed_layer", "observation_fresh"]}
 			ListBindings:   {in: "", out: "a(ssss)", fields: ["id", "layer", "group", "description"]}
-			DispatchAction: {in: types.actionID.dbus, out: types.ticket.dbus, receipt: "accepted"}
+			DispatchAction: {in: types.actionID.dbus, out: types.ticket.dbus, receipt: "accepted", reuseWithinOwner: false}
 		}
 		signals: ActionCompleted: {signature: "tss", fields: ["ticket", "action_id", "outcome"]}
 	}
@@ -60,9 +60,10 @@ _projections: #Projections
 
 // Closed wire DTOs. Decode the request before adding trusted observations.
 #DispatchRequest: {action_id: #ActionID}
-#DispatchReceipt: {ticket: uint64}
+#Ticket:          uint64 & >=_control.tickets.first & <=_control.tickets.last
+#DispatchReceipt: {ticket: #Ticket}
 #Completion: {
-	ticket:    uint64
+	ticket:    #Ticket
 	action_id: #ActionID
 	outcome:   or(_control.outcomes)
 }

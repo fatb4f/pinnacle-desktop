@@ -32,6 +32,23 @@ package architecture
 		requireMatchedClientAndCompositor: true
 		qualified:                         false
 		verification:                      [...#Text]
+		// tests/pins.py uses the same descriptor selection as the desktop.
+		// Matching individual RPCs does not imply interchangeable descriptors.
+		wire: {
+			release: {
+				revision:         "c41cae17df9f2d7acb3f51d6309952ad45687cd1"
+				version:          #Repository.apiVersion
+				descriptorSha256: "9930e05341b5eff865e9ff45391708c45baf5a39318428d66fd80008431325fe"
+			}
+			reviewed: {
+				revision:         audit.revision
+				version:          "0.2.2"
+				descriptorSha256: "ec9307018daef469047a49a2b545c0aecf9afdbee952b0376a002cda3f662b1f"
+			}
+			rustApi:          "0.2.0"
+			sharedOperations: 43
+			reviewedOnly:     "/pinnacle.tag.v1.TagService/MoveToOutput"
+		}
 	}
 	preview: #Preview
 	resilience: {
