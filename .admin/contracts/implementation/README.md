@@ -1,6 +1,6 @@
 # Pinnacle Desktop implementation index
 
-This is the planning layer for [Host CI #18](https://github.com/fatb4f/pinnacle-desktop/issues/18). The [pinned main tree](https://github.com/fatb4f/pinnacle-desktop/tree/ccd29a23527e430a113458097d4b8ffff33e18b1/.admin/contracts) contains five contract packages. CI and multi-client workers have separate proposed authorities. [The inventory](inventory.json) includes all 59 original files, including examples, tests, scripts and documentation.
+This is the planning layer for [Host CI #18](https://github.com/fatb4f/pinnacle-desktop/issues/18). The [pinned main tree](https://github.com/fatb4f/pinnacle-desktop/tree/ccd29a23527e430a113458097d4b8ffff33e18b1/.admin/contracts) contains five contract packages. CI, multi-client workers and conformance have separate proposed authorities. [The inventory](inventory.json) includes all 59 original files, including examples, tests, scripts and documentation.
 
 | Authority | Pinned files | Umbrella | Proposal | Milestone | Fragment issues |
 | --- | ---: | --- | --- | --- | --- |
@@ -11,6 +11,7 @@ This is the planning layer for [Host CI #18](https://github.com/fatb4f/pinnacle-
 | [worktrees](worktrees/main.cue) | 6 | [#1](https://github.com/fatb4f/pinnacle-desktop/issues/1) | [#21](https://github.com/fatb4f/pinnacle-desktop/issues/21) | [worktree-lifecycle](https://github.com/fatb4f/pinnacle-desktop/milestone/6) | [#52](https://github.com/fatb4f/pinnacle-desktop/issues/52), [#53](https://github.com/fatb4f/pinnacle-desktop/issues/53) |
 | [ci](ci/main.cue) | proposed | [#1](https://github.com/fatb4f/pinnacle-desktop/issues/1) | [#18](https://github.com/fatb4f/pinnacle-desktop/issues/18) | [desktop-ci](https://github.com/fatb4f/pinnacle-desktop/milestone/7) | [#22](https://github.com/fatb4f/pinnacle-desktop/issues/22), [#23](https://github.com/fatb4f/pinnacle-desktop/issues/23) |
 | [codex](codex/main.cue) | proposed | [#1](https://github.com/fatb4f/pinnacle-desktop/issues/1) | [#58](https://github.com/fatb4f/pinnacle-desktop/issues/58) | [codex-workers](https://github.com/fatb4f/pinnacle-desktop/milestone/8) | [#59](https://github.com/fatb4f/pinnacle-desktop/issues/59), [#60](https://github.com/fatb4f/pinnacle-desktop/issues/60), [#61](https://github.com/fatb4f/pinnacle-desktop/issues/61), [#62](https://github.com/fatb4f/pinnacle-desktop/issues/62), [#63](https://github.com/fatb4f/pinnacle-desktop/issues/63), [#64](https://github.com/fatb4f/pinnacle-desktop/issues/64), [#65](https://github.com/fatb4f/pinnacle-desktop/issues/65), [#66](https://github.com/fatb4f/pinnacle-desktop/issues/66) |
+| [conformance](conformance/main.cue) | proposed | [#1](https://github.com/fatb4f/pinnacle-desktop/issues/1) | [#67](https://github.com/fatb4f/pinnacle-desktop/issues/67) | [pinnacle-conformance](https://github.com/fatb4f/pinnacle-desktop/milestone/9) | [#68](https://github.com/fatb4f/pinnacle-desktop/issues/68), [#69](https://github.com/fatb4f/pinnacle-desktop/issues/69), [#70](https://github.com/fatb4f/pinnacle-desktop/issues/70), [#71](https://github.com/fatb4f/pinnacle-desktop/issues/71), [#72](https://github.com/fatb4f/pinnacle-desktop/issues/72) |
 
 ## Reading a proposal
 
@@ -28,13 +29,29 @@ The conversation association is a SHA-256 marker on the nine issues. The digest 
 
 Run `python3 -IB .admin/contracts/implementation/check_workers.py` with read access to GitHub for an independent check of the native hierarchy and prerequisites. To compare the original thread as well, pass `--current-thread` in that Codex conversation. Both modes are read-only.
 
+## Decoder conformance
+
+The [diagram and coverage review](../conformance/README.md) trace the five
+contracts in #67 to their owners. The proposal adds six offline requests.
+The [CI extension](../ci/profiles/conformance.cue) combines with the
+projection in #55. Run the [read-only issue check](check_issues.py) with
+`--topic conformance` to compare membership, labels, dependencies, issue
+scope and conversation markers. Under `## Acceptance`, include one task per
+declared check, for example “Verify `bound-verdict` in the offline profile
+against the reviewed candidate.” The check set and sole `profile:` label
+must agree with the implementation declaration. Other labels are allowed.
+Supply `--revision <full-commit>` to require the exact inline links labelled
+“Implementation declaration” and the code-formatted source path. Keep each
+link on its own line or separate links with ` · `. The conformance offline
+suite exercises both destinations and the assignment checks before live readback.
+
 ## Review and landing order
 
 Fetch the actual base and head before each review. Test a locked checkout at that head and the proposed combined tree. Recheck after every upstream change. Preserve fragment ancestry with merge commits. A final integration squash into main requires a separate approval and fresh trusted evidence.
 
 | Base | Sequence | Prerequisite for the next step |
 | --- | --- | --- |
-| `integration/desktop-ci` | #55, then #56 after its #57 dependency | Confirm all seven proposals and 47 pending requests, then independently verify the exact asset inputs and build. |
+| `integration/desktop-ci` | #55, then #56 after its #57 dependency | Confirm all eight proposals and 53 pending requests with #67 included, then independently verify the exact asset inputs and build. |
 | `fragment/desktop-ci/asset-cache` | #57 before #56 | Review the incremental tools change and its publication behavior. Requalify the expanded #56. |
 | `integration/pilot-reconciliation` | #15 → #16 → #17 | Review each incremental diff against its landed predecessor. Reconcile hosted pins, observation authority and the new test inventory. Keep the synthetic issues intact. |
 | `integration/contract-model` | #8 | Resolve the temporary qualification authority and aggregate review surface in #9. Verify worktree ownership and evidence. |
@@ -51,7 +68,7 @@ python3 -IB .admin/contracts/implementation/verify.py
 cue export ./.admin/contracts/implementation/architecture -e requests
 ```
 
-The [schema](schema/main.cue) derives the request for each proposal and each fragment. The qualification fragment supplies the profile projection and gate. When it is present, run the additional checks.
+The [schema](schema/main.cue) derives the request for each proposal and each fragment. The qualification fragment supplies the profile projection and gate. When its `ci/profiles/main.cue` is present, run the additional checks.
 
 ```sh
 python3 -IB .admin/contracts/implementation/verify.py --profiles

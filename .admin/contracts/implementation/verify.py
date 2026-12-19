@@ -4,11 +4,12 @@ import argparse
 import copy
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-PROPOSED = {"ci", "codex"}
+PROPOSED = {"ci", "codex", "conformance"}
 TOPICS = {"architecture", "template", "testing", "tree", "worktrees"} | PROPOSED
 
 
@@ -174,6 +175,44 @@ def verify(profiles):
                     <= set(plan["checks"]),
                     f"missing checks for {ref}",
                 )
+        if topic == "conformance":
+            folder = ROOT / ".admin/contracts/conformance"
+            actual = {
+                p.relative_to(ROOT).as_posix()
+                for p in folder.rglob("*")
+                if p.is_file() and "__pycache__" not in p.parts
+            }
+            declared = {proposal["main"]["source"]} | {
+                name for fragment in fragments.values() for name in fragment["owns"]
+            }
+            # Only the shared decoder and existing Python adapter live in
+            # the desktop payload. The independently locked probe stays here.
+            native = {
+                "crates/signal-contract/src/lib.rs",
+                "crates/signal-contract/src/decoder.rs",
+                "crates/desktop-native/src/lib.rs",
+            }
+            probe = {
+                f".admin/contracts/conformance/probe/{name}"
+                for name in ("Cargo.toml", "Cargo.lock", "src/main.rs")
+            }
+            check(
+                native | probe <= set(fragments["operations"]["owns"]),
+                "unowned decoder or probe",
+            )
+            check(
+                not (ROOT / "crates/desktop-native/src/bin/decoder_probe.rs").exists(),
+                "probe still in extension package",
+            )
+            check(
+                all((ROOT / p).is_file() for p in native | probe),
+                "missing decoder or probe source",
+            )
+            actual.update(native)
+            check(actual == declared, f"conformance path drift: {actual ^ declared}")
+            if profiles:
+                # Exercise the offline contract in the existing #22 CI job.
+                print(read(sys.executable, "-IB", str(folder / "check.py")).strip())
         if topic not in PROPOSED:
             expected = {
                 p
