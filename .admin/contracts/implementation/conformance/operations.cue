@@ -16,7 +16,9 @@ proposal: fragments: "operations": {
 		"crates/signal-contract/src/lib.rs",
 		"crates/signal-contract/src/decoder.rs",
 		"crates/desktop-native/src/lib.rs",
-		"crates/desktop-native/src/bin/decoder_probe.rs",
+		".admin/contracts/conformance/probe/Cargo.toml",
+		".admin/contracts/conformance/probe/Cargo.lock",
+		".admin/contracts/conformance/probe/src/main.rs",
 	]
 	"needs": [
 		"semantics"

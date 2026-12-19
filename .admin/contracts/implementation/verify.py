@@ -185,16 +185,29 @@ def verify(profiles):
             declared = {proposal["main"]["source"]} | {
                 name for fragment in fragments.values() for name in fragment["owns"]
             }
-            # The decoder and its probe live beside the generated Event's
-            # consumers. Keep the cross-package surface explicit and closed.
+            # Only the shared decoder and existing Python adapter live in
+            # the desktop payload. The independently locked probe stays here.
             native = {
                 "crates/signal-contract/src/lib.rs",
                 "crates/signal-contract/src/decoder.rs",
                 "crates/desktop-native/src/lib.rs",
-                "crates/desktop-native/src/bin/decoder_probe.rs",
             }
-            check(native <= set(fragments["operations"]["owns"]), "unowned decoder")
-            check(all((ROOT / p).is_file() for p in native), "missing decoder source")
+            probe = {
+                f".admin/contracts/conformance/probe/{name}"
+                for name in ("Cargo.toml", "Cargo.lock", "src/main.rs")
+            }
+            check(
+                native | probe <= set(fragments["operations"]["owns"]),
+                "unowned decoder or probe",
+            )
+            check(
+                not (ROOT / "crates/desktop-native/src/bin/decoder_probe.rs").exists(),
+                "probe still in extension package",
+            )
+            check(
+                all((ROOT / p).is_file() for p in native | probe),
+                "missing decoder or probe source",
+            )
             actual.update(native)
             check(actual == declared, f"conformance path drift: {actual ^ declared}")
             if profiles:

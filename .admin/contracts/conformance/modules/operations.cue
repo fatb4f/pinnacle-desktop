@@ -21,6 +21,15 @@ _expect: func(id: int) -> #Expectation: #Expectation & {
 // Count only dispatches inside the decode interval. The bracketing events
 // must traverse the same logger and reach a separate Collector process.
 _native: {
+	// Cargo builds the probe independently of the installed Python extension.
+	build: {
+		manifest: ".admin/contracts/conformance/probe/Cargo.toml"
+		lock:     "sha256:f695e064b7ed1ba8b07d1e6eca9b03e576eaf1983ff6830b16dac7b8f6048c86"
+		binary:   "decoder_probe"
+		decoder:  "crates/signal-contract/Cargo.toml"
+		target:   "x86_64-unknown-linux-gnu"
+		exclude:  ["desktop-native", "pyo3", "maturin"]
+	}
 	tools:  _nativeTools
 	inputs: pair.inputs
 	expected: {

@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import secrets
 import shutil
 import socket
@@ -12,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -267,7 +269,7 @@ def verify_checkout(head, base):
     )
 
 
-def toolchain(spec, collector):
+def toolchain(spec, collector, env):
     pins = spec["tools"]
     require(
         platform.python_implementation() == "CPython"
@@ -287,21 +289,120 @@ def toolchain(spec, collector):
     return dict(
         pins,
         pythonBinary=file_digest(sys.executable),
-        rustc=command("rustc", "-vV"),
-        cargo=command("cargo", "--version"),
+        rustc=command("rustc", "-vV", env=env),
+        cargo=command("cargo", "--version", env=env),
     )
 
 
-def build(target):
-    # PyO3 is a dependency of the containing package. This binary uses no
-    # Python ABI. Keep its build isolated from installed desktop extensions.
-    env = dict(
-        os.environ,
-        PYO3_PYTHON=sys.executable,
-        PYO3_USE_ABI3_FORWARD_COMPATIBILITY="1",
-        CARGO_PROFILE_DEV_DEBUG="0",
-        CARGO_INCREMENTAL="0",
+def cargo_env(target):
+    # Keep the observer's interpreter, virtualenv and binding tools out of
+    # Cargo's PATH. Use the same environment for inspection and compilation.
+    path = target / "bin"
+    path.mkdir()
+    for tool in ("cargo", "rustc", "cc", "as", "ld", "ar"):
+        (path / tool).symlink_to(shutil.which(tool))
+    return {
+        **{
+            k: os.environ[k]
+            for k in (
+                "HOME",
+                "CARGO_HOME",
+                "RUSTUP_HOME",
+                "RUSTUP_TOOLCHAIN",
+                "CARGO_BUILD_JOBS",
+            )
+            if k in os.environ
+        },
+        "PATH": str(path),
+        "CARGO_TARGET_DIR": str(target),
+        "CARGO_PROFILE_DEV_DEBUG": "0",
+        "CARGO_INCREMENTAL": "0",
+        "LC_ALL": "C",
+    }
+
+
+def check_packages(policy, packages):
+    for package in packages:
+        name = package["name"].replace("_", "-")
+        for banned in policy["exclude"]:
+            require(
+                name != banned and not name.startswith(banned + "-"),
+                f"forbidden dependency: {name}",
+            )
+
+
+def dependencies(policy, env):
+    manifest = ROOT / policy["manifest"]
+    lock = manifest.with_name("Cargo.lock")
+    require(manifest == HERE / "probe/Cargo.toml", "wrong probe manifest")
+    require(file_digest(lock) == policy["lock"], "probe lock drift")
+    check_packages(policy, tomllib.loads(lock.read_text())["package"])
+    require(
+        f"host: {policy['target']}" in command("rustc", "-vV", env=env).splitlines(),
+        "wrong Rust host",
     )
+    data = json.loads(
+        command(
+            "cargo",
+            "metadata",
+            "--locked",
+            "--offline",
+            "--format-version",
+            "1",
+            "--manifest-path",
+            manifest,
+            "--filter-platform",
+            policy["target"],
+            env=env,
+        )
+    )
+    check_packages(policy, data["packages"])
+    packages = {p["id"]: p for p in data["packages"]}
+    nodes = {node["id"]: node for node in data["resolve"]["nodes"]}
+    root = data["resolve"]["root"]
+    local = {
+        Path(p["manifest_path"]): p["id"]
+        for p in packages.values()
+        if p["source"] is None
+    }
+    decoder = ROOT / policy["decoder"]
+    require(
+        data["workspace_members"] == [root]
+        and local.keys() == {manifest, decoder}
+        and local[manifest] == root
+        and local[decoder] in nodes[root]["dependencies"]
+        and packages[local[decoder]]["name"] == "signal-contract"
+        and [(t["name"], t["kind"]) for t in packages[root]["targets"]]
+        == [(policy["binary"], ["bin"])],
+        "expected a standalone probe with the shared decoder",
+    )
+    # Cargo IDs include absolute checkout paths. Keep the receipt portable.
+    names = {key: f"{p['name']}@{p['version']}" for key, p in packages.items()}
+    require(len(set(names.values())) == len(names), "ambiguous Cargo package")
+    return {
+        "manifest": file_digest(manifest),
+        "lock": file_digest(lock),
+        "resolved": {
+            names[key]: {
+                "features": sorted(node["features"]),
+                "dependencies": sorted(names[dep] for dep in node["dependencies"]),
+            }
+            for key, node in nodes.items()
+        },
+    }
+
+
+def check_abi(symbols):
+    require(
+        "NEEDED" in symbols
+        and "libpython" not in symbols.lower()
+        and not re.search(r"\bUND\s+_?Py[A-Z_]", symbols),
+        "unexpected Python ABI or missing ELF evidence",
+    )
+
+
+def build(target, policy, env):
+    graph = dependencies(policy, env)
     subprocess.run(
         [
             "cargo",
@@ -309,18 +410,34 @@ def build(target):
             "--locked",
             "--offline",
             "--manifest-path",
-            "crates/desktop-native/Cargo.toml",
+            policy["manifest"],
             "--bin",
-            "decoder_probe",
-            "--target-dir",
-            target,
+            policy["binary"],
         ],
         cwd=ROOT,
         env=env,
         check=True,
         timeout=600,
     )
-    return target / "debug/decoder_probe"
+    binary = target / "debug" / policy["binary"]
+    symbols = command(
+        "readelf",
+        "--wide",
+        "--dynamic",
+        "--dyn-syms",
+        binary,
+        env={"LC_ALL": "C", "PATH": os.environ["PATH"]},
+    )
+    check_abi(symbols)
+    return binary, graph
+
+
+def closure(binding, spec, graph):
+    return digest(
+        encode(
+            [binding["tree"], binding["toolchain"], binding["artifact"], spec, graph]
+        ).encode()
+    )
 
 
 def run(head, base, collector, out):
@@ -332,12 +449,14 @@ def run(head, base, collector, out):
             "cue", "export", "./.admin/contracts/conformance/modules", "-e", "_native"
         )
     )
-    tools = toolchain(spec, collector)
     out.mkdir(mode=0o700)
-    save(out / "tools.json", tools)
     save(out / "spec.json", spec)
     with tempfile.TemporaryDirectory(prefix="decoder-build-") as target:
-        binary = build(Path(target))
+        env = cargo_env(Path(target))
+        tools = toolchain(spec, collector, env)
+        save(out / "tools.json", tools)
+        binary, graph = build(Path(target), spec["build"], env)
+        save(out / "build.json", graph)
         verify_checkout(head, base)
         binding = {
             "head": head,
@@ -371,11 +490,7 @@ def run(head, base, collector, out):
             "run": secrets.token_hex(16),
             "attempt": 1,
         }
-        binding["closure"] = digest(
-            encode(
-                [binding["tree"], binding["toolchain"], binding["artifact"], spec]
-            ).encode()
-        )
+        binding["closure"] = closure(binding, spec, graph)
         correlations = {
             role: hashlib.sha256(
                 encode([binding, role, spec["inputs"][role]]).encode()
@@ -410,7 +525,7 @@ def run(head, base, collector, out):
             rows.append(dict(row, binding=binding))
         require(
             file_digest(binary) == binding["artifact"]
-            and toolchain(spec, collector) == tools,
+            and toolchain(spec, collector, env) == tools,
             "execution inputs changed",
         )
     verify_checkout(head, base)

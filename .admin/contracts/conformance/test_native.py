@@ -4,12 +4,65 @@ import copy
 import hashlib
 import json
 import runpy
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 native = runpy.run_path(str(Path(__file__).with_name("native.py")))
 require = native["require"]
 encode = native["encode"]
+
+
+def audit_build(spec, graph, binding):
+    policy = spec["build"]
+    exported = native["command"](
+        "cue", "export", "./.admin/contracts/conformance/modules", "-e", "_native"
+    )
+    require(spec == json.loads(exported), "capture differs from CUE plan")
+    require(
+        binding["tree"] == native["command"]("git", "rev-parse", "HEAD^{tree}"),
+        "wrong Git tree",
+    )
+    require(
+        binding["closure"] == native["closure"](binding, spec, graph), "unbound build"
+    )
+    with tempfile.TemporaryDirectory() as target:
+        env = native["cargo_env"](Path(target))
+        for tool in ("python", "python3", "maturin"):
+            require(
+                shutil.which(tool, path=env["PATH"]) is None, "unexpected build tool"
+            )
+        require(
+            not any(k.startswith(("PYTHON", "PYO3", "MATURIN")) for k in env),
+            "binding env leaked",
+        )
+        require(graph == native["dependencies"](policy, env), "dependency graph drift")
+
+        def reject(check, *args):
+            try:
+                native[check](*args)
+            except ValueError:
+                return
+            raise AssertionError(f"{check} accepted {args}")
+
+        for name in (
+            "desktop-native",
+            "pyo3",
+            "pyo3-ffi",
+            "pyo3_build_config",
+            "maturin",
+        ):
+            reject("check_packages", policy, [{"name": name}])
+        reject(
+            "dependencies",
+            dict(policy, manifest="crates/desktop-native/Cargo.toml"),
+            env,
+        )
+        reject("dependencies", dict(policy, lock="sha256:" + "0" * 64), env)
+        reject("check_abi", "NEEDED libpython3.15.so")
+        reject("check_abi", "NEEDED libc.so.6\n UND PyObject_Call")
+        reject("check_abi", "")
 
 
 def challenge(spec, role, correlation, window, direct, logs):
@@ -71,6 +124,7 @@ def audit(out):
     spec, plan, review = read("spec.json"), read("plan.json"), read("review.json")
     binding = plan["target"]
     native["verify_checkout"](binding["head"], binding["base"])
+    audit_build(spec, read("build.json"), binding)
     require(binding["toolchain"] == hashes["tools.json"], "toolchain drift")
     require(
         plan == {k: review[k] if k != "observations" else [] for k in plan},
@@ -111,7 +165,9 @@ def audit(out):
         and verdict["authorized"] is False,
         "unexpected historical verdict",
     )
-    print("Verified both captures and 20 adverse variants. Historical replay only.")
+    print(
+        "Verified build isolation, both captures and 20 observation variants. Historical replay only."
+    )
 
 
 if __name__ == "__main__":

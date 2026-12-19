@@ -22,12 +22,14 @@ flowchart TB
     C --> A["Typed mutation at the upper limit"]
     A --> P["Valid control"]
     A --> N["Overflow probe"]
-    P --> H["Isolated Rust harness"]
+    P --> H["Independent Cargo binary · decoder_probe"]
     N --> H
-    H --> J["Internal JSON via Serde"]
+    H --> J["signal-contract · internal JSON via Serde"]
+    Maturin["Maturin · extension build only"] --> Ext["Existing PyO3 desktop adapter"]
+    Ext -. Shares decoder .-> J
     H -.-> K["Separate ProtoJSON, protobuf and D-Bus suites"]
-    J --> T["Rust OTel logs → private Collector → file"]
-    J --> R["Decoded value, reason and calibrated counter on stdout"]
+    H --> T["Rust OTel logs → private Collector → file"]
+    H --> R["Decoded value, reason and calibrated counter on stdout"]
     T --> B["Independent readback and Python integer oracle"]
     R --> B
     I["Reviewed candidate, artifact and attempt"] --> B
@@ -135,20 +137,35 @@ archive and binary hashes before use. To reproduce CUE, extract the
 and use Go 1.27.5 with `CGO_ENABLED=0 GOEXPERIMENT=nodwarf5 go build
 -trimpath -mod=readonly -buildvcs=false -o ../cue ./cmd/cue`.
 
-Put that `cue` and the Rust toolchain on `PATH`. Set `PY` and `OTELCOL` to
-the Python and Collector executables. Set `CANDIDATE` and `BASE` from the
-PR handoff. The locked Rust dependencies must already be available to Cargo.
-The observer builds just the probe in a temporary target directory, with
-PyO3's forward-compatibility build option for the containing crate.
+The [probe](probe/Cargo.toml) has a separate lockfile and depends directly
+on `signal-contract`. The [private build contract](modules/operations.cue)
+pins its lock digest. Keep the desktop extension's PyO3 and Maturin build
+independent. Both clients call the same decoder. Only the probe runs here.
+
+Put that `cue`, Rust/Cargo 1.95.0, the system C toolchain and GNU `readelf`
+on `PATH`. Set `PY` and `OTELCOL` to the Python and Collector executables.
+Set `CANDIDATE` and `BASE` from the PR handoff. Preload the locked Rust
+dependencies for offline use. Always keep Cargo targets outside the checkout.
 
 ```bash
 set -euo pipefail
 export CUE_REGISTRY=none
 private=$(mktemp -d)
+manifest=.admin/contracts/conformance/probe/Cargo.toml
+cargo tree --manifest-path "$manifest" --locked --offline
+cargo test --manifest-path "$manifest" --locked --offline --target-dir "$private/tests"
 "$PY" -IB .admin/contracts/conformance/native.py \
   --head "$CANDIDATE" --base "$BASE" --collector "$OTELCOL" --out "$private/pair"
 "$PY" -IB .admin/contracts/conformance/test_native.py "$private/pair"
 ```
+
+The observer builds the binary in a new temporary target with a restricted
+tool path that excludes Python and Maturin. It checks the lockfile and
+resolved Linux graph for extension dependencies and inspects ELF dynamic
+libraries and imports for Python linkage. The private `build.json` records
+manifest and lockfile digests, package versions, features and dependency
+edges. The closure binds this record to the pair. Auditing it requires
+the same locked sources and offline Cargo metadata.
 
 The observer measures the Git tree, last decoder source revision, local
 `generated/wire.pb`, contract inventory, toolchain and compiled probe. It
