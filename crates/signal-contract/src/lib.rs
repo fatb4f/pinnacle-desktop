@@ -1,4 +1,6 @@
 pub mod pinnacle;
+mod decoder;
+pub use decoder::{decode_signal, DecodeError};
 include!("../../../generated/events.rs");
 #[test]
 fn names(){

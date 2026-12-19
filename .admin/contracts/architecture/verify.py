@@ -1,11 +1,16 @@
 """Check the proposal model, the rendered document and rejected changes offline."""
 
-from copy import deepcopy
-from itertools import product
+import argparse
 import hashlib
 import json
-from pathlib import Path
+import os
+import re
+import shutil
 import subprocess
+from copy import deepcopy
+from itertools import product
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parent
 
@@ -57,7 +62,8 @@ def check_reference(model):
     ref = model["verification"]["reference"]
     require(ref == json.loads(cue("export", ".", "-e", "evaluation")),
             "The exported evidence differs from evaluation")
-    require(ref["counts"] == {"mappings": 4, "dispatch": 16, "policyChecks": 4},
+    require(ref["counts"] == {"mappings": 4, "dispatch": 16, "execution": 20,
+                              "policyChecks": 4, "parity": 5},
             "Review reference coverage")
     require(ref["liveGate"] == "deny", "Synthetic admission enabled live dispatch")
     require(model["observed"]["binding"] == "pyo3"
@@ -70,19 +76,67 @@ def check_reference(model):
     return ref["counts"]
 
 
+def check_artifacts(model):
+    artifacts = json.loads(cue("export", ".", "-e", "artifacts"))
+    require(set(artifacts) == {"desktop.py", "domain.rs", "org.host.Desktop.xml",
+                               "reference.json", "bindings.json", "service-inputs.json"},
+            "Review the offline artifact inventory")
+    # Reconstruct using only the renderer fragments and the public data.
+    snapshot = json.dumps({"architecture": model}, sort_keys=True).encode()
+    rebuilt = json.loads(cue("export", "artifacts.cue", "rust.cue", "python.cue",
+                             "json:", "-", "-e", "artifacts", data=snapshot))
+    for name, content in artifacts.items():
+        if name.endswith(".json"):
+            require(json.loads(content) == json.loads(rebuilt[name]), f"Drift in {name}")
+        else:
+            require(content == rebuilt[name], f"Drift in {name}")
+    require(json.loads(artifacts["reference.json"]) == model["verification"]["reference"],
+            "Reference fixture drift")
+    bindings = model["pinnacle"]["preview"]["bindings"]
+    rows = [[key, b["layer"], b["group"], b["description"]] for key, b in sorted(bindings.items())]
+    require(json.loads(artifacts["bindings.json"]) == rows, "Binding projection drift")
+    services = json.loads(artifacts["service-inputs.json"])
+    require(services["activate"] is False and services["systemd"]["scope"] == "user"
+            and set(services["systemd"]["units"]) == {"panel", "notifications"}
+            and services["launcher"] == model["client"]["deployment"]["command"],
+            "Unexpected service owner or activation")
+    policy = services["telemetry"]["policy"]
+    require(policy["attributes"] == ["action_id", "result", "layer", "duration_ms"]
+            and policy["onOverflow"] == "drop-and-count" and not policy["authority"],
+            "Telemetry privacy or backpressure changed")
+    return artifacts
+
+
 # A failure must identify the changed field. Syntax and import errors do not count.
 INVALID = [
     ('architecture: baseline: requires: pyo3: true', 'pyo3'),
     ('architecture: baseline: requires: maturin: true', 'maturin'),
     ('architecture: baseline: requires: steel: true', 'steel'),
     ('architecture: projections: bus: eval: true', 'eval'),
+    ('architecture: projections: bus: methods: DispatchAction: reuseWithinOwner: true', 'reuseWithinOwner'),
     ('architecture: projections: bus: allow: ["quit"]', 'allow'),
     ('architecture: control: liveDispatchEnabled: true', 'liveDispatchEnabled'),
     ('architecture: baseline: telemetry: retainTitle: true', 'retainTitle'),
     ('bad: #DispatchRequest & {action_id:"quit"}', 'action_id'),
     ('bad: #DispatchRequest & {action_id:"focus_left", authorized:true}', 'authorized'),
+    ('bad: #DispatchRequest & {action_id:"focus_left", target:42}', 'target'),
+    ('bad: #Accepted & {ticket:0}', 'ticket'),
+    ('bad: #Request & {owner:0}', 'owner'),
+    ('bad: #Request & {target:0}', 'target'),
+    ('evaluation: execution: newTarget: result: attempts: 1', 'attempts'),
+    ('evaluation: execution: newOwner: result: attempts: 1', 'attempts'),
     ('bad: #DispatchReceipt & {ticket:18446744073709551616}', 'ticket'),
-    ('bad: #Completion & {ticket:0, action_id:"focus_left", outcome:"queued"}', 'outcome'),
+    ('bad: #DispatchReceipt & {ticket:0}', 'ticket'),
+    ('bad: #Completion & {ticket:0, action_id:"focus_left", outcome:"applied"}', 'ticket'),
+    ('bad: #Completion & {ticket:1, action_id:"focus_left", outcome:"queued"}', 'outcome'),
+    ('evaluation: execution: newSession: result: attempts: 1', 'attempts'),
+    ('evaluation: execution: substituted: result: completion: action_id: "focus_right"', 'action_id'),
+    ('evaluation: execution: mismatch: result: phase: "ready"', 'phase'),
+    ('evaluation: execution: unknownRead: result: replay: true', 'replay'),
+    ('evaluation: execution: fullNow: result: completion: outcome: "denied"', 'outcome'),
+    ('evaluation: policyParity: wrongResult: "candidate"', 'wrongResult'),
+    ('evaluation: policyParity: lostTarget: "candidate"', 'lostTarget'),
+    ('architecture: pinnacle: compatibility: qualified: true', 'qualified'),
     ('bad: #PolicyOutput & {abstain:true,action:"focus_left"}', 'bad'),
     ('bad: #PolicyOutput & {action:"terminal"}', 'bad'),
     ('architecture: status: "deployed"', 'status'),
@@ -180,7 +234,7 @@ def check_negative(model):
     fragments = sorted(p.name for p in ROOT.glob("*.cue"))
     for src, field in invalid:
         run = subprocess.run(
-            ["cue", "vet", "-c", *fragments, "cue:", "-"], cwd=ROOT,
+            ["cue", "vet", "-c", *fragments, "cue:", "-"], check=False, cwd=ROOT,
             input="package architecture\n" + src + "\n", text=True, capture_output=True
         )
         require(run.returncode == 1 and field in run.stderr,
@@ -188,10 +242,78 @@ def check_negative(model):
     return len(invalid)
 
 
+# Scratch test crate only. The desktop's Rust probe, Python environment and
+# package manifests are never modified or used as build directories.
+TEST_CRATE = """\
+[package]
+name = "controller-conformance"
+version = "0.0.0"
+edition = "2021"
+publish = false
+[lib]
+path = "domain.rs"
+[dependencies]
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+zvariant = "=5.15.1"
+"""
+
+
+def check_adapters(artifacts, architecture, args):
+    with TemporaryDirectory(prefix="controller-") as directory:
+        work = Path(directory)
+        for name, text in artifacts.items():
+            (work / name).write_text(text)
+        (work / "Cargo.toml").write_text(TEST_CRATE)
+        (work / "tests").mkdir()
+        shutil.copyfile(ROOT / "tests/controller.rs", work / "tests/controller.rs")
+        shutil.copyfile(ROOT / "tests/client.py", work / "client.py")
+        env = dict(os.environ, UV_PROJECT_ENVIRONMENT=str(work / "venv"),
+                   CARGO_TARGET_DIR=str(work / "target"))
+
+        def run(*cmd):
+            subprocess.run(cmd, cwd=work, env=env, check=True)
+
+        offline = [] if args.fetch else ["--offline"]
+        run("uv", "sync", "--frozen", "--project", ROOT.parents[2], "--python", "3.12",
+            "--link-mode", "copy", *offline)
+        run("cargo", "generate-lockfile", *offline)
+        if args.fetch:
+            run("cargo", "fetch", "--locked")
+        print("Scratch Cargo.lock SHA-256", hashlib.sha256((work / "Cargo.lock").read_bytes()).hexdigest())
+        python = work / "venv/bin/python"
+        run(python, "-B", "client.py")
+        run("cargo", "test", "--offline", "--locked")
+        if args.sources:
+            pins = architecture["pinnacle"]["compatibility"]["wire"]
+            (work / "pins.json").write_text(json.dumps(pins))
+            run(python, "-IB", ROOT / "tests/pins.py", *(p.resolve() for p in args.sources))
+        else:
+            print("Upstream descriptor comparison skipped (supply --sources RELEASE AUDIT)")
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--adapters", action="store_true", help="exercise the generated Rust and Python offline")
+    parser.add_argument("--fetch", action="store_true", help="allow dependency downloads before adapter tests")
+    parser.add_argument("--sources", nargs=2, type=Path, metavar=("RELEASE", "AUDIT"),
+                        help="also compare two unpacked Pinnacle source trees")
+    args = parser.parse_args()
+    if (args.fetch or args.sources) and not args.adapters:
+        parser.error("--fetch and --sources require --adapters")
+    require(
+        re.fullmatch(rb"cue version v0\.18\.\d+", cue("version").splitlines()[0]),
+        "Use CUE v0.18.*",
+    )
     cue("vet", "-c", ".")
     architecture = json.loads(cue("export", ".", "-e", "architecture"))
     print("Verified reference cases", check_reference(architecture))
     print("Identical reconstructed Markdown bytes", check_document(architecture))
+    artifacts = check_artifacts(architecture)
+    print("Reconstructed offline artifacts", len(artifacts))
     print("Modifier pairs checked", check_pinnacle(architecture))
     print("Rejected contradictory inputs", check_negative(architecture))
+    if args.adapters:
+        check_adapters(artifacts, architecture, args)
+    else:
+        print("Adapter checks skipped (supply --adapters)")
