@@ -35,7 +35,7 @@ impl TelemetryEngine {
 
 
     fn record_signal(&self, payload: &[u8]) -> PyResult<()> {
-        let event: signal_contract::Event = serde_json::from_slice(payload)
+        let event = signal_contract::decode_signal(payload)
             .map_err(|_| PyValueError::new_err("invalid signal"))?;
         let provider = self.provider.as_ref().ok_or_else(|| error("closed"))?;
         event.emit(&provider.logger("desktop.pinnacle"));

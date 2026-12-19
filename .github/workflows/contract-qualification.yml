@@ -1,0 +1,51 @@
+name: Contract qualification (offline)
+
+on:
+  push:
+    branches:
+      - main
+      - integration/desktop-ci
+      - fragment/desktop-ci/qualification
+  pull_request:
+    paths:
+      - '.admin/contracts/**'
+      - '.github/workflows/contract-qualification.yml'
+      - 'cue.mod/**'
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    name: Validate CI policy and all implementation plans
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CUE_REGISTRY: none
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify pinned CUE v0.18.0
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/cue-lang/cue/releases/download/v0.18.0/cue_v0.18.0_linux_amd64.tar.gz -o cue.tar.gz
+          echo '6f763cc20c42174344fbead70737714d63a50c3fa7ec71179e67974c4f9c5f81  cue.tar.gz' | sha256sum -c -
+          tar -xzf cue.tar.gz cue
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Validate projected entrypoint and synthetic gate fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          cue fmt --check --files .admin/contracts/ci
+          python3 -IB .admin/contracts/ci/check.py
+      - name: Verify main and fragment profiles without a desktop
+        shell: bash
+        run: |
+          set -euo pipefail
+          cue vet -c ./.admin/contracts/ci/profiles
+          cue export ./.admin/contracts/ci/profiles -e profiles > "$RUNNER_TEMP/profiles.json"
+          python3 -IB .admin/contracts/implementation/verify.py --profiles
