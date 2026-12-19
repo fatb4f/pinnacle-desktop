@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 from copy import deepcopy
@@ -300,7 +301,10 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if (args.fetch or args.sources) and not args.adapters:
         parser.error("--fetch and --sources require --adapters")
-    require(cue("version").splitlines()[0] == b"cue version v0.18.0", "Use CUE v0.18.0")
+    require(
+        re.fullmatch(rb"cue version v0\.18\.\d+", cue("version").splitlines()[0]),
+        "Use CUE v0.18.*",
+    )
     cue("vet", "-c", ".")
     architecture = json.loads(cue("export", ".", "-e", "architecture"))
     print("Verified reference cases", check_reference(architecture))
