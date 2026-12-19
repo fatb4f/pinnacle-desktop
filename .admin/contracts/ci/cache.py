@@ -5,16 +5,22 @@ import hashlib
 import json
 import os
 import platform
+import py_compile
 import re
+import runpy
+import secrets
 import shutil
 import subprocess
 import sys
 import tarfile
 import tomllib
+import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 CONTRACT = Path(__file__).parent / "assets" / "assets.cue"
+ROOT = CONTRACT.resolve().parents[4]
+CONFORMANCE = ROOT / ".admin/contracts/conformance"
 # Bootstrap pin is checked against the exported CUE plan before consuming it.
 BOOTSTRAP = {
     "archive": {
@@ -109,6 +115,7 @@ def verify_python(archive, spec):
             binary, "-ISB", "--version", cwd=tmp, env={"LC_ALL": "C"}, timeout=20
         )
         require(version.strip() == "Python " + spec["version"], "wrong Python version")
+        return digest(binary)
 
 
 def policy(cue):
@@ -124,7 +131,7 @@ def policy(cue):
     return plan, runner
 
 
-def compile_edge(source, out, go):
+def compile_edge(source, out, go, experiment=""):
     env = dict(
         os.environ,
         GOTOOLCHAIN="local",
@@ -135,10 +142,11 @@ def compile_edge(source, out, go):
         GOENV="off",
         GOWORK="off",
         CGO_ENABLED="0",
-        GOEXPERIMENT="",
+        GOEXPERIMENT=experiment,
     )
     require(
-        command("go", "env", "GOVERSION", env=env).strip() == "go" + go,
+        command("go", "env", "GOVERSION", env=env).strip()
+        in {"go" + go, "go" + go + "-X:" + experiment},
         "wrong Go version",
     )
     subprocess.run(
@@ -271,6 +279,10 @@ def fingerprint(value):
 
 def recipe(runner):
     build = runner["freshBuild"]["pinnacle"]
+    return build_recipe(build, runner["platform"], runner["runner"])
+
+
+def build_recipe(build, platform_name, runner):
     rust = command("rustc", "-vV").splitlines()
     require("release: " + build["rust"] in rust, "unexpected Rust version")
     require("host: " + build["target"] in rust, "unexpected Rust target")
@@ -287,8 +299,8 @@ def recipe(runner):
     require(packages.strip(), "empty native inventory")
     return {
         "build": build,
-        "platform": runner["platform"],
-        "runner": runner["runner"],
+        "platform": platform_name,
+        "runner": runner,
         "os": distro,
         "image": os.environ.get("ImageVersion", "local"),
         "nativeSHA256": fingerprint(sorted(packages.splitlines())),
@@ -559,6 +571,292 @@ def bundle(tools, pin, out):
         stage.rename(out)
 
 
+def decoder_plan(tools):
+    cue = tools / "cue"
+    policy(cue)
+    plan = json.loads(command(cue, "export", CONTRACT, "-e", "decoderAssets"))
+    command(cue, "vet", "-c", "./.admin/contracts/conformance/...", cwd=ROOT)
+    spec = json.loads(
+        command(
+            cue,
+            "export",
+            "./.admin/contracts/conformance/modules",
+            "-e",
+            "_native",
+            cwd=ROOT,
+        )
+    )
+    pins = spec["tools"]
+    require(
+        platform.system() == "Linux" and platform.machine() == "x86_64", "wrong host"
+    )
+    require(pins["python"] == plan["python"]["version"], "Python plan drift")
+    require(
+        pins["collector"]["binary"] == "sha256:" + plan["collectorSHA256"],
+        "Collector plan drift",
+    )
+    require(
+        valid(tools / "otelcol-contrib", plan["collectorSHA256"]), "wrong Collector"
+    )
+    require(
+        valid(tools / "python.tar.gz", plan["python"]["archive"]["sha256"]),
+        "wrong Python archive",
+    )
+    return plan, spec
+
+
+def vendor_crate(archive, vendor, name, sha):
+    """Recreate an offline Cargo directory source from one locked registry archive."""
+    require(valid(archive, sha), "invalid crate archive")
+    with tarfile.open(archive) as tar:
+        for member in tar:
+            require(
+                member.name.startswith(name + "/")
+                and member.isfile()
+                and ".." not in Path(member.name).parts,
+                "unexpected crate member",
+            )
+            tar.extract(member, vendor, filter="data")
+    folder = vendor / name
+    files = {
+        str(p.relative_to(folder)): digest(p) for p in folder.rglob("*") if p.is_file()
+    }
+    with (folder / ".cargo-checksum.json").open("x") as stream:
+        json.dump({"files": files, "package": sha}, stream, sort_keys=True)
+
+
+def decoder_inputs(tools, plan, spec, offline):
+    store = tools.parent / "decoder-inputs"
+    out = tools.parent / "decoder-tools"
+    require(not store.is_symlink(), "linked decoder store")
+    store.mkdir(exist_ok=True)
+    out.mkdir(mode=0o700)
+    pins = spec["tools"]["cue"]
+    revision = pins["revision"]
+    source_sha = pins["archive"].removeprefix("sha256:")
+    binary_sha = pins["binary"].removeprefix("sha256:")
+    url = "https://codeload.github.com/cue-lang/cue/tar.gz/" + revision
+    source, _ = obtain(store, source_sha, lambda p: fetch(url, p), offline)
+    with TemporaryDirectory(dir=out) as tmp:
+        with tarfile.open(source) as tar:
+            tar.extractall(tmp, filter="data")
+        tree = Path(tmp) / ("cue-" + revision)
+        go = plan["cue"]
+        require(valid(tree / "go.sum", go["goSum"]), "CUE module lock drift")
+        binary, _ = obtain(
+            store,
+            binary_sha,
+            lambda p: compile_edge(tree, p, go["go"], go["experiment"]),
+            offline,
+        )
+        shutil.copyfile(binary, out / "cue")
+    require(valid(out / "cue", binary_sha), "bad decoder compiler")
+    (out / "cue").chmod(0o700)
+    command(out / "cue", "vet", "-c", "./.admin/contracts/conformance/...", cwd=ROOT)
+    with tarfile.open(tools / "python.tar.gz") as tar:
+        tar.extractall(out, filter="data")
+
+    # Cache neither Cargo configuration nor mutable source/target directories.
+    build = spec["build"]
+    lock = (ROOT / build["manifest"]).with_name("Cargo.lock")
+    require(valid(lock, build["lock"].removeprefix("sha256:")), "probe lock drift")
+    cargo = out / "cargo"
+    vendor = cargo / "vendor"
+    vendor.mkdir(parents=True)
+    expected = {source_sha, binary_sha}
+    for pkg in tomllib.loads(lock.read_text())["package"]:
+        if "source" not in pkg:
+            continue
+        require(
+            pkg["source"] == "registry+https://github.com/rust-lang/crates.io-index",
+            "non-registry dependency",
+        )
+        name, sha = pkg["name"] + "-" + pkg["version"], pkg["checksum"]
+        require(
+            re.fullmatch(r"[\w.+-]+", name) and re.fullmatch("[a-f0-9]{64}", sha),
+            "invalid crate pin",
+        )
+        url = f"https://static.crates.io/crates/{pkg['name']}/{name}.crate"
+        archive, _ = obtain(store, sha, lambda p, src=url: fetch(src, p), offline)
+        vendor_crate(archive, vendor, name, sha)
+        expected.add(sha)
+    require({p.name for p in store.iterdir()} == expected, "unexpected decoder inputs")
+    (cargo / "config.toml").write_text(
+        '[net]\noffline = true\n[source.crates-io]\nreplace-with = "verified"\n'
+        f"[source.verified]\ndirectory = {json.dumps(str(vendor))}\n"
+    )
+    print(f"Verified {len(expected)} decoder inputs")
+
+
+def build_validator(path, validator):
+    # A standalone, relocatable validator. Preserve the CUE module layout and
+    # compile the Python entry points with stable filenames and hash headers.
+    sources = command("git", "ls-files", "-z", "--", *validator["sources"], cwd=ROOT)
+    with zipfile.ZipFile(path, "x") as archive, TemporaryDirectory() as tmp:
+        for name in sorted(sources.rstrip("\0").split("\0")):
+            archive.writestr(zipfile.ZipInfo(name), (ROOT / name).read_bytes())
+        for name in validator["compile"]:
+            source = CONFORMANCE / name
+            dest = Path(tmp) / (name + "c")
+            relative = source.relative_to(ROOT).as_posix()
+            py_compile.compile(
+                str(source),
+                cfile=str(dest),
+                dfile=relative,
+                doraise=True,
+                invalidation_mode=py_compile.PycInvalidationMode.CHECKED_HASH,
+            )
+            archive.writestr(zipfile.ZipInfo(relative + "c"), dest.read_bytes())
+
+
+def decoder_recipe(tools, plan, spec):
+    require(
+        not command("git", "status", "--porcelain", "--ignored", cwd=ROOT),
+        "unclean candidate",
+    )
+    require(
+        platform.python_implementation() == "CPython"
+        and platform.python_version() == plan["python"]["version"],
+        "wrong validator Python",
+    )
+    require(
+        valid(
+            Path(shutil.which("cue")),
+            spec["tools"]["cue"]["binary"].removeprefix("sha256:"),
+        ),
+        "wrong decoder CUE",
+    )
+    identity = build_recipe(
+        dict(spec["build"], rust=plan["rust"]), plan["platform"], "ubuntu-24.04"
+    )
+    require(
+        identity["cargo"].split()[:2] == ["cargo", plan["rust"]], "wrong decoder Cargo"
+    )
+    # Include generators, descriptors and validator imports, even when a
+    # changed input happens to produce the same executable.
+    identity.update(
+        tree=command("git", "rev-parse", "HEAD^{tree}", cwd=ROOT).strip(),
+        policy=plan,
+        native=spec,
+        pythonSHA256=verify_python(tools / "python.tar.gz", plan["python"]),
+        compilerSHA256=digest(tools / "cue"),
+    )
+    require(
+        valid(Path(sys.executable), identity["pythonSHA256"]), "wrong Python binary"
+    )
+    return fingerprint(identity)
+
+
+def build_decoder(store, plan, spec, recipe_sha):
+    native = runpy.run_path(str(CONFORMANCE / "native.py"))
+    with TemporaryDirectory(dir=store.parent) as tmp:
+        target = Path(tmp)
+        env = native["cargo_env"](target)
+        binary, _ = native["build"](target, spec["build"], env)
+        stage = target / "payload"
+        stage.mkdir()
+        shutil.copyfile(binary, stage / "decoder_probe")
+        build_validator(stage / "validator.zip", plan["validator"])
+        pin = "-".join(
+            [recipe_sha, *(digest(stage / n) for n in plan["cache"]["payload"])]
+        )
+        stage.rename(store)
+    return pin
+
+
+def restore_decoder(store, dest, payload, recipe_sha, pin):
+    require(re.fullmatch(r"[0-9a-f]{64}(-[0-9a-f]{64}){2}", pin), "invalid decoder pin")
+    recipe_pin, *hashes = pin.split("-")
+    require(recipe_sha == recipe_pin, "decoder recipe mismatch")
+    require(
+        not store.is_symlink()
+        and store.is_dir()
+        and {p.name for p in store.iterdir()} == set(payload),
+        "unexpected decoder payload",
+    )
+    require(not dest.exists() and not dest.is_symlink(), "decoder destination exists")
+    with TemporaryDirectory(dir=dest.parent) as tmp:
+        stage = Path(tmp) / "pair"
+        stage.mkdir()
+        for name, expected in zip(payload, hashes, strict=True):
+            source = store / name
+            require(valid(source, expected), "invalid decoder cache object")
+            shutil.copyfile(source, stage / name)
+            require(valid(stage / name, expected), "decoder copy mismatch")
+        (stage / "decoder_probe").chmod(0o700)
+        stage.rename(dest)
+
+
+def smoke_decoder(dest, spec, collector):
+    # Never run the native qualification entry point on a cached build.
+    # Use fresh loopback sinks, compare both records and discard the capture.
+    with TemporaryDirectory() as tmp:
+        with zipfile.ZipFile(dest / "validator.zip") as archive:
+            archive.extractall(tmp)
+        validators = Path(tmp) / CONFORMANCE.relative_to(ROOT)
+        subprocess.run(
+            [sys.executable, "-IB", validators / "check.pyc"], cwd=tmp, check=True
+        )
+        native = runpy.run_path(str(validators / "native.pyc"))
+        for role in ("control", "probe"):
+            folder = Path(tmp) / role
+            token = secrets.token_hex(32)
+            window = native["capture"](
+                collector, dest / "decoder_probe", folder, spec["inputs"][role], token
+            )
+            stdout = json.loads(
+                (folder / "stdout.json").read_bytes(),
+                object_pairs_hook=native["unique"],
+            )
+            row = native["observe"](
+                spec,
+                role,
+                token,
+                window,
+                stdout,
+                native["records"](folder / "otlp.jsonl"),
+            )
+            expected = spec["expected"][role]["meaning"]
+            require(
+                (row["decode"], row["reason"], row["dispatches"], row["detector"])
+                == (expected["decode"], expected["reason"], 0, "pass"),
+                "restored decoder mismatch",
+            )
+            print(role, row["decode"], row["reason"], "dispatches", row["dispatches"])
+
+
+def decoder_cli(argv):
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=["inputs", "build", "restore"])
+    parser.add_argument("--tools", type=Path, required=True)
+    parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--pin")
+    args = parser.parse_args(argv)
+    tools = args.tools.resolve(strict=True)
+    require(
+        not tools.parent.is_relative_to(ROOT), "use a private directory outside Git"
+    )
+    require(
+        (args.pin is not None) == (args.mode == "restore"),
+        "pin required only for restore",
+    )
+    plan, spec = decoder_plan(tools)
+    if args.mode == "inputs":
+        return decoder_inputs(tools, plan, spec, args.offline)
+    store = tools.parent / "decoder-bin"
+    sha = decoder_recipe(tools, plan, spec)
+    if args.mode == "build":
+        require(not store.is_symlink() and not store.exists(), "decoder store exists")
+        os.environ["CARGO_HOME"] = str(tools.parent / "decoder-tools/cargo")
+        pin = build_decoder(store, plan, spec, sha)
+        print("pin=" + pin)
+        print("key=" + plan["cache"]["namespace"] + "-" + pin)
+    else:
+        dest = tools.parent / "decoder-restored"
+        restore_decoder(store, dest, plan["cache"]["payload"], sha, args.pin)
+        smoke_decoder(dest, spec, tools / "otelcol-contrib")
+
+
 def bundle_cli(argv):
     parser = argparse.ArgumentParser()
     parser.add_argument("--tools", type=Path, required=True)
@@ -569,6 +867,8 @@ def bundle_cli(argv):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["decoder"]:
+        sys.exit(decoder_cli(sys.argv[2:]))
     if sys.argv[1:2] == ["pinnacle"]:
         sys.exit(pinnacle_cli(sys.argv[2:]))
     if sys.argv[1:2] == ["bundle"]:

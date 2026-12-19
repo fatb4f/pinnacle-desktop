@@ -479,5 +479,82 @@ class BundleTests(unittest.TestCase):
         self.assertFalse(self.out.exists())
 
 
+class DecoderTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory()))
+        self.store, self.dest = self.root / "store", self.root / "restored"
+        self.store.mkdir()
+        self.payload = ["decoder_probe", "validator.zip"]
+        for name in self.payload:
+            (self.store / name).write_bytes(name.encode())
+        self.recipe = "a" * 64
+        self.pin = "-".join(
+            [self.recipe, *(cache.digest(self.store / n) for n in self.payload)]
+        )
+
+    def restore(self, pin=None):
+        cache.restore_decoder(
+            self.store, self.dest, self.payload, self.recipe, pin or self.pin
+        )
+
+    def test_verified_copy_and_no_overwrite(self):
+        self.restore()
+        for name in self.payload:
+            self.assertEqual((self.dest / name).read_bytes(), name.encode())
+        self.assertTrue(os.access(self.dest / "decoder_probe", os.X_OK))
+        self.assertFalse(os.access(self.dest / "validator.zip", os.X_OK))
+        with self.assertRaisesRegex(ValueError, "destination"):
+            self.restore()
+
+    def test_external_pin_and_recipe(self):
+        for pin in ("missing", self.pin[:-1], "b" + self.pin[1:], self.pin.upper()):
+            with self.subTest(pin=pin), self.assertRaises(ValueError):
+                self.restore(pin)
+            self.assertFalse(self.dest.exists())
+
+    def test_tampered_or_missing_part_does_not_stage(self):
+        for name in self.payload:
+            path = self.store / name
+            path.unlink()
+            with self.assertRaises(ValueError):
+                self.restore()
+            path.write_bytes(b"corrupt")
+            with self.assertRaisesRegex(ValueError, "cache object"):
+                self.restore()
+            self.assertFalse(self.dest.exists())
+            path.write_bytes(name.encode())
+
+    def test_unexpected_file_or_link(self):
+        extra = self.store / "verdict.json"
+        extra.touch()
+        with self.assertRaisesRegex(ValueError, "payload"):
+            self.restore()
+        extra.unlink()
+        path = self.store / "validator.zip"
+        path.rename(self.root / "copy")
+        path.symlink_to(self.root / "copy")
+        with self.assertRaisesRegex(ValueError, "cache object"):
+            self.restore()
+        self.assertFalse(self.dest.exists())
+
+    def test_interrupted_copy(self):
+        with (
+            patch.object(cache.shutil, "copyfile", side_effect=OSError),
+            self.assertRaises(OSError),
+        ):
+            self.restore()
+        self.assertFalse(self.dest.exists())
+        self.assertEqual(list(self.root.iterdir()), [self.store])
+
+    def test_refuse_bad_crate_archive(self):
+        file = self.root / "archive"
+        with tarfile.open(file, "w") as tar:
+            tar.addfile(tarfile.TarInfo("alien-1.0/lib.rs"))
+        for sha in ("0" * 64, cache.digest(file)):
+            with self.assertRaises(ValueError):
+                cache.vendor_crate(file, self.root, "probe-1.0", sha)
+        self.assertFalse((self.root / "alien-1.0").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

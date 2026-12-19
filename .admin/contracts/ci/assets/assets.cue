@@ -190,3 +190,42 @@ runnerAssets: #RunnerAssets
 	}
 	qualificationEvidence!: false
 }
+
+// The paired decoder uses a different CUE snapshot from the Host bundle.
+// The conformance package owns _native (source and binary hashes, probe
+// lock, target and exclusions). Check its tool requirements before reuse.
+decoderAssets: {
+	platform:        assets.platform
+	python:          assets.python
+	collectorSHA256: assets.collector.sha256
+	cue: {
+		go:         "1.27.5"
+		experiment: "nodwarf5"
+		goSum:      "435c0d91146a1eb6f5fabe963b4a910c8a4597d3f703bc935aab03ea73e07e2e"
+	}
+	rust:   "1.95.0"
+	inputs: ["cue-source", "cue-binary", "locked-crate-archives"]
+	validator: {
+		compile: ["check.py", "native.py"]
+		sources: [
+			"cue.mod/module.cue",
+			"src/cue/*.cue",
+			".admin/contracts/conformance/*.cue",
+			".admin/contracts/template/main.cue",
+			".admin/contracts/template/modules/*.cue",
+			".admin/contracts/template/scripts/project.py",
+			".admin/contracts/implementation/check_issues.py",
+			".admin/contracts/implementation/conformance/*.cue",
+			".admin/contracts/implementation/schema/*.cue",
+		]
+	}
+	cache: {
+		namespace:             "pinnacle-decoder-v1"
+		payload:               ["decoder_probe", "validator.zip"]
+		key:                   ["recipeSHA256", "decoderSHA256", "validatorSHA256"]
+		expectedPin:           "external"
+		exactHitOnly:          true
+		saveEvent:             "push"
+		qualificationEvidence: false
+	}
+}

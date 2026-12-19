@@ -137,3 +137,53 @@ descriptor compatibility before launch. Require independent, fresh OTel
 observations for every assigned check, including executable integrity,
 backend window, window lifecycle and Collector drain. A rerun must acquire
 new evidence even when the executable bytes are unchanged.
+
+## Paired decoder and validator
+
+The [decoder asset plan](assets/assets.cue) for #23 consumes the reviewed
+[probe lock and build constraints](../conformance/modules/operations.cue)
+and [execution pins](../conformance/modules/compatibility.cue) from #67.
+The Host bundle keeps its own CUE snapshot and Pinnacle toolchain.
+
+| GitHub Actions store | Contents | Reuse |
+| --- | --- | --- |
+| `decoder-inputs-v1-linux-amd64-*` | CUE master source and executable plus each crates.io archive from the locked standalone probe | Verify every digest, reconstruct a private Cargo directory source and replay offline before saving on a push. |
+| `pinnacle-decoder-v1-*` | `decoder_probe` and `validator.zip` | Match the producer's recipe and both payload digests exactly before execution. |
+
+The paired build uses CUE language v0.19.0 at `c6a22c6c282d` with Go 1.27.5
+and `GOEXPERIMENT=nodwarf5`. It reuses the verified CPython 3.15.3 archive
+and Collector 0.153.0 from the six Host inputs. Rust 1.95.0 builds the probe
+in a new target with the restricted tool path, dependency and ELF checks from
+[the observer](../conformance/native.py). The validator ZIP contains
+hash-based CPython bytecode for the offline checks and observer, their CUE
+modules and the two support scripts, all with relative filenames.
+
+On a matching push, the workflow builds first, saves the verified pair on
+a miss, moves the producer aside and requires an exact Actions restore. The
+step summary records the pin. The recipe includes the entire candidate tree,
+both plans, adapter, toolchains and runner inventory. Any tree change requires
+a new pin. Actions cache access is scoped to the ref and GitHub's permitted
+fallback refs. A branch build does not populate the default branch's cache.
+PRs can verify and replay the inputs. They cannot save or consume a cached
+decoder executable. A nested-only dispatch skips this lane.
+
+For an offline consumer, start with the six verified inputs staged in
+`$RUNNER_TEMP/tools`, a clean checkout of the same tree and a compatible
+runner. Restore the exact input store to `$RUNNER_TEMP/decoder-inputs` and the
+payload store to `$RUNNER_TEMP/decoder-bin`. Set `PIN` from a separately
+reviewed successful producer run. Never derive the expected pin from the cache.
+
+```sh
+adapter=.admin/contracts/ci/cache.py
+python3 -IB "$adapter" decoder inputs --tools "$RUNNER_TEMP/tools" --offline
+export PATH="$RUNNER_TEMP/decoder-tools:$PATH" RUSTUP_TOOLCHAIN=1.95.0
+"$RUNNER_TEMP/decoder-tools/python/bin/python3.15" -IB "$adapter" decoder restore \
+  --tools "$RUNNER_TEMP/tools" --pin "$PIN"
+```
+
+The consumer verifies the exact inventory and both copies, runs the
+packaged synthetic suite and compares the two restored probe responses with
+fresh loopback Collector records. It discards those records. The cache holds
+no build target, Cargo configuration, telemetry, receipt or verdict. This
+smoke test grants no qualification credit. Run the independent
+[native campaign](../conformance/README.md) from fresh sources for evidence.
