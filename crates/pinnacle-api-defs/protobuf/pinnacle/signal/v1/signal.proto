@@ -1,0 +1,179 @@
+syntax = "proto3";
+
+package pinnacle.signal.v1;
+
+import "pinnacle/window/v1/window.proto";
+
+enum StreamControl {
+  STREAM_CONTROL_UNSPECIFIED = 0;
+  // The client is ready to receive the next signal.
+  STREAM_CONTROL_READY = 1;
+  // The client wishes to disconnect a signal connection.
+  STREAM_CONTROL_DISCONNECT = 2;
+}
+
+message OutputConnectRequest {
+  StreamControl control = 1;
+}
+message OutputConnectResponse {
+  string output_name = 1;
+}
+message OutputDisconnectRequest {
+  StreamControl control = 1;
+}
+message OutputDisconnectResponse {
+  string output_name = 1;
+}
+
+message OutputResizeRequest {
+  StreamControl control = 1;
+}
+
+// An output's logical size changed
+message OutputResizeResponse {
+  string output_name = 1;
+  uint32 logical_width = 2;
+  uint32 logical_height = 3;
+}
+
+message OutputMoveRequest {
+  StreamControl control = 1;
+}
+
+// An output's location in the global space changed
+message OutputMoveResponse {
+  string output_name = 1;
+  int32 x = 2;
+  int32 y = 3;
+}
+
+message OutputPointerEnterRequest {
+  StreamControl control = 1;
+}
+message OutputPointerEnterResponse {
+  string output_name = 1;
+}
+
+message OutputPointerLeaveRequest {
+  StreamControl control = 1;
+}
+message OutputPointerLeaveResponse {
+  string output_name = 1;
+}
+
+message OutputFocusedRequest {
+  StreamControl control = 1;
+}
+message OutputFocusedResponse {
+  string output_name = 1;
+}
+
+message WindowPointerEnterRequest {
+  StreamControl control = 1;
+}
+message WindowPointerEnterResponse {
+  // The window that the pointer entered.
+  uint32 window_id = 1;
+}
+
+message WindowPointerLeaveRequest {
+  StreamControl control = 1;
+}
+message WindowPointerLeaveResponse {
+  // The window that the pointer left.
+  uint32 window_id = 1;
+}
+
+message WindowFocusedRequest {
+  StreamControl control = 1;
+}
+message WindowFocusedResponse {
+  // The window that got focus.
+  uint32 window_id = 1;
+}
+
+message WindowTitleChangedRequest {
+  StreamControl control = 1;
+}
+message WindowTitleChangedResponse {
+  uint32 window_id = 1;
+  string title = 2;
+}
+
+message WindowLayoutModeChangedRequest {
+  StreamControl control = 1;
+}
+message WindowLayoutModeChangedResponse {
+  uint32 window_id = 1;
+  pinnacle.window.v1.LayoutMode layout_mode = 2;
+}
+
+message WindowCreatedRequest {
+  StreamControl control = 1;
+}
+message WindowCreatedResponse {
+  uint32 window_id = 1;
+}
+
+message WindowDestroyedRequest {
+  StreamControl control = 1;
+}
+message WindowDestroyedResponse {
+  uint32 window_id = 1;
+  string title = 2;
+  string app_id = 3;
+}
+
+message TagActiveRequest {
+  StreamControl control = 1;
+}
+message TagActiveResponse {
+  uint32 tag_id = 1;
+  // The tag was set to active or inactive.
+  bool active = 2;
+}
+
+message TagCreatedRequest {
+  StreamControl control = 1;
+}
+message TagCreatedResponse {
+  uint32 tag_id = 1;
+}
+
+message TagRemovedRequest {
+  StreamControl control = 1;
+}
+message TagRemovedResponse {
+  uint32 tag_id = 1;
+}
+
+message InputDeviceAddedRequest {
+  StreamControl control = 1;
+}
+message InputDeviceAddedResponse {
+  string device_sysname = 1;
+}
+
+service SignalService {
+  rpc OutputConnect(stream OutputConnectRequest) returns (stream OutputConnectResponse);
+  rpc OutputDisconnect(stream OutputDisconnectRequest) returns (stream OutputDisconnectResponse);
+  rpc OutputResize(stream OutputResizeRequest) returns (stream OutputResizeResponse);
+  rpc OutputMove(stream OutputMoveRequest) returns (stream OutputMoveResponse);
+  rpc OutputPointerEnter(stream OutputPointerEnterRequest) returns (stream OutputPointerEnterResponse);
+  rpc OutputPointerLeave(stream OutputPointerLeaveRequest) returns (stream OutputPointerLeaveResponse);
+  rpc OutputFocused(stream OutputFocusedRequest) returns (stream OutputFocusedResponse);
+
+  rpc WindowPointerEnter(stream WindowPointerEnterRequest) returns (stream WindowPointerEnterResponse);
+  rpc WindowPointerLeave(stream WindowPointerLeaveRequest) returns (stream WindowPointerLeaveResponse);
+  rpc WindowFocused(stream WindowFocusedRequest) returns (stream WindowFocusedResponse);
+  rpc WindowTitleChanged(stream WindowTitleChangedRequest) returns (stream WindowTitleChangedResponse);
+  rpc WindowLayoutModeChanged(stream WindowLayoutModeChangedRequest) returns (stream WindowLayoutModeChangedResponse);
+  rpc WindowCreated(stream WindowCreatedRequest) returns (stream WindowCreatedResponse);
+  rpc WindowDestroyed(stream WindowDestroyedRequest) returns (stream WindowDestroyedResponse);
+
+  rpc TagActive(stream TagActiveRequest) returns (stream TagActiveResponse);
+  rpc TagCreated(stream TagCreatedRequest) returns (stream TagCreatedResponse);
+  rpc TagRemoved(stream TagRemovedRequest) returns (stream TagRemovedResponse);
+
+  rpc InputDeviceAdded(stream InputDeviceAddedRequest) returns (stream InputDeviceAddedResponse);
+}

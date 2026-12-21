@@ -1,2 +1,2 @@
-run = ["lua", "desktop.lua"]
+run = ["pinnacle-config"]
 

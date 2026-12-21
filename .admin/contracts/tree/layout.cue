@@ -31,9 +31,25 @@ package tree
 	...
 }
 
+#LibraryCrate: {
+	"Cargo.toml"!: #File
+	src!:          {"lib.rs"!: #File, ...}
+	...
+}
+
+#BinCrate: {
+	"Cargo.toml"!: #File
+	"Cargo.lock"!: #File
+	src!:          {"main.rs"!: #File, ...}
+	...
+}
+
 #Crates: {
-	"desktop-native"!:  #Crate & {"pyproject.toml"!: #File, ...}
-	"signal-contract"!: #Crate
+	"desktop-native"!:    #Crate & {"pyproject.toml"!: #File, ...}
+	"signal-contract"!:   #Crate
+	"pinnacle-api"!:      #LibraryCrate
+	"pinnacle-api-defs"!: #LibraryCrate
+	"pinnacle-config"!:   #BinCrate
 }
 
 #Generated: {
@@ -49,6 +65,8 @@ package tree
 local: {
 	links: ["bin/otelcol"]
 	directories: [".git", ".venv", ".pytest_cache", ".ruff_cache",
-		"crates/desktop-native/target", "crates/signal-contract/target"]
+		"crates/desktop-native/target", "crates/signal-contract/target",
+		"crates/pinnacle-api/target", "crates/pinnacle-api-defs/target",
+		"crates/pinnacle-config/target"]
 	cacheNames: ["__pycache__"]
 }

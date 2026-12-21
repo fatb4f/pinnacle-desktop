@@ -5,14 +5,14 @@ package pinnacle
 	scope:   "user"
 	capabilities: {
 		// Outputs of this catalog are logical dependencies, not health claims.
-		osd:      "osd"
-		terminal: "terminal"
-		launcher: "launcher"
-		overview: "launcher"
-		windows:  "WindowService"
-		outputs:  "OutputService"
-		layers:   "InputService"
-		config:   "PinnacleService"
+		osd:          "osd"
+		terminal:     "terminal"
+		credentials:  "external"
+		connectivity: "external"
+		windows:      "WindowService"
+		outputs:      "OutputService"
+		layers:       "InputService"
+		config:       "PinnacleService"
 	}
 	notifications: {
 		bus:        "org.freedesktop.Notifications"

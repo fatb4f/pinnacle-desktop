@@ -3,40 +3,112 @@
     "version": "0.2.4",
     "rustApi": "0.2.0",
     "actions": {
-        "FocusLeft": {
-            "group": "Focus",
-            "capability": "windows",
-            "description": "Focus Left"
-        },
-        "FocusRight": {
-            "group": "Focus",
-            "capability": "windows",
-            "description": "Focus Right"
-        },
-        "FocusUp": {
-            "group": "Focus",
-            "capability": "windows",
-            "description": "Focus Up"
-        },
-        "FocusDown": {
-            "group": "Focus",
-            "capability": "windows",
-            "description": "Focus Down"
-        },
         "Terminal": {
             "group": "Apps",
             "capability": "terminal",
             "description": "Open WezTerm"
         },
-        "Launcher": {
+        "Passage": {
             "group": "Apps",
-            "capability": "launcher",
-            "description": "Launch an application"
+            "capability": "credentials",
+            "description": "Pick a password from Passage",
+            "exec": {
+                "kind": "app2unit",
+                "slice": "a",
+                "homeRelative": ".local/bin/passage-fuzzel",
+                "args": []
+            }
         },
-        "Overview": {
+        "WifiMenu": {
             "group": "Apps",
-            "capability": "overview",
-            "description": "Pick a visible window"
+            "capability": "connectivity",
+            "description": "Wi-Fi quick menu",
+            "exec": {
+                "kind": "app2unit",
+                "slice": "a",
+                "argv": [
+                    "/usr/bin/iwmenu",
+                    "-l",
+                    "fuzzel"
+                ]
+            }
+        },
+        "WifiTui": {
+            "group": "Apps",
+            "capability": "connectivity",
+            "description": "Wi-Fi TUI (impala)",
+            "exec": {
+                "kind": "wezterm-tui",
+                "slice": "a",
+                "argv": [
+                    "/usr/bin/impala"
+                ]
+            }
+        },
+        "BluetoothMenu": {
+            "group": "Apps",
+            "capability": "connectivity",
+            "description": "Bluetooth quick menu",
+            "exec": {
+                "kind": "app2unit",
+                "slice": "a",
+                "argv": [
+                    "/usr/bin/bzmenu",
+                    "-l",
+                    "fuzzel"
+                ]
+            }
+        },
+        "BluetoothTui": {
+            "group": "Apps",
+            "capability": "connectivity",
+            "description": "Bluetooth TUI (bluetui)",
+            "exec": {
+                "kind": "wezterm-tui",
+                "slice": "a",
+                "argv": [
+                    "/usr/bin/bluetui"
+                ]
+            }
+        },
+        "AudioMenu": {
+            "group": "Apps",
+            "capability": "connectivity",
+            "description": "Audio quick menu",
+            "exec": {
+                "kind": "app2unit",
+                "slice": "a",
+                "argv": [
+                    "/usr/bin/pwmenu",
+                    "-l",
+                    "fuzzel"
+                ]
+            }
+        },
+        "AudioTui": {
+            "group": "Apps",
+            "capability": "connectivity",
+            "description": "Audio mixer TUI (wiremix)",
+            "exec": {
+                "kind": "wezterm-tui",
+                "slice": "a",
+                "argv": [
+                    "/usr/bin/wiremix"
+                ]
+            }
+        },
+        "VpnTui": {
+            "group": "Apps",
+            "capability": "connectivity",
+            "description": "WireGuard VPN TUI",
+            "exec": {
+                "kind": "wezterm-tui",
+                "slice": "a",
+                "argv": [
+                    "/usr/bin/sudo",
+                    "/usr/bin/tui-wireguard"
+                ]
+            }
         },
         "Close": {
             "group": "Window",
@@ -71,12 +143,12 @@
         "MoveInternal": {
             "group": "Output",
             "capability": "outputs",
-            "description": "Move and follow to internal display"
+            "description": "Send pane or window to internal display"
         },
         "MoveExternal": {
             "group": "Output",
             "capability": "outputs",
-            "description": "Move and follow to external display"
+            "description": "Send pane or window to external display"
         },
         "BrightnessUp": {
             "group": "Hardware",
@@ -127,6 +199,26 @@
             "group": "Session",
             "capability": "config",
             "description": "Quit Pinnacle"
+        },
+        "FocusLeft": {
+            "group": "Focus",
+            "capability": "windows",
+            "description": "Focus Left"
+        },
+        "FocusRight": {
+            "group": "Focus",
+            "capability": "windows",
+            "description": "Focus Right"
+        },
+        "FocusUp": {
+            "group": "Focus",
+            "capability": "windows",
+            "description": "Focus Up"
+        },
+        "FocusDown": {
+            "group": "Focus",
+            "capability": "windows",
+            "description": "Focus Down"
         }
     },
     "binds": {
@@ -140,7 +232,8 @@
             "Session"
         ],
         "layers": [
-            "default"
+            "default",
+            "system"
         ],
         "keys": [
             {
@@ -150,16 +243,52 @@
                 "action": "Terminal"
             },
             {
-                "key": "space",
+                "action": "Passage",
+                "key": "p",
                 "layer": "default",
-                "mods": "mod",
-                "action": "Launcher"
+                "mods": "mod"
             },
             {
-                "key": "o",
-                "layer": "default",
-                "mods": "mod",
-                "action": "Overview"
+                "action": "WifiMenu",
+                "key": "w",
+                "layer": "system",
+                "mods": "none"
+            },
+            {
+                "action": "WifiTui",
+                "key": "w",
+                "layer": "system",
+                "mods": "shift"
+            },
+            {
+                "action": "BluetoothMenu",
+                "key": "b",
+                "layer": "system",
+                "mods": "none"
+            },
+            {
+                "action": "BluetoothTui",
+                "key": "b",
+                "layer": "system",
+                "mods": "shift"
+            },
+            {
+                "action": "AudioMenu",
+                "key": "a",
+                "layer": "system",
+                "mods": "none"
+            },
+            {
+                "action": "AudioTui",
+                "key": "a",
+                "layer": "system",
+                "mods": "shift"
+            },
+            {
+                "action": "VpnTui",
+                "key": "v",
+                "layer": "system",
+                "mods": "none"
             },
             {
                 "key": "q",
@@ -262,6 +391,19 @@
                 "layer": "default",
                 "mods": "none",
                 "action": "Mute"
+            },
+            {
+                "layer": "default",
+                "mods": "mod",
+                "key": "s",
+                "action": "EnterLayer",
+                "target": "system"
+            },
+            {
+                "layer": "system",
+                "key": "Escape",
+                "mods": "none",
+                "action": "ExitLayer"
             },
             {
                 "key": "r",
@@ -609,6 +751,7 @@
         "osd": {
             "owner": "pinnacle",
             "lifecycle": "on-demand",
+            "kind": "osd",
             "homeRelative": ".local/bin/session",
             "args": [
                 "osd"
@@ -617,19 +760,11 @@
         "terminal": {
             "owner": "pinnacle",
             "lifecycle": "on-demand",
+            "kind": "app2unit",
+            "slice": "a",
             "argv": [
-                "wezterm",
-                "--config",
-                "enable_tab_bar=false",
-                "start",
-                "--always-new-process"
-            ]
-        },
-        "launcher": {
-            "owner": "pinnacle",
-            "lifecycle": "on-demand",
-            "argv": [
-                "fuzzel"
+                "/usr/bin/wezterm",
+                "start"
             ]
         },
         "mako": {
@@ -651,8 +786,8 @@
         "capabilities": {
             "osd": "osd",
             "terminal": "terminal",
-            "launcher": "launcher",
-            "overview": "launcher",
+            "credentials": "external",
+            "connectivity": "external",
             "windows": "WindowService",
             "outputs": "OutputService",
             "layers": "InputService",

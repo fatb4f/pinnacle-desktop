@@ -39,7 +39,7 @@ Rust: """
 
 _pad: func(s: string, width: int) -> string: s + strings.Repeat(" ", width-len(s))
 Matrix: func(pc: #Contract) -> string: {
-	let names = {mod: "Super+", "mod+shift": "Super+Shift+", "mod+ctrl": "Super+Ctrl+", none: ""}
+	let names = {mod: "Super+", "mod+shift": "Super+Shift+", "mod+ctrl": "Super+Ctrl+", shift: "Shift+", none: ""}
 	let rows = [for b in pc.binds.keys {
 		let a = pc.actions[b.action]
 		let keyName = *{btn_left: "Mouse1", btn_right: "Mouse3", space: "Space"}[b.key] | b.key

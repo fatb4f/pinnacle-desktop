@@ -17,7 +17,10 @@ async def main():
         asyncio.get_running_loop().add_signal_handler(sig, stop.set)
     engine = await asyncio.to_thread(TelemetryEngine)
     try:
-        async with grpc.aio.insecure_channel("unix:"+path) as channel:
+        # grpcio's percent-encoded Unix path is not a valid HTTP/2 authority for Pinnacle 0.2.4.
+        async with grpc.aio.insecure_channel(
+            "unix:" + path, options=(("grpc.default_authority", "localhost"),)
+        ) as channel:
             stub = api.SignalServiceStub(channel)
             async def pump(method):
                 async for event in events(stub, method):
