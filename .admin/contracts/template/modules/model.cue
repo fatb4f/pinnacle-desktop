@@ -4,6 +4,19 @@ import "list"
 
 #Definition: string & =~"^#[A-Z][A-Za-z0-9]*$"
 
+// Shared toolchain baseline inherited by all contract packages and adapters.
+#Toolchain: {
+	cue: {
+		track:    "release"
+		language: "v0.18.0"
+	}
+	python: {
+		track:        "host-local"
+		version:      "3.14.10"
+		ciStandalone: "3.15.3"
+	}
+}
+
 // Function and signature labels are definitions so JSON stays data-only.
 #Export: {
 	name: #Definition
@@ -25,7 +38,8 @@ import "list"
 #Module: {
 	apiVersion:      "host.function-module/v1"
 	packageName:     string & =~"^[a-z][a-z0-9_]*$" & !="modules"
-	language:        "v0.18.0"
+	language:        #Toolchain.cue.language
+	toolchain:       #Toolchain
 	experiment:      "functions"
 	entrypoint:      "main.cue"
 	moduleDirectory: "modules"

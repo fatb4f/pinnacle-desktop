@@ -17,6 +17,7 @@ PublicName = Literal[
     "#ResolveFn",
     "#Review",
     "#SpanEvidence",
+    "#Toolchain",
     "#Verdict",
     "contract",
 ]

@@ -12,6 +12,7 @@ package modules
 		]
 		"model.cue": [
 			{name: "#Definition", kind: "schema", doc: "Public CUE definition label."},
+			{name: "#Toolchain", kind: "schema", doc: "Shared CUE and Python toolchain baseline for contract packages."},
 			{name: "#Export", kind: "schema", doc: "Documented schema, signature, function or value."},
 			{name: "#Module", kind: "schema", doc: "A function package with unique names and resolved signatures."},
 		]

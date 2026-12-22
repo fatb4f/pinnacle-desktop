@@ -18,5 +18,6 @@ import "example.org/desktop/.admin/contracts/template/modules"
 #ResolveFn:       modules.#ResolveFn
 #Review:          modules.#Review
 #SpanEvidence:    modules.#SpanEvidence
+#Toolchain:       modules.#Toolchain
 #Verdict:         modules.#Verdict
 contract:         modules.contract
