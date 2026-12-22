@@ -130,11 +130,11 @@ retain the evidence decision. No verdict grants dispatch, merge or cleanup.
 
 Use a clean, locked test checkout at the independently reviewed head and
 base. The [execution pins](modules/compatibility.cue) select CPython 3.15.3,
-Linux amd64 CUE master `c6a22c6c282d3cb4d11e66acca4e23818f680a9b`
+Linux amd64 CUE master `8617a06d5b458f502f741ea9a7d8afd1f91e7a3e`
 (language v0.19.0) and the Collector Contrib 0.153.0 binary. Verify the
 archive and binary hashes before use. To reproduce CUE, extract the
-[source archive](https://codeload.github.com/cue-lang/cue/tar.gz/c6a22c6c282d3cb4d11e66acca4e23818f680a9b)
-and use Go 1.27.5 with `CGO_ENABLED=0 GOEXPERIMENT=nodwarf5 go build
+[source archive](https://codeload.github.com/cue-lang/cue/tar.gz/8617a06d5b458f502f741ea9a7d8afd1f91e7a3e)
+and use Go 1.27.4 with `CGO_ENABLED=0 GOEXPERIMENT=nodwarf5 go build
 -trimpath -mod=readonly -buildvcs=false -o ../cue ./cmd/cue`.
 
 The [probe](probe/Cargo.toml) has a separate lockfile and depends directly

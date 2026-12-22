@@ -472,7 +472,12 @@ def _private_refs(path, private, head):
 
 def _active(paths):
     # Visible Linux working directories supplement the cooperative Git lock.
-    for process in Path("/proc").iterdir():
+    proc = Path("/proc")
+    if not proc.is_dir():
+        raise ValueError(
+            "unsupported platform: /proc unavailable for active-process guard"
+        )
+    for process in proc.iterdir():
         if not process.name.isdigit():
             continue
         try:
@@ -681,14 +686,28 @@ def install_hook(common, apply):
         raise ValueError("custom hooks path, leave existing hook management intact")
     hooks = common / "hooks"
     path = hooks / "post-merge"
-    if hooks.is_symlink() or os.path.lexists(path):
+    if hooks.is_symlink() or path.is_symlink():
         raise ValueError("existing hook or symlink, refusing to replace")
+    if os.path.lexists(hooks) and not hooks.is_dir():
+        raise ValueError("existing non-directory hooks entry, refusing to replace")
+    if path.is_file():
+        if path.read_bytes() == Path(__file__).read_bytes():
+            return {"hook": str(path), "applied": False, "status": "current"}
+        raise ValueError(
+            "installed post-merge hook differs from .admin/worktrees.py; inspect and remove before reinstalling"
+        )
+    if os.path.lexists(path):
+        raise ValueError("existing non-file hook entry, refusing to replace")
     if apply:
         hooks.mkdir(exist_ok=True)
         with path.open("xb") as hook:
             hook.write(Path(__file__).read_bytes())
         path.chmod(0o700)
-    return {"hook": str(path), "applied": apply}
+    return {
+        "hook": str(path),
+        "applied": apply,
+        "status": "installed" if apply else "planned",
+    }
 
 
 def main():

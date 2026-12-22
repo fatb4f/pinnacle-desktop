@@ -433,11 +433,51 @@ class Worktrees(Repository):
         hook = self.repo / ".git/hooks/post-merge"
         hook.parent.mkdir(exist_ok=True)
         hook.write_text("original")
-        self.run_cli("install-hook", "--apply", fail=True)
+        self.assertIn(
+            "differs", self.run_cli("install-hook", "--apply", fail=True)
+        )
         self.assertEqual(hook.read_text(), "original")
         self.git("config", "core.hooksPath", "custom")
         self.assertIn(
             "custom hooks", self.run_cli("install-hook", "--apply", fail=True)
+        )
+
+    def test_install_hook_idempotent(self):
+        planned = self.run_cli("install-hook")
+        self.assertFalse(planned["applied"])
+        self.assertEqual(planned["status"], "planned")
+        self.assertFalse(Path(planned["hook"]).exists())
+        installed = self.run_cli("install-hook", "--apply")
+        self.assertTrue(installed["applied"])
+        self.assertEqual(installed["status"], "installed")
+        self.assertTrue(Path(installed["hook"]).is_file())
+        current = self.run_cli("install-hook", "--apply")
+        self.assertFalse(current["applied"])
+        self.assertEqual(current["status"], "current")
+        current_plan = self.run_cli("install-hook")
+        self.assertFalse(current_plan["applied"])
+        self.assertEqual(current_plan["status"], "current")
+
+    def test_install_hook_rejects_non_file_and_symlink(self):
+        hooks = self.repo / ".git/hooks"
+        hook = hooks / "post-merge"
+        hook.mkdir(parents=True)
+        self.assertIn(
+            "non-file", self.run_cli("install-hook", "--apply", fail=True)
+        )
+        self.assertTrue(hook.is_dir())
+        hook.rmdir()
+        hook.symlink_to(SCRIPT)
+        self.assertIn(
+            "symlink", self.run_cli("install-hook", "--apply", fail=True)
+        )
+        hook.unlink()
+        target = self.repo.parent / "hooks-target"
+        target.mkdir()
+        shutil.rmtree(hooks)
+        hooks.symlink_to(target)
+        self.assertIn(
+            "symlink", self.run_cli("install-hook", "--apply", fail=True)
         )
 
     def test_real_pull_updates_primary_and_retires(self):
