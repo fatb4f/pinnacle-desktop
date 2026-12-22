@@ -21,7 +21,10 @@ package tree
 		}
 		...
 	}
-	".agents"!:        {"AGENTS.md"!: #File}
+	".agents"!: {
+		"AGENTS.md"!:        #File
+		"environment.json"!: #File
+	}
 	".github"!:        {workflows!: {"tree.yml"!: #File, ...}, ...}
 	".gitignore"!:     #File
 	"AGENTS.md"!:      #File

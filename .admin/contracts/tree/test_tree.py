@@ -69,8 +69,8 @@ class TreeTests(unittest.TestCase):
                 path.rmdir()
 
     def test_missing_and_wrong_kind(self):
-        for name in ("README.md", "AGENTS.md", ".agents/AGENTS.md", "uv.lock", "src/cue/app.cue",
-                     "crates/signal-contract/Cargo.toml"):
+        for name in ("README.md", "AGENTS.md", ".agents/AGENTS.md", ".agents/environment.json",
+                     "uv.lock", "src/cue/app.cue", "crates/signal-contract/Cargo.toml"):
             with self.subTest(name=name):
                 path = self.root / name
                 path.unlink()
