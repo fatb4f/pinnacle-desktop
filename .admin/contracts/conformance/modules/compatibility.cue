@@ -17,9 +17,9 @@ _nativeTools: {
 	python: "3.15.3"
 	cue: {
 		language: "v0.19.0"
-		revision: "c6a22c6c282d3cb4d11e66acca4e23818f680a9b"
-		archive:  "sha256:913a9aa6765b81a2193bf1ee9c481b40b0cdb40b8bba281f2a0388efc3aabc12"
-		binary:   "sha256:cd543f555cee1628ecf59649050d506e8653dda73b34fb898e2da55faa298d1e"
+		revision: "8617a06d5b458f502f741ea9a7d8afd1f91e7a3e"
+		archive:  "sha256:d81cf3f28c5705db0e32534bfbc2a3203879556c71465646c8e8bbe34fcfd912"
+		binary:   "sha256:714ba4ac4440783543938eb69d7f1bc0b14d2a2c190f8f9f72400cc5351e9526"
 	}
 	collector: {
 		version: "0.153.0"

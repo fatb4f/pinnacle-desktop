@@ -300,7 +300,9 @@ def cargo_env(target):
     path = target / "bin"
     path.mkdir()
     for tool in ("cargo", "rustc", "cc", "as", "ld", "ar"):
-        (path / tool).symlink_to(shutil.which(tool))
+        resolved = shutil.which(tool)
+        require(resolved is not None, f"missing required build tool on PATH: {tool}")
+        (path / tool).symlink_to(resolved)
     # Keep local source paths out of compiled diagnostics. Cargo also needs
     # the same logical checkout path for byte-for-byte comparisons.
     cargo_home = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")).resolve()
