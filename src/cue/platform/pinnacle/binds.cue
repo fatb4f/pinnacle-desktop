@@ -31,6 +31,8 @@ package pinnacle
 	Fullscreen:    {group: "Window", capability: "windows", description: "Toggle fullscreen"}
 	MoveGrab:      {group: "Window", capability: "windows", description: "Drag window"}
 	ResizeGrab:    {group: "Window", capability: "windows", description: "Resize window"}
+	FocusInternal: {group: "Output", capability: "outputs", description: "Focus internal display"}
+	FocusExternal: {group: "Output", capability: "outputs", description: "Focus external display"}
 	MoveInternal:  {group: "Output", capability: "outputs", description: "Send pane or window to internal display"}
 	MoveExternal:  {group: "Output", capability: "outputs", description: "Send pane or window to external display"}
 	for dir in ["Left", "Right", "Up", "Down"] {

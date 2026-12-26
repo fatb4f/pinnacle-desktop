@@ -15,21 +15,28 @@ SERVICES = {
     "pinnacle.v1.PinnacleService": "Backend Keepalive Quit ReloadConfig",
     "pinnacle.input.v1.InputService": (
         "Bind SetBindProperties GetBindInfos EnterBindLayer GetBindLayerStack "
-        "KeybindStream MousebindStream KeybindOnPress MousebindOnPress"
+        "KeybindStream MousebindStream KeybindOnPress MousebindOnPress "
+        "GetDevices GetDeviceInfo GetDeviceCapabilities SetDeviceLibinputSetting"
     ),
     "pinnacle.window.v1.WindowService": (
         "GetWindows GetFocused GetWindowsInDir GetLayoutMode GetLoc GetSize GetTagIds GetTitle GetAppId "
         "SetFocused SetMaximized SetFullscreen SetFloating Close Raise "
         "MoveToOutput MoveGrab ResizeGrab MoveToTag"
     ),
-    "pinnacle.output.v1.OutputService": "GetOutputs GetEnabled Focus",
+    "pinnacle.output.v1.OutputService": "GetOutputs GetEnabled Focus GetOutputFocused GetOutputLoc GetLogicalSize",
     "pinnacle.process.v1.ProcessService": "Spawn WaitOnSpawn",
     "pinnacle.tag.v1.TagService": "Add SetActive GetOutputName GetActive",
     "pinnacle.layout.v1.LayoutService": "Layout",
-    "pinnacle.signal.v1.SignalService": "OutputConnect",
+    "pinnacle.signal.v1.SignalService": "OutputConnect OutputPointerEnter InputDeviceAdded",
+}
+METHODS = {
+    "GetWindows": "Get",
+    "GetOutputs": "Get",
+    "GetOutputFocused": "GetFocused",
+    "GetOutputLoc": "GetLoc",
 }
 PATHS = {
-    name: f"/{service}/{'Get' if name in ('GetWindows', 'GetOutputs') else name}"
+    name: f"/{service}/{METHODS.get(name, name)}"
     for service, names in SERVICES.items()
     for name in names.split()
 }
