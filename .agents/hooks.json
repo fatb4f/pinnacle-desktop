@@ -1,0 +1,44 @@
+{
+  "swarm-fanout-and-read-gate": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "python3 ./hooks/swarm_guard.py pre-subagent",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "invoke_subagent|define_subagent|swarm"
+      },
+      {
+        "hooks": [
+          {
+            "command": "python3 ./hooks/swarm_guard.py pre-read",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "read_file"
+      }
+    ]
+  },
+  "swarm-ledger-stop": {
+    "Stop": [
+      {
+        "command": "python3 ./hooks/swarm_guard.py stop",
+        "timeout": 5,
+        "type": "command"
+      }
+    ]
+  },
+  "swarm-model-and-step-gate": {
+    "PreInvocation": [
+      {
+        "command": "python3 ./hooks/swarm_guard.py pre-invocation",
+        "timeout": 5,
+        "type": "command"
+      }
+    ]
+  }
+}
