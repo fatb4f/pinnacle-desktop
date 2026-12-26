@@ -118,11 +118,11 @@ mod tests {
         let p = Profile::read(DESKTOP).unwrap();
         let (tx, rx) = p.action_queue();
         for _ in 0..p.telemetry.capacity {
-            assert!(tx.record(Action::Overview));
+            assert!(tx.record(Action::Terminal));
         }
         assert!(!tx.record(Action::Close));
-        assert_eq!(rx.try_recv(), Ok(Action::Overview));
-        assert!(tx.record(Action::Launcher));
+        assert_eq!(rx.try_recv(), Ok(Action::Terminal));
+        assert!(tx.record(Action::Float));
         drop(rx);
         assert!(!tx.record(Action::Maximize));
     }

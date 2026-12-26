@@ -21,6 +21,7 @@ fn modifiers(mods: &str, backend: Backend) -> Result<Mod, &'static str> {
         "mod" => Ok(primary),
         "mod+shift" => Ok(primary | Mod::SHIFT),
         "mod+ctrl" => Ok(primary | Mod::CTRL),
+        "shift" => Ok(Mod::SHIFT),
         _ => Err("unknown modifiers"),
     }
 }

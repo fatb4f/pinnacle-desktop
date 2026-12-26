@@ -4,40 +4,112 @@
         "version": "0.2.4",
         "rustApi": "0.2.0",
         "actions": {
-            "FocusLeft": {
-                "group": "Focus",
-                "capability": "windows",
-                "description": "Focus Left"
-            },
-            "FocusRight": {
-                "group": "Focus",
-                "capability": "windows",
-                "description": "Focus Right"
-            },
-            "FocusUp": {
-                "group": "Focus",
-                "capability": "windows",
-                "description": "Focus Up"
-            },
-            "FocusDown": {
-                "group": "Focus",
-                "capability": "windows",
-                "description": "Focus Down"
-            },
             "Terminal": {
                 "group": "Apps",
                 "capability": "terminal",
                 "description": "Open WezTerm"
             },
-            "Launcher": {
+            "Passage": {
                 "group": "Apps",
-                "capability": "launcher",
-                "description": "Launch an application"
+                "capability": "credentials",
+                "description": "Pick a password from Passage",
+                "exec": {
+                    "kind": "app2unit",
+                    "slice": "a",
+                    "homeRelative": ".local/bin/passage-fuzzel",
+                    "args": []
+                }
             },
-            "Overview": {
+            "WifiMenu": {
                 "group": "Apps",
-                "capability": "overview",
-                "description": "Pick a visible window"
+                "capability": "connectivity",
+                "description": "Wi-Fi quick menu",
+                "exec": {
+                    "kind": "app2unit",
+                    "slice": "a",
+                    "argv": [
+                        "/usr/bin/iwmenu",
+                        "-l",
+                        "fuzzel"
+                    ]
+                }
+            },
+            "WifiTui": {
+                "group": "Apps",
+                "capability": "connectivity",
+                "description": "Wi-Fi TUI (impala)",
+                "exec": {
+                    "kind": "wezterm-tui",
+                    "slice": "a",
+                    "argv": [
+                        "/usr/bin/impala"
+                    ]
+                }
+            },
+            "BluetoothMenu": {
+                "group": "Apps",
+                "capability": "connectivity",
+                "description": "Bluetooth quick menu",
+                "exec": {
+                    "kind": "app2unit",
+                    "slice": "a",
+                    "argv": [
+                        "/usr/bin/bzmenu",
+                        "-l",
+                        "fuzzel"
+                    ]
+                }
+            },
+            "BluetoothTui": {
+                "group": "Apps",
+                "capability": "connectivity",
+                "description": "Bluetooth TUI (bluetui)",
+                "exec": {
+                    "kind": "wezterm-tui",
+                    "slice": "a",
+                    "argv": [
+                        "/usr/bin/bluetui"
+                    ]
+                }
+            },
+            "AudioMenu": {
+                "group": "Apps",
+                "capability": "connectivity",
+                "description": "Audio quick menu",
+                "exec": {
+                    "kind": "app2unit",
+                    "slice": "a",
+                    "argv": [
+                        "/usr/bin/pwmenu",
+                        "-l",
+                        "fuzzel"
+                    ]
+                }
+            },
+            "AudioTui": {
+                "group": "Apps",
+                "capability": "connectivity",
+                "description": "Audio mixer TUI (wiremix)",
+                "exec": {
+                    "kind": "wezterm-tui",
+                    "slice": "a",
+                    "argv": [
+                        "/usr/bin/wiremix"
+                    ]
+                }
+            },
+            "VpnTui": {
+                "group": "Apps",
+                "capability": "connectivity",
+                "description": "WireGuard VPN TUI",
+                "exec": {
+                    "kind": "wezterm-tui",
+                    "slice": "a",
+                    "argv": [
+                        "/usr/bin/sudo",
+                        "/usr/bin/tui-wireguard"
+                    ]
+                }
             },
             "Close": {
                 "group": "Window",
@@ -69,15 +141,25 @@
                 "capability": "windows",
                 "description": "Resize window"
             },
+            "FocusInternal": {
+                "group": "Output",
+                "capability": "outputs",
+                "description": "Focus internal display"
+            },
+            "FocusExternal": {
+                "group": "Output",
+                "capability": "outputs",
+                "description": "Focus external display"
+            },
             "MoveInternal": {
                 "group": "Output",
                 "capability": "outputs",
-                "description": "Move and follow to internal display"
+                "description": "Send pane or window to internal display"
             },
             "MoveExternal": {
                 "group": "Output",
                 "capability": "outputs",
-                "description": "Move and follow to external display"
+                "description": "Send pane or window to external display"
             },
             "BrightnessUp": {
                 "group": "Hardware",
@@ -128,6 +210,26 @@
                 "group": "Session",
                 "capability": "config",
                 "description": "Quit Pinnacle"
+            },
+            "FocusLeft": {
+                "group": "Focus",
+                "capability": "windows",
+                "description": "Focus Left"
+            },
+            "FocusRight": {
+                "group": "Focus",
+                "capability": "windows",
+                "description": "Focus Right"
+            },
+            "FocusUp": {
+                "group": "Focus",
+                "capability": "windows",
+                "description": "Focus Up"
+            },
+            "FocusDown": {
+                "group": "Focus",
+                "capability": "windows",
+                "description": "Focus Down"
             }
         },
         "binds": {
@@ -141,7 +243,8 @@
                 "Session"
             ],
             "layers": [
-                "default"
+                "default",
+                "system"
             ],
             "keys": [
                 {
@@ -151,16 +254,52 @@
                     "action": "Terminal"
                 },
                 {
-                    "key": "space",
+                    "action": "Passage",
+                    "key": "p",
                     "layer": "default",
-                    "mods": "mod",
-                    "action": "Launcher"
+                    "mods": "mod"
                 },
                 {
-                    "key": "o",
-                    "layer": "default",
-                    "mods": "mod",
-                    "action": "Overview"
+                    "action": "WifiMenu",
+                    "key": "w",
+                    "layer": "system",
+                    "mods": "none"
+                },
+                {
+                    "action": "WifiTui",
+                    "key": "w",
+                    "layer": "system",
+                    "mods": "shift"
+                },
+                {
+                    "action": "BluetoothMenu",
+                    "key": "b",
+                    "layer": "system",
+                    "mods": "none"
+                },
+                {
+                    "action": "BluetoothTui",
+                    "key": "b",
+                    "layer": "system",
+                    "mods": "shift"
+                },
+                {
+                    "action": "AudioMenu",
+                    "key": "a",
+                    "layer": "system",
+                    "mods": "none"
+                },
+                {
+                    "action": "AudioTui",
+                    "key": "a",
+                    "layer": "system",
+                    "mods": "shift"
+                },
+                {
+                    "action": "VpnTui",
+                    "key": "v",
+                    "layer": "system",
+                    "mods": "none"
                 },
                 {
                     "key": "q",
@@ -209,6 +348,18 @@
                     "layer": "default",
                     "mods": "mod",
                     "action": "FocusDown"
+                },
+                {
+                    "key": "h",
+                    "layer": "default",
+                    "mods": "mod",
+                    "action": "FocusInternal"
+                },
+                {
+                    "key": "l",
+                    "layer": "default",
+                    "mods": "mod",
+                    "action": "FocusExternal"
                 },
                 {
                     "key": "h",
@@ -265,6 +416,19 @@
                     "action": "Mute"
                 },
                 {
+                    "layer": "default",
+                    "mods": "mod",
+                    "key": "s",
+                    "action": "EnterLayer",
+                    "target": "system"
+                },
+                {
+                    "layer": "system",
+                    "key": "Escape",
+                    "mods": "none",
+                    "action": "ExitLayer"
+                },
+                {
                     "key": "r",
                     "layer": "default",
                     "mods": "mod+ctrl",
@@ -282,6 +446,20 @@
             "source": "keyboard",
             "missingTarget": "stay",
             "directional": "same-output",
+            "monitor": "explicit-output",
+            "pointer": {
+                "follow": "verified-output-focus",
+                "motion": "preserve-local-position",
+                "unavailable": "focus-only",
+                "backend": "tty",
+                "device": {
+                    "name": "keyd virtual pointer",
+                    "vendor": 4012,
+                    "product": 6878,
+                    "acceleration": "flat",
+                    "accelSpeed": 0.0
+                }
+            },
             "overview": "visible-across-outputs",
             "selection": "raise-and-focus",
             "move": "follow-verified-destination"
@@ -391,6 +569,34 @@
                     "response": "google.protobuf.Empty",
                     "path": "/pinnacle.input.v1.InputService/MousebindOnPress",
                     "request": "pinnacle.input.v1.MousebindOnPressRequest",
+                    "clientStreaming": false,
+                    "serverStreaming": false
+                },
+                "GetDevices": {
+                    "response": "pinnacle.input.v1.GetDevicesResponse",
+                    "path": "/pinnacle.input.v1.InputService/GetDevices",
+                    "request": "pinnacle.input.v1.GetDevicesRequest",
+                    "clientStreaming": false,
+                    "serverStreaming": false
+                },
+                "GetDeviceInfo": {
+                    "response": "pinnacle.input.v1.GetDeviceInfoResponse",
+                    "path": "/pinnacle.input.v1.InputService/GetDeviceInfo",
+                    "request": "pinnacle.input.v1.GetDeviceInfoRequest",
+                    "clientStreaming": false,
+                    "serverStreaming": false
+                },
+                "GetDeviceCapabilities": {
+                    "response": "pinnacle.input.v1.GetDeviceCapabilitiesResponse",
+                    "path": "/pinnacle.input.v1.InputService/GetDeviceCapabilities",
+                    "request": "pinnacle.input.v1.GetDeviceCapabilitiesRequest",
+                    "clientStreaming": false,
+                    "serverStreaming": false
+                },
+                "SetDeviceLibinputSetting": {
+                    "response": "google.protobuf.Empty",
+                    "path": "/pinnacle.input.v1.InputService/SetDeviceLibinputSetting",
+                    "request": "pinnacle.input.v1.SetDeviceLibinputSettingRequest",
                     "clientStreaming": false,
                     "serverStreaming": false
                 },
@@ -548,6 +754,27 @@
                     "clientStreaming": false,
                     "serverStreaming": false
                 },
+                "GetOutputFocused": {
+                    "response": "pinnacle.output.v1.GetFocusedResponse",
+                    "path": "/pinnacle.output.v1.OutputService/GetFocused",
+                    "request": "pinnacle.output.v1.GetFocusedRequest",
+                    "clientStreaming": false,
+                    "serverStreaming": false
+                },
+                "GetOutputLoc": {
+                    "response": "pinnacle.output.v1.GetLocResponse",
+                    "path": "/pinnacle.output.v1.OutputService/GetLoc",
+                    "request": "pinnacle.output.v1.GetLocRequest",
+                    "clientStreaming": false,
+                    "serverStreaming": false
+                },
+                "GetLogicalSize": {
+                    "response": "pinnacle.output.v1.GetLogicalSizeResponse",
+                    "path": "/pinnacle.output.v1.OutputService/GetLogicalSize",
+                    "request": "pinnacle.output.v1.GetLogicalSizeRequest",
+                    "clientStreaming": false,
+                    "serverStreaming": false
+                },
                 "Spawn": {
                     "response": "pinnacle.process.v1.SpawnResponse",
                     "path": "/pinnacle.process.v1.ProcessService/Spawn",
@@ -603,6 +830,20 @@
                     "request": "pinnacle.signal.v1.OutputConnectRequest",
                     "clientStreaming": true,
                     "serverStreaming": true
+                },
+                "OutputPointerEnter": {
+                    "response": "pinnacle.signal.v1.OutputPointerEnterResponse",
+                    "path": "/pinnacle.signal.v1.SignalService/OutputPointerEnter",
+                    "request": "pinnacle.signal.v1.OutputPointerEnterRequest",
+                    "clientStreaming": true,
+                    "serverStreaming": true
+                },
+                "InputDeviceAdded": {
+                    "response": "pinnacle.signal.v1.InputDeviceAddedResponse",
+                    "path": "/pinnacle.signal.v1.SignalService/InputDeviceAdded",
+                    "request": "pinnacle.signal.v1.InputDeviceAddedRequest",
+                    "clientStreaming": true,
+                    "serverStreaming": true
                 }
             }
         },
@@ -610,6 +851,7 @@
             "osd": {
                 "owner": "pinnacle",
                 "lifecycle": "on-demand",
+                "kind": "osd",
                 "homeRelative": ".local/bin/session",
                 "args": [
                     "osd"
@@ -618,19 +860,11 @@
             "terminal": {
                 "owner": "pinnacle",
                 "lifecycle": "on-demand",
+                "kind": "app2unit",
+                "slice": "a",
                 "argv": [
-                    "wezterm",
-                    "--config",
-                    "enable_tab_bar=false",
-                    "start",
-                    "--always-new-process"
-                ]
-            },
-            "launcher": {
-                "owner": "pinnacle",
-                "lifecycle": "on-demand",
-                "argv": [
-                    "fuzzel"
+                    "/usr/bin/wezterm",
+                    "start"
                 ]
             },
             "mako": {
@@ -652,8 +886,8 @@
             "capabilities": {
                 "osd": "osd",
                 "terminal": "terminal",
-                "launcher": "launcher",
-                "overview": "launcher",
+                "credentials": "external",
+                "connectivity": "external",
                 "windows": "WindowService",
                 "outputs": "OutputService",
                 "layers": "InputService",

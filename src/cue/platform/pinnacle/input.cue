@@ -18,13 +18,13 @@ package pinnacle
 #Keyboard:  =~"^[a-z]$" | "Escape" | "space" | "Return" | "Left" | "Right" | "Up" | "Down"
 #Binding: {
 	layer:  #LayerName
-	mods:   "mod" | "mod+shift" | "mod+ctrl" | "none"
+	mods:   "mod" | "mod+shift" | "mod+ctrl" | "shift" | "none"
 	action: or([for name, _ in #Actions {name}])
 	if action == "MoveGrab" {key: "btn_left"}
 	if action == "ResizeGrab" {key: "btn_right"}
 	if #Actions[action].capability == "osd" {key: #Hardware, mods: "none"}
 	if action != "MoveGrab" && action != "ResizeGrab" && #Actions[action].capability != "osd" {key: #Keyboard}
-	if layer == "default" && #Actions[action].capability != "osd" {mods: !="none"}
+	if layer == "default" && #Actions[action].capability != "osd" {mods: !="none" & !="shift"}
 	if action == "EnterLayer" {
 		layer:  "default"
 		target: #LayerName & !="default"

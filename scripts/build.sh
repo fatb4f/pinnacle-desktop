@@ -14,6 +14,6 @@ cargo test --manifest-path crates/signal-contract/Cargo.toml --locked
 python tests/check_desktop.py
 python tests/check_contract.py
 python -m unittest discover -s tests -p test_demo.py
-luac -p generated/desktop.lua
-lua tests/check_focus.lua
+cargo test --manifest-path crates/pinnacle-config/Cargo.toml --locked --offline
+cargo build --release --manifest-path crates/pinnacle-config/Cargo.toml --locked --offline
 python -I .admin/contracts/tree/check.py

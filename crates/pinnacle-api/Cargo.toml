@@ -1,0 +1,33 @@
+[package]
+name = "pinnacle-api"
+version = "0.2.0"
+edition = "2024"
+authors = ["Ottatop <ottatop1227@gmail.com>"]
+description = "The Rust configuration library for Pinnacle"
+license = "MPL-2.0"
+repository = "https://github.com/pinnacle-comp/pinnacle/"
+keywords = ["compositor", "pinnacle", "api", "config"]
+categories = ["api-bindings", "config"]
+rust-version = "1.88"
+
+[dependencies]
+bitflags = "2.10.0"
+futures = "0.3.31"
+hyper-util = { version = "0.1.19", features = ["tokio"] }
+indexmap = "2.13.0"
+num_enum = "0.7.5"
+passfd = "0.1.6"
+pinnacle-api-defs = { path = "../pinnacle-api-defs" }
+tokio = { version = "1.49.0", features = ["macros", "rt-multi-thread", "net", "process"] }
+tokio-stream = { version = "0.1.18", features = ["net"] }
+tonic = "0.13.1"
+tower = { version = "0.5.3", features = ["util"] }
+xkbcommon = "0.9.0"
+
+[features]
+default = []
+
+[lints.clippy]
+too_many_arguments = "allow"
+type_complexity = "allow"
+result_large_err = "allow"

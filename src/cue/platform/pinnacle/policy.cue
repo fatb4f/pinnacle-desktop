@@ -16,9 +16,12 @@ import "list"
 	_uniqueUnits:  true & list.UniqueItems([for _, p in processes if p.owner == "systemd" {p.unit}])
 	_capabilities: [for k, _ in session.capabilities {k}]
 	_serviceNames: [for s in _services {s.service}]
-	_providers: [for _, provider in session.capabilities {
-		if !list.Contains(_serviceNames, provider) {
+	_providers: [for cap, provider in session.capabilities {
+		if !list.Contains(_serviceNames, provider) && provider != "external" {
 			owner: "pinnacle" & processes[provider].owner
+		}
+		if provider == "external" {
+			hasAction: >=1 & len([for _, a in actions if a.capability == cap {1}])
 		}
 	}]
 	_actions: {
@@ -43,7 +46,7 @@ import "list"
 		entry: >=1 & len([for b in keys if b.action == "EnterLayer" if b.target == name {1}])
 		exit:  1 & len([for b in keys if b.layer == name && b.action == "ExitLayer" {1}])
 	}]
-	_essential: [for id in ["Terminal", "Launcher", "Overview", "Maximize", "Fullscreen", "Quit", "Reload"] {
+	_essential: [for id in ["Terminal", "Maximize", "Fullscreen", "Quit", "Reload"] {
 		1 & len([for b in keys if b.layer == "default" && b.action == id {1}])
 	}]
 }

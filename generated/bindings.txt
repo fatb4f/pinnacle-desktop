@@ -1,8 +1,14 @@
 Layer            | Key or button            | Group    | Action
 -----------------+--------------------------+----------+-------------------------------------
 default          | Super+Return             | Apps     | Open WezTerm
-default          | Super+Space              | Apps     | Launch an application
-default          | Super+o                  | Apps     | Pick a visible window
+default          | Super+p                  | Apps     | Pick a password from Passage
+system           | w                        | Apps     | Wi-Fi quick menu
+system           | Shift+w                  | Apps     | Wi-Fi TUI (impala)
+system           | b                        | Apps     | Bluetooth quick menu
+system           | Shift+b                  | Apps     | Bluetooth TUI (bluetui)
+system           | a                        | Apps     | Audio quick menu
+system           | Shift+a                  | Apps     | Audio mixer TUI (wiremix)
+system           | v                        | Apps     | WireGuard VPN TUI
 default          | Super+q                  | Window   | Close focused window
 default          | Super+v                  | Window   | Toggle floating
 default          | Super+f                  | Window   | Toggle maximized
@@ -11,8 +17,10 @@ default          | Super+Left               | Focus    | Focus Left
 default          | Super+Right              | Focus    | Focus Right
 default          | Super+Up                 | Focus    | Focus Up
 default          | Super+Down               | Focus    | Focus Down
-default          | Super+Shift+h            | Output   | Move and follow to internal display
-default          | Super+Shift+l            | Output   | Move and follow to external display
+default          | Super+h                  | Output   | Focus internal display
+default          | Super+l                  | Output   | Focus external display
+default          | Super+Shift+h            | Output   | Send pane or window to internal display
+default          | Super+Shift+l            | Output   | Send pane or window to external display
 default          | Super+Mouse1             | Window   | Drag window
 default          | Super+Mouse3             | Window   | Resize window
 default          | XF86MonBrightnessUp      | Hardware | Increase brightness
@@ -20,6 +28,8 @@ default          | XF86MonBrightnessDown    | Hardware | Decrease brightness
 default          | XF86AudioRaiseVolume     | Hardware | Increase volume
 default          | XF86AudioLowerVolume     | Hardware | Decrease volume
 default          | XF86AudioMute            | Hardware | Toggle mute
+default          | Super+s                  | Layer    | Enter bind layer system
+system           | Escape                   | Layer    | Return to default
 default          | Super+Ctrl+r             | Session  | Reload configuration
 default          | Super+Shift+e            | Session  | Quit Pinnacle
 
