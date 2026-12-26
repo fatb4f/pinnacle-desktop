@@ -38,7 +38,7 @@ Print the bindings with `cat generated/bindings.txt` or render the projection di
 
 - Super+Return opens WezTerm through app2unit. Super+P picks a password from Passage. Super+S enters the `system` layer. Its keys launch connectivity menus (w, b, a) or TUIs (Shift+w, Shift+b, Shift+a, v) and return to the default layer. TUIs split the focused WezTerm pane when its title carries a `[wez:<win>:<pane>:<1|n>]` marker.
 - Super+F maximizes, Super+Shift+F toggles fullscreen, Super+V floats and Super+Q closes. WezTerm also uses Super+F and Super+V by default. Use Ctrl+Shift+F for search and Ctrl+Shift+V for paste. Pane navigation remains in WezTerm.
-- Super+arrows selects the first eligible window on the current output. Super+Shift+H and Super+Shift+L send the focused pane or window to eDP-1 and HDMI-A-1 and follow only after verifying arrival. Super+left and right mouse buttons drag and resize.
+- Super+arrows selects the first eligible window on the current output. Super+H and Super+L focus eDP-1 and HDMI-A-1 and carry the pointer after verifying output focus (preserving local position on the `tty` backend). Super+Shift+H and Super+Shift+L send the focused pane or window to eDP-1 and HDMI-A-1 and follow only after verifying arrival. Super+left and right mouse buttons drag and resize.
 - Brightness, volume and mute keysyms invoke the existing `$HOME/.local/bin/session osd` helper. It uses brightnessctl or wpctl, then notify-send for Mako. OpenTelemetry remains outside that path. Physical top-row mapping is the responsibility of keyd. The profile leaves F1–F10 available to applications.
 - Reload with Super+Ctrl+R and quit with Super+Shift+E. Pinnacle treats these as global built-ins. Start in the default layer. Future modes require an entry from default and an unmodified Escape exit.
 
@@ -62,7 +62,7 @@ The normal build runs `python tests/check_contract.py` to check the serialized p
     python tests/check_pinnacle_wire.py "$PINNACLE_SOURCE"
     tests/check-pinnacle-api.sh "$PINNACLE_SOURCE"
 
-The first command compares 43 signatures to a descriptor built in a temporary directory. The second compiles the Rust registration bridge and API probe offline using the supplied lockfile with Snowcap disabled. It needs bubblewrap, protoc, a populated Cargo cache and the Rust toolchain.
+The first command compares 52 signatures to a descriptor built in a temporary directory. The second compiles the Rust registration bridge and API probe offline using the supplied lockfile with Snowcap disabled. It needs bubblewrap, protoc, a populated Cargo cache and the Rust toolchain.
 
 ## Reproduce
 

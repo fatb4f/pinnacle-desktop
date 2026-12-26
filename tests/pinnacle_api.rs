@@ -7,13 +7,17 @@ include!("../generated/pinnacle.rs");
 mod register;
 
 use pinnacle_api::{
-    input::{self, Bind, BindInfoKind, Keysym, Mod, MouseButton, libinput},
+    input::{
+        self, Bind, BindInfoKind, Keysym, Mod, MouseButton,
+        libinput::{self, AccelProfile, Capability},
+    },
     layout::{self, LayoutGenerator, LayoutResponse, generators::MasterStack},
     output,
     pinnacle::{self, Backend},
     process::{Child, Command, ExitInfo},
+    signal::OutputSignal,
     tag,
-    util::Direction,
+    util::{Direction, Point, Size},
     window,
 };
 use pinnacle_api_defs::pinnacle::input::v1::{
@@ -53,7 +57,18 @@ fn input_configuration() {
         if dev.device_type().is_touchpad() {
             dev.set_natural_scroll(true);
         }
+        let _: (String, u32, u32, Capability) =
+            (dev.name(), dev.vendor_id(), dev.product_id(), dev.capabilities());
+        if dev.capabilities().contains(Capability::POINTER)
+            && !dev.capabilities().contains(Capability::KEYBOARD)
+        {
+            dev.set_accel_profile(AccelProfile::Flat);
+            dev.set_accel_speed(0.0);
+        }
     });
+    let _enter = output::connect_signal(OutputSignal::PointerEnter(Box::new(|out| {
+        let _: (bool, Option<Point>, Option<Size>) = (out.focused(), out.loc(), out.logical_size());
+    })));
     // Probe the opt-in API independently. The profile opts no callback into locked operation.
     input::keybind(Mod::empty(), Keysym::XF86_AudioMute)
         .allow_when_locked()

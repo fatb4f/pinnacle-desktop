@@ -153,6 +153,16 @@
                             "capability": "windows",
                             "description": "Resize window"
                         },
+                        "FocusInternal": {
+                            "group": "Output",
+                            "capability": "outputs",
+                            "description": "Focus internal display"
+                        },
+                        "FocusExternal": {
+                            "group": "Output",
+                            "capability": "outputs",
+                            "description": "Focus external display"
+                        },
                         "MoveInternal": {
                             "group": "Output",
                             "capability": "outputs",
@@ -354,6 +364,18 @@
                             {
                                 "key": "h",
                                 "layer": "default",
+                                "mods": "mod",
+                                "action": "FocusInternal"
+                            },
+                            {
+                                "key": "l",
+                                "layer": "default",
+                                "mods": "mod",
+                                "action": "FocusExternal"
+                            },
+                            {
+                                "key": "h",
+                                "layer": "default",
                                 "mods": "mod+shift",
                                 "action": "MoveInternal"
                             },
@@ -436,6 +458,20 @@
                         "source": "keyboard",
                         "missingTarget": "stay",
                         "directional": "same-output",
+                        "monitor": "explicit-output",
+                        "pointer": {
+                            "follow": "verified-output-focus",
+                            "motion": "preserve-local-position",
+                            "unavailable": "focus-only",
+                            "backend": "tty",
+                            "device": {
+                                "name": "keyd virtual pointer",
+                                "vendor": 4012,
+                                "product": 6878,
+                                "acceleration": "flat",
+                                "accelSpeed": 0.0
+                            }
+                        },
                         "overview": "visible-across-outputs",
                         "selection": "raise-and-focus",
                         "move": "follow-verified-destination"
@@ -545,6 +581,34 @@
                                 "response": "google.protobuf.Empty",
                                 "path": "/pinnacle.input.v1.InputService/MousebindOnPress",
                                 "request": "pinnacle.input.v1.MousebindOnPressRequest",
+                                "clientStreaming": false,
+                                "serverStreaming": false
+                            },
+                            "GetDevices": {
+                                "response": "pinnacle.input.v1.GetDevicesResponse",
+                                "path": "/pinnacle.input.v1.InputService/GetDevices",
+                                "request": "pinnacle.input.v1.GetDevicesRequest",
+                                "clientStreaming": false,
+                                "serverStreaming": false
+                            },
+                            "GetDeviceInfo": {
+                                "response": "pinnacle.input.v1.GetDeviceInfoResponse",
+                                "path": "/pinnacle.input.v1.InputService/GetDeviceInfo",
+                                "request": "pinnacle.input.v1.GetDeviceInfoRequest",
+                                "clientStreaming": false,
+                                "serverStreaming": false
+                            },
+                            "GetDeviceCapabilities": {
+                                "response": "pinnacle.input.v1.GetDeviceCapabilitiesResponse",
+                                "path": "/pinnacle.input.v1.InputService/GetDeviceCapabilities",
+                                "request": "pinnacle.input.v1.GetDeviceCapabilitiesRequest",
+                                "clientStreaming": false,
+                                "serverStreaming": false
+                            },
+                            "SetDeviceLibinputSetting": {
+                                "response": "google.protobuf.Empty",
+                                "path": "/pinnacle.input.v1.InputService/SetDeviceLibinputSetting",
+                                "request": "pinnacle.input.v1.SetDeviceLibinputSettingRequest",
                                 "clientStreaming": false,
                                 "serverStreaming": false
                             },
@@ -702,6 +766,27 @@
                                 "clientStreaming": false,
                                 "serverStreaming": false
                             },
+                            "GetOutputFocused": {
+                                "response": "pinnacle.output.v1.GetFocusedResponse",
+                                "path": "/pinnacle.output.v1.OutputService/GetFocused",
+                                "request": "pinnacle.output.v1.GetFocusedRequest",
+                                "clientStreaming": false,
+                                "serverStreaming": false
+                            },
+                            "GetOutputLoc": {
+                                "response": "pinnacle.output.v1.GetLocResponse",
+                                "path": "/pinnacle.output.v1.OutputService/GetLoc",
+                                "request": "pinnacle.output.v1.GetLocRequest",
+                                "clientStreaming": false,
+                                "serverStreaming": false
+                            },
+                            "GetLogicalSize": {
+                                "response": "pinnacle.output.v1.GetLogicalSizeResponse",
+                                "path": "/pinnacle.output.v1.OutputService/GetLogicalSize",
+                                "request": "pinnacle.output.v1.GetLogicalSizeRequest",
+                                "clientStreaming": false,
+                                "serverStreaming": false
+                            },
                             "Spawn": {
                                 "response": "pinnacle.process.v1.SpawnResponse",
                                 "path": "/pinnacle.process.v1.ProcessService/Spawn",
@@ -755,6 +840,20 @@
                                 "response": "pinnacle.signal.v1.OutputConnectResponse",
                                 "path": "/pinnacle.signal.v1.SignalService/OutputConnect",
                                 "request": "pinnacle.signal.v1.OutputConnectRequest",
+                                "clientStreaming": true,
+                                "serverStreaming": true
+                            },
+                            "OutputPointerEnter": {
+                                "response": "pinnacle.signal.v1.OutputPointerEnterResponse",
+                                "path": "/pinnacle.signal.v1.SignalService/OutputPointerEnter",
+                                "request": "pinnacle.signal.v1.OutputPointerEnterRequest",
+                                "clientStreaming": true,
+                                "serverStreaming": true
+                            },
+                            "InputDeviceAdded": {
+                                "response": "pinnacle.signal.v1.InputDeviceAddedResponse",
+                                "path": "/pinnacle.signal.v1.SignalService/InputDeviceAdded",
+                                "request": "pinnacle.signal.v1.InputDeviceAddedRequest",
                                 "clientStreaming": true,
                                 "serverStreaming": true
                             }
@@ -1029,6 +1128,16 @@
                         "capability": "windows",
                         "description": "Resize window"
                     },
+                    "FocusInternal": {
+                        "group": "Output",
+                        "capability": "outputs",
+                        "description": "Focus internal display"
+                    },
+                    "FocusExternal": {
+                        "group": "Output",
+                        "capability": "outputs",
+                        "description": "Focus external display"
+                    },
                     "MoveInternal": {
                         "group": "Output",
                         "capability": "outputs",
@@ -1230,6 +1339,18 @@
                         {
                             "key": "h",
                             "layer": "default",
+                            "mods": "mod",
+                            "action": "FocusInternal"
+                        },
+                        {
+                            "key": "l",
+                            "layer": "default",
+                            "mods": "mod",
+                            "action": "FocusExternal"
+                        },
+                        {
+                            "key": "h",
+                            "layer": "default",
                             "mods": "mod+shift",
                             "action": "MoveInternal"
                         },
@@ -1312,6 +1433,20 @@
                     "source": "keyboard",
                     "missingTarget": "stay",
                     "directional": "same-output",
+                    "monitor": "explicit-output",
+                    "pointer": {
+                        "follow": "verified-output-focus",
+                        "motion": "preserve-local-position",
+                        "unavailable": "focus-only",
+                        "backend": "tty",
+                        "device": {
+                            "name": "keyd virtual pointer",
+                            "vendor": 4012,
+                            "product": 6878,
+                            "acceleration": "flat",
+                            "accelSpeed": 0.0
+                        }
+                    },
                     "overview": "visible-across-outputs",
                     "selection": "raise-and-focus",
                     "move": "follow-verified-destination"
@@ -1421,6 +1556,34 @@
                             "response": "google.protobuf.Empty",
                             "path": "/pinnacle.input.v1.InputService/MousebindOnPress",
                             "request": "pinnacle.input.v1.MousebindOnPressRequest",
+                            "clientStreaming": false,
+                            "serverStreaming": false
+                        },
+                        "GetDevices": {
+                            "response": "pinnacle.input.v1.GetDevicesResponse",
+                            "path": "/pinnacle.input.v1.InputService/GetDevices",
+                            "request": "pinnacle.input.v1.GetDevicesRequest",
+                            "clientStreaming": false,
+                            "serverStreaming": false
+                        },
+                        "GetDeviceInfo": {
+                            "response": "pinnacle.input.v1.GetDeviceInfoResponse",
+                            "path": "/pinnacle.input.v1.InputService/GetDeviceInfo",
+                            "request": "pinnacle.input.v1.GetDeviceInfoRequest",
+                            "clientStreaming": false,
+                            "serverStreaming": false
+                        },
+                        "GetDeviceCapabilities": {
+                            "response": "pinnacle.input.v1.GetDeviceCapabilitiesResponse",
+                            "path": "/pinnacle.input.v1.InputService/GetDeviceCapabilities",
+                            "request": "pinnacle.input.v1.GetDeviceCapabilitiesRequest",
+                            "clientStreaming": false,
+                            "serverStreaming": false
+                        },
+                        "SetDeviceLibinputSetting": {
+                            "response": "google.protobuf.Empty",
+                            "path": "/pinnacle.input.v1.InputService/SetDeviceLibinputSetting",
+                            "request": "pinnacle.input.v1.SetDeviceLibinputSettingRequest",
                             "clientStreaming": false,
                             "serverStreaming": false
                         },
@@ -1578,6 +1741,27 @@
                             "clientStreaming": false,
                             "serverStreaming": false
                         },
+                        "GetOutputFocused": {
+                            "response": "pinnacle.output.v1.GetFocusedResponse",
+                            "path": "/pinnacle.output.v1.OutputService/GetFocused",
+                            "request": "pinnacle.output.v1.GetFocusedRequest",
+                            "clientStreaming": false,
+                            "serverStreaming": false
+                        },
+                        "GetOutputLoc": {
+                            "response": "pinnacle.output.v1.GetLocResponse",
+                            "path": "/pinnacle.output.v1.OutputService/GetLoc",
+                            "request": "pinnacle.output.v1.GetLocRequest",
+                            "clientStreaming": false,
+                            "serverStreaming": false
+                        },
+                        "GetLogicalSize": {
+                            "response": "pinnacle.output.v1.GetLogicalSizeResponse",
+                            "path": "/pinnacle.output.v1.OutputService/GetLogicalSize",
+                            "request": "pinnacle.output.v1.GetLogicalSizeRequest",
+                            "clientStreaming": false,
+                            "serverStreaming": false
+                        },
                         "Spawn": {
                             "response": "pinnacle.process.v1.SpawnResponse",
                             "path": "/pinnacle.process.v1.ProcessService/Spawn",
@@ -1631,6 +1815,20 @@
                             "response": "pinnacle.signal.v1.OutputConnectResponse",
                             "path": "/pinnacle.signal.v1.SignalService/OutputConnect",
                             "request": "pinnacle.signal.v1.OutputConnectRequest",
+                            "clientStreaming": true,
+                            "serverStreaming": true
+                        },
+                        "OutputPointerEnter": {
+                            "response": "pinnacle.signal.v1.OutputPointerEnterResponse",
+                            "path": "/pinnacle.signal.v1.SignalService/OutputPointerEnter",
+                            "request": "pinnacle.signal.v1.OutputPointerEnterRequest",
+                            "clientStreaming": true,
+                            "serverStreaming": true
+                        },
+                        "InputDeviceAdded": {
+                            "response": "pinnacle.signal.v1.InputDeviceAddedResponse",
+                            "path": "/pinnacle.signal.v1.SignalService/InputDeviceAdded",
+                            "request": "pinnacle.signal.v1.InputDeviceAddedRequest",
                             "clientStreaming": true,
                             "serverStreaming": true
                         }
@@ -1730,7 +1928,7 @@
         },
         "generated/bindings.txt": {
             "encoding": "text",
-            "contents": "Layer            | Key or button            | Group    | Action\n-----------------+--------------------------+----------+-------------------------------------\ndefault          | Super+Return             | Apps     | Open WezTerm\ndefault          | Super+p                  | Apps     | Pick a password from Passage\nsystem           | w                        | Apps     | Wi-Fi quick menu\nsystem           | Shift+w                  | Apps     | Wi-Fi TUI (impala)\nsystem           | b                        | Apps     | Bluetooth quick menu\nsystem           | Shift+b                  | Apps     | Bluetooth TUI (bluetui)\nsystem           | a                        | Apps     | Audio quick menu\nsystem           | Shift+a                  | Apps     | Audio mixer TUI (wiremix)\nsystem           | v                        | Apps     | WireGuard VPN TUI\ndefault          | Super+q                  | Window   | Close focused window\ndefault          | Super+v                  | Window   | Toggle floating\ndefault          | Super+f                  | Window   | Toggle maximized\ndefault          | Super+Shift+f            | Window   | Toggle fullscreen\ndefault          | Super+Left               | Focus    | Focus Left\ndefault          | Super+Right              | Focus    | Focus Right\ndefault          | Super+Up                 | Focus    | Focus Up\ndefault          | Super+Down               | Focus    | Focus Down\ndefault          | Super+Shift+h            | Output   | Send pane or window to internal display\ndefault          | Super+Shift+l            | Output   | Send pane or window to external display\ndefault          | Super+Mouse1             | Window   | Drag window\ndefault          | Super+Mouse3             | Window   | Resize window\ndefault          | XF86MonBrightnessUp      | Hardware | Increase brightness\ndefault          | XF86MonBrightnessDown    | Hardware | Decrease brightness\ndefault          | XF86AudioRaiseVolume     | Hardware | Increase volume\ndefault          | XF86AudioLowerVolume     | Hardware | Decrease volume\ndefault          | XF86AudioMute            | Hardware | Toggle mute\ndefault          | Super+s                  | Layer    | Enter bind layer system\nsystem           | Escape                   | Layer    | Return to default\ndefault          | Super+Ctrl+r             | Session  | Reload configuration\ndefault          | Super+Shift+e            | Session  | Quit Pinnacle\n\nIn a nested window use Alt in place of Super.\n"
+            "contents": "Layer            | Key or button            | Group    | Action\n-----------------+--------------------------+----------+-------------------------------------\ndefault          | Super+Return             | Apps     | Open WezTerm\ndefault          | Super+p                  | Apps     | Pick a password from Passage\nsystem           | w                        | Apps     | Wi-Fi quick menu\nsystem           | Shift+w                  | Apps     | Wi-Fi TUI (impala)\nsystem           | b                        | Apps     | Bluetooth quick menu\nsystem           | Shift+b                  | Apps     | Bluetooth TUI (bluetui)\nsystem           | a                        | Apps     | Audio quick menu\nsystem           | Shift+a                  | Apps     | Audio mixer TUI (wiremix)\nsystem           | v                        | Apps     | WireGuard VPN TUI\ndefault          | Super+q                  | Window   | Close focused window\ndefault          | Super+v                  | Window   | Toggle floating\ndefault          | Super+f                  | Window   | Toggle maximized\ndefault          | Super+Shift+f            | Window   | Toggle fullscreen\ndefault          | Super+Left               | Focus    | Focus Left\ndefault          | Super+Right              | Focus    | Focus Right\ndefault          | Super+Up                 | Focus    | Focus Up\ndefault          | Super+Down               | Focus    | Focus Down\ndefault          | Super+h                  | Output   | Focus internal display\ndefault          | Super+l                  | Output   | Focus external display\ndefault          | Super+Shift+h            | Output   | Send pane or window to internal display\ndefault          | Super+Shift+l            | Output   | Send pane or window to external display\ndefault          | Super+Mouse1             | Window   | Drag window\ndefault          | Super+Mouse3             | Window   | Resize window\ndefault          | XF86MonBrightnessUp      | Hardware | Increase brightness\ndefault          | XF86MonBrightnessDown    | Hardware | Decrease brightness\ndefault          | XF86AudioRaiseVolume     | Hardware | Increase volume\ndefault          | XF86AudioLowerVolume     | Hardware | Decrease volume\ndefault          | XF86AudioMute            | Hardware | Toggle mute\ndefault          | Super+s                  | Layer    | Enter bind layer system\nsystem           | Escape                   | Layer    | Return to default\ndefault          | Super+Ctrl+r             | Session  | Reload configuration\ndefault          | Super+Shift+e            | Session  | Quit Pinnacle\n\nIn a nested window use Alt in place of Super.\n"
         },
         "generated/events.py": {
             "encoding": "text",
@@ -1777,7 +1975,7 @@
         },
         "generated/pinnacle.rs": {
             "encoding": "text",
-            "contents": "// Generated from src/cue/platform/pinnacle/binds.cue.\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum Action {\n    Terminal,\n    Passage,\n    WifiMenu,\n    WifiTui,\n    BluetoothMenu,\n    BluetoothTui,\n    AudioMenu,\n    AudioTui,\n    VpnTui,\n    Close,\n    Float,\n    Maximize,\n    Fullscreen,\n    MoveGrab,\n    ResizeGrab,\n    MoveInternal,\n    MoveExternal,\n    BrightnessUp,\n    BrightnessDown,\n    VolumeUp,\n    VolumeDown,\n    Mute,\n    EnterLayer,\n    ExitLayer,\n    Reload,\n    Quit,\n    FocusLeft,\n    FocusRight,\n    FocusUp,\n    FocusDown,\n}\n\nimpl Action {\n    pub fn metadata(self) -> (&'static str, &'static str) {\n        match self {\n            Self::Terminal => (\"Apps\", \"Open WezTerm\"),\n            Self::Passage => (\"Apps\", \"Pick a password from Passage\"),\n            Self::WifiMenu => (\"Apps\", \"Wi-Fi quick menu\"),\n            Self::WifiTui => (\"Apps\", \"Wi-Fi TUI (impala)\"),\n            Self::BluetoothMenu => (\"Apps\", \"Bluetooth quick menu\"),\n            Self::BluetoothTui => (\"Apps\", \"Bluetooth TUI (bluetui)\"),\n            Self::AudioMenu => (\"Apps\", \"Audio quick menu\"),\n            Self::AudioTui => (\"Apps\", \"Audio mixer TUI (wiremix)\"),\n            Self::VpnTui => (\"Apps\", \"WireGuard VPN TUI\"),\n            Self::Close => (\"Window\", \"Close focused window\"),\n            Self::Float => (\"Window\", \"Toggle floating\"),\n            Self::Maximize => (\"Window\", \"Toggle maximized\"),\n            Self::Fullscreen => (\"Window\", \"Toggle fullscreen\"),\n            Self::MoveGrab => (\"Window\", \"Drag window\"),\n            Self::ResizeGrab => (\"Window\", \"Resize window\"),\n            Self::MoveInternal => (\"Output\", \"Send pane or window to internal display\"),\n            Self::MoveExternal => (\"Output\", \"Send pane or window to external display\"),\n            Self::BrightnessUp => (\"Hardware\", \"Increase brightness\"),\n            Self::BrightnessDown => (\"Hardware\", \"Decrease brightness\"),\n            Self::VolumeUp => (\"Hardware\", \"Increase volume\"),\n            Self::VolumeDown => (\"Hardware\", \"Decrease volume\"),\n            Self::Mute => (\"Hardware\", \"Toggle mute\"),\n            Self::EnterLayer => (\"Layer\", \"Enter bind layer\"),\n            Self::ExitLayer => (\"Layer\", \"Return to default\"),\n            Self::Reload => (\"Session\", \"Reload configuration\"),\n            Self::Quit => (\"Session\", \"Quit Pinnacle\"),\n            Self::FocusLeft => (\"Focus\", \"Focus Left\"),\n            Self::FocusRight => (\"Focus\", \"Focus Right\"),\n            Self::FocusUp => (\"Focus\", \"Focus Up\"),\n            Self::FocusDown => (\"Focus\", \"Focus Down\"),\n        }\n    }\n}\n\nimpl std::str::FromStr for Action {\n    type Err = &'static str;\n\n    fn from_str(name: &str) -> Result<Self, Self::Err> {\n        match name {\n            \"Terminal\" => Ok(Self::Terminal),\n            \"Passage\" => Ok(Self::Passage),\n            \"WifiMenu\" => Ok(Self::WifiMenu),\n            \"WifiTui\" => Ok(Self::WifiTui),\n            \"BluetoothMenu\" => Ok(Self::BluetoothMenu),\n            \"BluetoothTui\" => Ok(Self::BluetoothTui),\n            \"AudioMenu\" => Ok(Self::AudioMenu),\n            \"AudioTui\" => Ok(Self::AudioTui),\n            \"VpnTui\" => Ok(Self::VpnTui),\n            \"Close\" => Ok(Self::Close),\n            \"Float\" => Ok(Self::Float),\n            \"Maximize\" => Ok(Self::Maximize),\n            \"Fullscreen\" => Ok(Self::Fullscreen),\n            \"MoveGrab\" => Ok(Self::MoveGrab),\n            \"ResizeGrab\" => Ok(Self::ResizeGrab),\n            \"MoveInternal\" => Ok(Self::MoveInternal),\n            \"MoveExternal\" => Ok(Self::MoveExternal),\n            \"BrightnessUp\" => Ok(Self::BrightnessUp),\n            \"BrightnessDown\" => Ok(Self::BrightnessDown),\n            \"VolumeUp\" => Ok(Self::VolumeUp),\n            \"VolumeDown\" => Ok(Self::VolumeDown),\n            \"Mute\" => Ok(Self::Mute),\n            \"EnterLayer\" => Ok(Self::EnterLayer),\n            \"ExitLayer\" => Ok(Self::ExitLayer),\n            \"Reload\" => Ok(Self::Reload),\n            \"Quit\" => Ok(Self::Quit),\n            \"FocusLeft\" => Ok(Self::FocusLeft),\n            \"FocusRight\" => Ok(Self::FocusRight),\n            \"FocusUp\" => Ok(Self::FocusUp),\n            \"FocusDown\" => Ok(Self::FocusDown),\n            _ => Err(\"unknown Pinnacle action\"),\n        }\n    }\n}"
+            "contents": "// Generated from src/cue/platform/pinnacle/binds.cue.\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum Action {\n    Terminal,\n    Passage,\n    WifiMenu,\n    WifiTui,\n    BluetoothMenu,\n    BluetoothTui,\n    AudioMenu,\n    AudioTui,\n    VpnTui,\n    Close,\n    Float,\n    Maximize,\n    Fullscreen,\n    MoveGrab,\n    ResizeGrab,\n    FocusInternal,\n    FocusExternal,\n    MoveInternal,\n    MoveExternal,\n    BrightnessUp,\n    BrightnessDown,\n    VolumeUp,\n    VolumeDown,\n    Mute,\n    EnterLayer,\n    ExitLayer,\n    Reload,\n    Quit,\n    FocusLeft,\n    FocusRight,\n    FocusUp,\n    FocusDown,\n}\n\nimpl Action {\n    pub fn metadata(self) -> (&'static str, &'static str) {\n        match self {\n            Self::Terminal => (\"Apps\", \"Open WezTerm\"),\n            Self::Passage => (\"Apps\", \"Pick a password from Passage\"),\n            Self::WifiMenu => (\"Apps\", \"Wi-Fi quick menu\"),\n            Self::WifiTui => (\"Apps\", \"Wi-Fi TUI (impala)\"),\n            Self::BluetoothMenu => (\"Apps\", \"Bluetooth quick menu\"),\n            Self::BluetoothTui => (\"Apps\", \"Bluetooth TUI (bluetui)\"),\n            Self::AudioMenu => (\"Apps\", \"Audio quick menu\"),\n            Self::AudioTui => (\"Apps\", \"Audio mixer TUI (wiremix)\"),\n            Self::VpnTui => (\"Apps\", \"WireGuard VPN TUI\"),\n            Self::Close => (\"Window\", \"Close focused window\"),\n            Self::Float => (\"Window\", \"Toggle floating\"),\n            Self::Maximize => (\"Window\", \"Toggle maximized\"),\n            Self::Fullscreen => (\"Window\", \"Toggle fullscreen\"),\n            Self::MoveGrab => (\"Window\", \"Drag window\"),\n            Self::ResizeGrab => (\"Window\", \"Resize window\"),\n            Self::FocusInternal => (\"Output\", \"Focus internal display\"),\n            Self::FocusExternal => (\"Output\", \"Focus external display\"),\n            Self::MoveInternal => (\"Output\", \"Send pane or window to internal display\"),\n            Self::MoveExternal => (\"Output\", \"Send pane or window to external display\"),\n            Self::BrightnessUp => (\"Hardware\", \"Increase brightness\"),\n            Self::BrightnessDown => (\"Hardware\", \"Decrease brightness\"),\n            Self::VolumeUp => (\"Hardware\", \"Increase volume\"),\n            Self::VolumeDown => (\"Hardware\", \"Decrease volume\"),\n            Self::Mute => (\"Hardware\", \"Toggle mute\"),\n            Self::EnterLayer => (\"Layer\", \"Enter bind layer\"),\n            Self::ExitLayer => (\"Layer\", \"Return to default\"),\n            Self::Reload => (\"Session\", \"Reload configuration\"),\n            Self::Quit => (\"Session\", \"Quit Pinnacle\"),\n            Self::FocusLeft => (\"Focus\", \"Focus Left\"),\n            Self::FocusRight => (\"Focus\", \"Focus Right\"),\n            Self::FocusUp => (\"Focus\", \"Focus Up\"),\n            Self::FocusDown => (\"Focus\", \"Focus Down\"),\n        }\n    }\n}\n\nimpl std::str::FromStr for Action {\n    type Err = &'static str;\n\n    fn from_str(name: &str) -> Result<Self, Self::Err> {\n        match name {\n            \"Terminal\" => Ok(Self::Terminal),\n            \"Passage\" => Ok(Self::Passage),\n            \"WifiMenu\" => Ok(Self::WifiMenu),\n            \"WifiTui\" => Ok(Self::WifiTui),\n            \"BluetoothMenu\" => Ok(Self::BluetoothMenu),\n            \"BluetoothTui\" => Ok(Self::BluetoothTui),\n            \"AudioMenu\" => Ok(Self::AudioMenu),\n            \"AudioTui\" => Ok(Self::AudioTui),\n            \"VpnTui\" => Ok(Self::VpnTui),\n            \"Close\" => Ok(Self::Close),\n            \"Float\" => Ok(Self::Float),\n            \"Maximize\" => Ok(Self::Maximize),\n            \"Fullscreen\" => Ok(Self::Fullscreen),\n            \"MoveGrab\" => Ok(Self::MoveGrab),\n            \"ResizeGrab\" => Ok(Self::ResizeGrab),\n            \"FocusInternal\" => Ok(Self::FocusInternal),\n            \"FocusExternal\" => Ok(Self::FocusExternal),\n            \"MoveInternal\" => Ok(Self::MoveInternal),\n            \"MoveExternal\" => Ok(Self::MoveExternal),\n            \"BrightnessUp\" => Ok(Self::BrightnessUp),\n            \"BrightnessDown\" => Ok(Self::BrightnessDown),\n            \"VolumeUp\" => Ok(Self::VolumeUp),\n            \"VolumeDown\" => Ok(Self::VolumeDown),\n            \"Mute\" => Ok(Self::Mute),\n            \"EnterLayer\" => Ok(Self::EnterLayer),\n            \"ExitLayer\" => Ok(Self::ExitLayer),\n            \"Reload\" => Ok(Self::Reload),\n            \"Quit\" => Ok(Self::Quit),\n            \"FocusLeft\" => Ok(Self::FocusLeft),\n            \"FocusRight\" => Ok(Self::FocusRight),\n            \"FocusUp\" => Ok(Self::FocusUp),\n            \"FocusDown\" => Ok(Self::FocusDown),\n            _ => Err(\"unknown Pinnacle action\"),\n        }\n    }\n}"
         },
         "generated/pinnacle.toml": {
             "encoding": "text",

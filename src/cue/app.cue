@@ -35,6 +35,8 @@ desired: platform.#System & {
 				for direction in ["Left", "Right", "Up", "Down"] {
 					{layer: "default", mods: "mod", key: direction, action: "Focus\(direction)"}
 				},
+				{layer: "default", mods: "mod", key: "h", action: "FocusInternal"},
+				{layer: "default", mods: "mod", key: "l", action: "FocusExternal"},
 				{layer: "default", mods: "mod+shift", key: "h", action: "MoveInternal"},
 				{layer: "default", mods: "mod+shift", key: "l", action: "MoveExternal"},
 				{layer: "default", mods: "mod", key: "btn_left", action: "MoveGrab"},
