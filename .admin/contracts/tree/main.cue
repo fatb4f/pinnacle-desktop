@@ -21,7 +21,12 @@ package tree
 		}
 		...
 	}
-	".agents"!:        {"AGENTS.md"!: #File}
+	".agents"!: {
+		"AGENTS.md"!:      #File
+		"plugins.json"?:   #File
+		"agy-admin.cue"?:  #File
+		"agy-admin.json"?: #File
+	}
 	".github"!:        {workflows!: {"tree.yml"!: #File, ...}, ...}
 	".gitignore"!:     #File
 	"AGENTS.md"!:      #File
