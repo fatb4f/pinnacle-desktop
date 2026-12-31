@@ -161,6 +161,46 @@
                 "capability": "outputs",
                 "description": "Send pane or window to external display"
             },
+            "WindowSwitcher": {
+                "group": "Focus",
+                "capability": "windows",
+                "description": "Fuzzy-select any window across tags and outputs"
+            },
+            "TagTerminal": {
+                "group": "Focus",
+                "capability": "windows",
+                "description": "Switch to terminal tag"
+            },
+            "TagBrowser": {
+                "group": "Focus",
+                "capability": "windows",
+                "description": "Switch to browser tag"
+            },
+            "ToggleTagTerminal": {
+                "group": "Focus",
+                "capability": "windows",
+                "description": "Toggle terminal tag"
+            },
+            "ToggleTagBrowser": {
+                "group": "Focus",
+                "capability": "windows",
+                "description": "Toggle browser tag"
+            },
+            "MoveToTagTerminal": {
+                "group": "Window",
+                "capability": "windows",
+                "description": "Move focused window to terminal tag"
+            },
+            "MoveToTagBrowser": {
+                "group": "Window",
+                "capability": "windows",
+                "description": "Move focused window to browser tag"
+            },
+            "TagPrevious": {
+                "group": "Focus",
+                "capability": "windows",
+                "description": "Switch to previous tag"
+            },
             "BrightnessUp": {
                 "group": "Hardware",
                 "capability": "osd",
@@ -254,52 +294,52 @@
                     "action": "Terminal"
                 },
                 {
-                    "action": "Passage",
-                    "key": "p",
                     "layer": "default",
-                    "mods": "mod"
+                    "mods": "mod",
+                    "action": "Passage",
+                    "key": "p"
                 },
                 {
+                    "layer": "system",
+                    "mods": "none",
                     "action": "WifiMenu",
-                    "key": "w",
-                    "layer": "system",
-                    "mods": "none"
+                    "key": "w"
                 },
                 {
+                    "layer": "system",
+                    "mods": "shift",
                     "action": "WifiTui",
-                    "key": "w",
-                    "layer": "system",
-                    "mods": "shift"
+                    "key": "w"
                 },
                 {
+                    "layer": "system",
+                    "mods": "none",
                     "action": "BluetoothMenu",
-                    "key": "b",
-                    "layer": "system",
-                    "mods": "none"
+                    "key": "b"
                 },
                 {
+                    "layer": "system",
+                    "mods": "shift",
                     "action": "BluetoothTui",
-                    "key": "b",
-                    "layer": "system",
-                    "mods": "shift"
+                    "key": "b"
                 },
                 {
+                    "layer": "system",
+                    "mods": "none",
                     "action": "AudioMenu",
-                    "key": "a",
-                    "layer": "system",
-                    "mods": "none"
+                    "key": "a"
                 },
                 {
+                    "layer": "system",
+                    "mods": "shift",
                     "action": "AudioTui",
-                    "key": "a",
-                    "layer": "system",
-                    "mods": "shift"
+                    "key": "a"
                 },
                 {
-                    "action": "VpnTui",
-                    "key": "v",
                     "layer": "system",
-                    "mods": "none"
+                    "mods": "none",
+                    "action": "VpnTui",
+                    "key": "v"
                 },
                 {
                     "key": "q",
@@ -374,6 +414,54 @@
                     "action": "MoveExternal"
                 },
                 {
+                    "key": "space",
+                    "layer": "default",
+                    "mods": "mod",
+                    "action": "WindowSwitcher"
+                },
+                {
+                    "key": "1",
+                    "layer": "default",
+                    "mods": "mod",
+                    "action": "TagTerminal"
+                },
+                {
+                    "key": "2",
+                    "layer": "default",
+                    "mods": "mod",
+                    "action": "TagBrowser"
+                },
+                {
+                    "key": "1",
+                    "layer": "default",
+                    "mods": "mod+ctrl",
+                    "action": "ToggleTagTerminal"
+                },
+                {
+                    "key": "2",
+                    "layer": "default",
+                    "mods": "mod+ctrl",
+                    "action": "ToggleTagBrowser"
+                },
+                {
+                    "key": "1",
+                    "layer": "default",
+                    "mods": "mod+shift",
+                    "action": "MoveToTagTerminal"
+                },
+                {
+                    "key": "2",
+                    "layer": "default",
+                    "mods": "mod+shift",
+                    "action": "MoveToTagBrowser"
+                },
+                {
+                    "key": "Tab",
+                    "layer": "default",
+                    "mods": "mod",
+                    "action": "TagPrevious"
+                },
+                {
                     "key": "btn_left",
                     "layer": "default",
                     "mods": "mod",
@@ -416,9 +504,9 @@
                     "action": "Mute"
                 },
                 {
+                    "key": "s",
                     "layer": "default",
                     "mods": "mod",
-                    "key": "s",
                     "action": "EnterLayer",
                     "target": "system"
                 },
@@ -933,7 +1021,8 @@
             "payload": "action-id"
         },
         "tags": [
-            "main"
+            "terminal",
+            "browser"
         ],
         "bar": false,
         "widgets": false

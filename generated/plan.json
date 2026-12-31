@@ -173,6 +173,46 @@
                             "capability": "outputs",
                             "description": "Send pane or window to external display"
                         },
+                        "WindowSwitcher": {
+                            "group": "Focus",
+                            "capability": "windows",
+                            "description": "Fuzzy-select any window across tags and outputs"
+                        },
+                        "TagTerminal": {
+                            "group": "Focus",
+                            "capability": "windows",
+                            "description": "Switch to terminal tag"
+                        },
+                        "TagBrowser": {
+                            "group": "Focus",
+                            "capability": "windows",
+                            "description": "Switch to browser tag"
+                        },
+                        "ToggleTagTerminal": {
+                            "group": "Focus",
+                            "capability": "windows",
+                            "description": "Toggle terminal tag"
+                        },
+                        "ToggleTagBrowser": {
+                            "group": "Focus",
+                            "capability": "windows",
+                            "description": "Toggle browser tag"
+                        },
+                        "MoveToTagTerminal": {
+                            "group": "Window",
+                            "capability": "windows",
+                            "description": "Move focused window to terminal tag"
+                        },
+                        "MoveToTagBrowser": {
+                            "group": "Window",
+                            "capability": "windows",
+                            "description": "Move focused window to browser tag"
+                        },
+                        "TagPrevious": {
+                            "group": "Focus",
+                            "capability": "windows",
+                            "description": "Switch to previous tag"
+                        },
                         "BrightnessUp": {
                             "group": "Hardware",
                             "capability": "osd",
@@ -266,52 +306,52 @@
                                 "action": "Terminal"
                             },
                             {
-                                "action": "Passage",
-                                "key": "p",
                                 "layer": "default",
-                                "mods": "mod"
+                                "mods": "mod",
+                                "action": "Passage",
+                                "key": "p"
                             },
                             {
+                                "layer": "system",
+                                "mods": "none",
                                 "action": "WifiMenu",
-                                "key": "w",
-                                "layer": "system",
-                                "mods": "none"
+                                "key": "w"
                             },
                             {
+                                "layer": "system",
+                                "mods": "shift",
                                 "action": "WifiTui",
-                                "key": "w",
-                                "layer": "system",
-                                "mods": "shift"
+                                "key": "w"
                             },
                             {
+                                "layer": "system",
+                                "mods": "none",
                                 "action": "BluetoothMenu",
-                                "key": "b",
-                                "layer": "system",
-                                "mods": "none"
+                                "key": "b"
                             },
                             {
+                                "layer": "system",
+                                "mods": "shift",
                                 "action": "BluetoothTui",
-                                "key": "b",
-                                "layer": "system",
-                                "mods": "shift"
+                                "key": "b"
                             },
                             {
+                                "layer": "system",
+                                "mods": "none",
                                 "action": "AudioMenu",
-                                "key": "a",
-                                "layer": "system",
-                                "mods": "none"
+                                "key": "a"
                             },
                             {
+                                "layer": "system",
+                                "mods": "shift",
                                 "action": "AudioTui",
-                                "key": "a",
-                                "layer": "system",
-                                "mods": "shift"
+                                "key": "a"
                             },
                             {
-                                "action": "VpnTui",
-                                "key": "v",
                                 "layer": "system",
-                                "mods": "none"
+                                "mods": "none",
+                                "action": "VpnTui",
+                                "key": "v"
                             },
                             {
                                 "key": "q",
@@ -386,6 +426,54 @@
                                 "action": "MoveExternal"
                             },
                             {
+                                "key": "space",
+                                "layer": "default",
+                                "mods": "mod",
+                                "action": "WindowSwitcher"
+                            },
+                            {
+                                "key": "1",
+                                "layer": "default",
+                                "mods": "mod",
+                                "action": "TagTerminal"
+                            },
+                            {
+                                "key": "2",
+                                "layer": "default",
+                                "mods": "mod",
+                                "action": "TagBrowser"
+                            },
+                            {
+                                "key": "1",
+                                "layer": "default",
+                                "mods": "mod+ctrl",
+                                "action": "ToggleTagTerminal"
+                            },
+                            {
+                                "key": "2",
+                                "layer": "default",
+                                "mods": "mod+ctrl",
+                                "action": "ToggleTagBrowser"
+                            },
+                            {
+                                "key": "1",
+                                "layer": "default",
+                                "mods": "mod+shift",
+                                "action": "MoveToTagTerminal"
+                            },
+                            {
+                                "key": "2",
+                                "layer": "default",
+                                "mods": "mod+shift",
+                                "action": "MoveToTagBrowser"
+                            },
+                            {
+                                "key": "Tab",
+                                "layer": "default",
+                                "mods": "mod",
+                                "action": "TagPrevious"
+                            },
+                            {
                                 "key": "btn_left",
                                 "layer": "default",
                                 "mods": "mod",
@@ -428,9 +516,9 @@
                                 "action": "Mute"
                             },
                             {
+                                "key": "s",
                                 "layer": "default",
                                 "mods": "mod",
-                                "key": "s",
                                 "action": "EnterLayer",
                                 "target": "system"
                             },
@@ -945,7 +1033,8 @@
                         "payload": "action-id"
                     },
                     "tags": [
-                        "main"
+                        "terminal",
+                        "browser"
                     ],
                     "bar": false,
                     "widgets": false
@@ -1148,6 +1237,46 @@
                         "capability": "outputs",
                         "description": "Send pane or window to external display"
                     },
+                    "WindowSwitcher": {
+                        "group": "Focus",
+                        "capability": "windows",
+                        "description": "Fuzzy-select any window across tags and outputs"
+                    },
+                    "TagTerminal": {
+                        "group": "Focus",
+                        "capability": "windows",
+                        "description": "Switch to terminal tag"
+                    },
+                    "TagBrowser": {
+                        "group": "Focus",
+                        "capability": "windows",
+                        "description": "Switch to browser tag"
+                    },
+                    "ToggleTagTerminal": {
+                        "group": "Focus",
+                        "capability": "windows",
+                        "description": "Toggle terminal tag"
+                    },
+                    "ToggleTagBrowser": {
+                        "group": "Focus",
+                        "capability": "windows",
+                        "description": "Toggle browser tag"
+                    },
+                    "MoveToTagTerminal": {
+                        "group": "Window",
+                        "capability": "windows",
+                        "description": "Move focused window to terminal tag"
+                    },
+                    "MoveToTagBrowser": {
+                        "group": "Window",
+                        "capability": "windows",
+                        "description": "Move focused window to browser tag"
+                    },
+                    "TagPrevious": {
+                        "group": "Focus",
+                        "capability": "windows",
+                        "description": "Switch to previous tag"
+                    },
                     "BrightnessUp": {
                         "group": "Hardware",
                         "capability": "osd",
@@ -1241,52 +1370,52 @@
                             "action": "Terminal"
                         },
                         {
-                            "action": "Passage",
-                            "key": "p",
                             "layer": "default",
-                            "mods": "mod"
+                            "mods": "mod",
+                            "action": "Passage",
+                            "key": "p"
                         },
                         {
+                            "layer": "system",
+                            "mods": "none",
                             "action": "WifiMenu",
-                            "key": "w",
-                            "layer": "system",
-                            "mods": "none"
+                            "key": "w"
                         },
                         {
+                            "layer": "system",
+                            "mods": "shift",
                             "action": "WifiTui",
-                            "key": "w",
-                            "layer": "system",
-                            "mods": "shift"
+                            "key": "w"
                         },
                         {
+                            "layer": "system",
+                            "mods": "none",
                             "action": "BluetoothMenu",
-                            "key": "b",
-                            "layer": "system",
-                            "mods": "none"
+                            "key": "b"
                         },
                         {
+                            "layer": "system",
+                            "mods": "shift",
                             "action": "BluetoothTui",
-                            "key": "b",
-                            "layer": "system",
-                            "mods": "shift"
+                            "key": "b"
                         },
                         {
+                            "layer": "system",
+                            "mods": "none",
                             "action": "AudioMenu",
-                            "key": "a",
-                            "layer": "system",
-                            "mods": "none"
+                            "key": "a"
                         },
                         {
+                            "layer": "system",
+                            "mods": "shift",
                             "action": "AudioTui",
-                            "key": "a",
-                            "layer": "system",
-                            "mods": "shift"
+                            "key": "a"
                         },
                         {
-                            "action": "VpnTui",
-                            "key": "v",
                             "layer": "system",
-                            "mods": "none"
+                            "mods": "none",
+                            "action": "VpnTui",
+                            "key": "v"
                         },
                         {
                             "key": "q",
@@ -1361,6 +1490,54 @@
                             "action": "MoveExternal"
                         },
                         {
+                            "key": "space",
+                            "layer": "default",
+                            "mods": "mod",
+                            "action": "WindowSwitcher"
+                        },
+                        {
+                            "key": "1",
+                            "layer": "default",
+                            "mods": "mod",
+                            "action": "TagTerminal"
+                        },
+                        {
+                            "key": "2",
+                            "layer": "default",
+                            "mods": "mod",
+                            "action": "TagBrowser"
+                        },
+                        {
+                            "key": "1",
+                            "layer": "default",
+                            "mods": "mod+ctrl",
+                            "action": "ToggleTagTerminal"
+                        },
+                        {
+                            "key": "2",
+                            "layer": "default",
+                            "mods": "mod+ctrl",
+                            "action": "ToggleTagBrowser"
+                        },
+                        {
+                            "key": "1",
+                            "layer": "default",
+                            "mods": "mod+shift",
+                            "action": "MoveToTagTerminal"
+                        },
+                        {
+                            "key": "2",
+                            "layer": "default",
+                            "mods": "mod+shift",
+                            "action": "MoveToTagBrowser"
+                        },
+                        {
+                            "key": "Tab",
+                            "layer": "default",
+                            "mods": "mod",
+                            "action": "TagPrevious"
+                        },
+                        {
                             "key": "btn_left",
                             "layer": "default",
                             "mods": "mod",
@@ -1403,9 +1580,9 @@
                             "action": "Mute"
                         },
                         {
+                            "key": "s",
                             "layer": "default",
                             "mods": "mod",
-                            "key": "s",
                             "action": "EnterLayer",
                             "target": "system"
                         },
@@ -1920,7 +2097,8 @@
                     "payload": "action-id"
                 },
                 "tags": [
-                    "main"
+                    "terminal",
+                    "browser"
                 ],
                 "bar": false,
                 "widgets": false
@@ -1928,7 +2106,7 @@
         },
         "generated/bindings.txt": {
             "encoding": "text",
-            "contents": "Layer            | Key or button            | Group    | Action\n-----------------+--------------------------+----------+-------------------------------------\ndefault          | Super+Return             | Apps     | Open WezTerm\ndefault          | Super+p                  | Apps     | Pick a password from Passage\nsystem           | w                        | Apps     | Wi-Fi quick menu\nsystem           | Shift+w                  | Apps     | Wi-Fi TUI (impala)\nsystem           | b                        | Apps     | Bluetooth quick menu\nsystem           | Shift+b                  | Apps     | Bluetooth TUI (bluetui)\nsystem           | a                        | Apps     | Audio quick menu\nsystem           | Shift+a                  | Apps     | Audio mixer TUI (wiremix)\nsystem           | v                        | Apps     | WireGuard VPN TUI\ndefault          | Super+q                  | Window   | Close focused window\ndefault          | Super+v                  | Window   | Toggle floating\ndefault          | Super+f                  | Window   | Toggle maximized\ndefault          | Super+Shift+f            | Window   | Toggle fullscreen\ndefault          | Super+Left               | Focus    | Focus Left\ndefault          | Super+Right              | Focus    | Focus Right\ndefault          | Super+Up                 | Focus    | Focus Up\ndefault          | Super+Down               | Focus    | Focus Down\ndefault          | Super+h                  | Output   | Focus internal display\ndefault          | Super+l                  | Output   | Focus external display\ndefault          | Super+Shift+h            | Output   | Send pane or window to internal display\ndefault          | Super+Shift+l            | Output   | Send pane or window to external display\ndefault          | Super+Mouse1             | Window   | Drag window\ndefault          | Super+Mouse3             | Window   | Resize window\ndefault          | XF86MonBrightnessUp      | Hardware | Increase brightness\ndefault          | XF86MonBrightnessDown    | Hardware | Decrease brightness\ndefault          | XF86AudioRaiseVolume     | Hardware | Increase volume\ndefault          | XF86AudioLowerVolume     | Hardware | Decrease volume\ndefault          | XF86AudioMute            | Hardware | Toggle mute\ndefault          | Super+s                  | Layer    | Enter bind layer system\nsystem           | Escape                   | Layer    | Return to default\ndefault          | Super+Ctrl+r             | Session  | Reload configuration\ndefault          | Super+Shift+e            | Session  | Quit Pinnacle\n\nIn a nested window use Alt in place of Super.\n"
+            "contents": "Layer            | Key or button            | Group    | Action\n-----------------+--------------------------+----------+-------------------------------------\ndefault          | Super+Return             | Apps     | Open WezTerm\ndefault          | Super+p                  | Apps     | Pick a password from Passage\nsystem           | w                        | Apps     | Wi-Fi quick menu\nsystem           | Shift+w                  | Apps     | Wi-Fi TUI (impala)\nsystem           | b                        | Apps     | Bluetooth quick menu\nsystem           | Shift+b                  | Apps     | Bluetooth TUI (bluetui)\nsystem           | a                        | Apps     | Audio quick menu\nsystem           | Shift+a                  | Apps     | Audio mixer TUI (wiremix)\nsystem           | v                        | Apps     | WireGuard VPN TUI\ndefault          | Super+q                  | Window   | Close focused window\ndefault          | Super+v                  | Window   | Toggle floating\ndefault          | Super+f                  | Window   | Toggle maximized\ndefault          | Super+Shift+f            | Window   | Toggle fullscreen\ndefault          | Super+Left               | Focus    | Focus Left\ndefault          | Super+Right              | Focus    | Focus Right\ndefault          | Super+Up                 | Focus    | Focus Up\ndefault          | Super+Down               | Focus    | Focus Down\ndefault          | Super+h                  | Output   | Focus internal display\ndefault          | Super+l                  | Output   | Focus external display\ndefault          | Super+Shift+h            | Output   | Send pane or window to internal display\ndefault          | Super+Shift+l            | Output   | Send pane or window to external display\ndefault          | Super+Space              | Focus    | Fuzzy-select any window across tags and outputs\ndefault          | Super+1                  | Focus    | Switch to terminal tag\ndefault          | Super+2                  | Focus    | Switch to browser tag\ndefault          | Super+Ctrl+1             | Focus    | Toggle terminal tag\ndefault          | Super+Ctrl+2             | Focus    | Toggle browser tag\ndefault          | Super+Shift+1            | Window   | Move focused window to terminal tag\ndefault          | Super+Shift+2            | Window   | Move focused window to browser tag\ndefault          | Super+Tab                | Focus    | Switch to previous tag\ndefault          | Super+Mouse1             | Window   | Drag window\ndefault          | Super+Mouse3             | Window   | Resize window\ndefault          | XF86MonBrightnessUp      | Hardware | Increase brightness\ndefault          | XF86MonBrightnessDown    | Hardware | Decrease brightness\ndefault          | XF86AudioRaiseVolume     | Hardware | Increase volume\ndefault          | XF86AudioLowerVolume     | Hardware | Decrease volume\ndefault          | XF86AudioMute            | Hardware | Toggle mute\ndefault          | Super+s                  | Layer    | Enter bind layer system\nsystem           | Escape                   | Layer    | Return to default\ndefault          | Super+Ctrl+r             | Session  | Reload configuration\ndefault          | Super+Shift+e            | Session  | Quit Pinnacle\n\nIn a nested window use Alt in place of Super.\n"
         },
         "generated/events.py": {
             "encoding": "text",
@@ -1975,7 +2153,7 @@
         },
         "generated/pinnacle.rs": {
             "encoding": "text",
-            "contents": "// Generated from src/cue/platform/pinnacle/binds.cue.\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum Action {\n    Terminal,\n    Passage,\n    WifiMenu,\n    WifiTui,\n    BluetoothMenu,\n    BluetoothTui,\n    AudioMenu,\n    AudioTui,\n    VpnTui,\n    Close,\n    Float,\n    Maximize,\n    Fullscreen,\n    MoveGrab,\n    ResizeGrab,\n    FocusInternal,\n    FocusExternal,\n    MoveInternal,\n    MoveExternal,\n    BrightnessUp,\n    BrightnessDown,\n    VolumeUp,\n    VolumeDown,\n    Mute,\n    EnterLayer,\n    ExitLayer,\n    Reload,\n    Quit,\n    FocusLeft,\n    FocusRight,\n    FocusUp,\n    FocusDown,\n}\n\nimpl Action {\n    pub fn metadata(self) -> (&'static str, &'static str) {\n        match self {\n            Self::Terminal => (\"Apps\", \"Open WezTerm\"),\n            Self::Passage => (\"Apps\", \"Pick a password from Passage\"),\n            Self::WifiMenu => (\"Apps\", \"Wi-Fi quick menu\"),\n            Self::WifiTui => (\"Apps\", \"Wi-Fi TUI (impala)\"),\n            Self::BluetoothMenu => (\"Apps\", \"Bluetooth quick menu\"),\n            Self::BluetoothTui => (\"Apps\", \"Bluetooth TUI (bluetui)\"),\n            Self::AudioMenu => (\"Apps\", \"Audio quick menu\"),\n            Self::AudioTui => (\"Apps\", \"Audio mixer TUI (wiremix)\"),\n            Self::VpnTui => (\"Apps\", \"WireGuard VPN TUI\"),\n            Self::Close => (\"Window\", \"Close focused window\"),\n            Self::Float => (\"Window\", \"Toggle floating\"),\n            Self::Maximize => (\"Window\", \"Toggle maximized\"),\n            Self::Fullscreen => (\"Window\", \"Toggle fullscreen\"),\n            Self::MoveGrab => (\"Window\", \"Drag window\"),\n            Self::ResizeGrab => (\"Window\", \"Resize window\"),\n            Self::FocusInternal => (\"Output\", \"Focus internal display\"),\n            Self::FocusExternal => (\"Output\", \"Focus external display\"),\n            Self::MoveInternal => (\"Output\", \"Send pane or window to internal display\"),\n            Self::MoveExternal => (\"Output\", \"Send pane or window to external display\"),\n            Self::BrightnessUp => (\"Hardware\", \"Increase brightness\"),\n            Self::BrightnessDown => (\"Hardware\", \"Decrease brightness\"),\n            Self::VolumeUp => (\"Hardware\", \"Increase volume\"),\n            Self::VolumeDown => (\"Hardware\", \"Decrease volume\"),\n            Self::Mute => (\"Hardware\", \"Toggle mute\"),\n            Self::EnterLayer => (\"Layer\", \"Enter bind layer\"),\n            Self::ExitLayer => (\"Layer\", \"Return to default\"),\n            Self::Reload => (\"Session\", \"Reload configuration\"),\n            Self::Quit => (\"Session\", \"Quit Pinnacle\"),\n            Self::FocusLeft => (\"Focus\", \"Focus Left\"),\n            Self::FocusRight => (\"Focus\", \"Focus Right\"),\n            Self::FocusUp => (\"Focus\", \"Focus Up\"),\n            Self::FocusDown => (\"Focus\", \"Focus Down\"),\n        }\n    }\n}\n\nimpl std::str::FromStr for Action {\n    type Err = &'static str;\n\n    fn from_str(name: &str) -> Result<Self, Self::Err> {\n        match name {\n            \"Terminal\" => Ok(Self::Terminal),\n            \"Passage\" => Ok(Self::Passage),\n            \"WifiMenu\" => Ok(Self::WifiMenu),\n            \"WifiTui\" => Ok(Self::WifiTui),\n            \"BluetoothMenu\" => Ok(Self::BluetoothMenu),\n            \"BluetoothTui\" => Ok(Self::BluetoothTui),\n            \"AudioMenu\" => Ok(Self::AudioMenu),\n            \"AudioTui\" => Ok(Self::AudioTui),\n            \"VpnTui\" => Ok(Self::VpnTui),\n            \"Close\" => Ok(Self::Close),\n            \"Float\" => Ok(Self::Float),\n            \"Maximize\" => Ok(Self::Maximize),\n            \"Fullscreen\" => Ok(Self::Fullscreen),\n            \"MoveGrab\" => Ok(Self::MoveGrab),\n            \"ResizeGrab\" => Ok(Self::ResizeGrab),\n            \"FocusInternal\" => Ok(Self::FocusInternal),\n            \"FocusExternal\" => Ok(Self::FocusExternal),\n            \"MoveInternal\" => Ok(Self::MoveInternal),\n            \"MoveExternal\" => Ok(Self::MoveExternal),\n            \"BrightnessUp\" => Ok(Self::BrightnessUp),\n            \"BrightnessDown\" => Ok(Self::BrightnessDown),\n            \"VolumeUp\" => Ok(Self::VolumeUp),\n            \"VolumeDown\" => Ok(Self::VolumeDown),\n            \"Mute\" => Ok(Self::Mute),\n            \"EnterLayer\" => Ok(Self::EnterLayer),\n            \"ExitLayer\" => Ok(Self::ExitLayer),\n            \"Reload\" => Ok(Self::Reload),\n            \"Quit\" => Ok(Self::Quit),\n            \"FocusLeft\" => Ok(Self::FocusLeft),\n            \"FocusRight\" => Ok(Self::FocusRight),\n            \"FocusUp\" => Ok(Self::FocusUp),\n            \"FocusDown\" => Ok(Self::FocusDown),\n            _ => Err(\"unknown Pinnacle action\"),\n        }\n    }\n}"
+            "contents": "// Generated from src/cue/platform/pinnacle/binds.cue.\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum Action {\n    Terminal,\n    Passage,\n    WifiMenu,\n    WifiTui,\n    BluetoothMenu,\n    BluetoothTui,\n    AudioMenu,\n    AudioTui,\n    VpnTui,\n    Close,\n    Float,\n    Maximize,\n    Fullscreen,\n    MoveGrab,\n    ResizeGrab,\n    FocusInternal,\n    FocusExternal,\n    MoveInternal,\n    MoveExternal,\n    WindowSwitcher,\n    TagTerminal,\n    TagBrowser,\n    ToggleTagTerminal,\n    ToggleTagBrowser,\n    MoveToTagTerminal,\n    MoveToTagBrowser,\n    TagPrevious,\n    BrightnessUp,\n    BrightnessDown,\n    VolumeUp,\n    VolumeDown,\n    Mute,\n    EnterLayer,\n    ExitLayer,\n    Reload,\n    Quit,\n    FocusLeft,\n    FocusRight,\n    FocusUp,\n    FocusDown,\n}\n\nimpl Action {\n    pub fn metadata(self) -> (&'static str, &'static str) {\n        match self {\n            Self::Terminal => (\"Apps\", \"Open WezTerm\"),\n            Self::Passage => (\"Apps\", \"Pick a password from Passage\"),\n            Self::WifiMenu => (\"Apps\", \"Wi-Fi quick menu\"),\n            Self::WifiTui => (\"Apps\", \"Wi-Fi TUI (impala)\"),\n            Self::BluetoothMenu => (\"Apps\", \"Bluetooth quick menu\"),\n            Self::BluetoothTui => (\"Apps\", \"Bluetooth TUI (bluetui)\"),\n            Self::AudioMenu => (\"Apps\", \"Audio quick menu\"),\n            Self::AudioTui => (\"Apps\", \"Audio mixer TUI (wiremix)\"),\n            Self::VpnTui => (\"Apps\", \"WireGuard VPN TUI\"),\n            Self::Close => (\"Window\", \"Close focused window\"),\n            Self::Float => (\"Window\", \"Toggle floating\"),\n            Self::Maximize => (\"Window\", \"Toggle maximized\"),\n            Self::Fullscreen => (\"Window\", \"Toggle fullscreen\"),\n            Self::MoveGrab => (\"Window\", \"Drag window\"),\n            Self::ResizeGrab => (\"Window\", \"Resize window\"),\n            Self::FocusInternal => (\"Output\", \"Focus internal display\"),\n            Self::FocusExternal => (\"Output\", \"Focus external display\"),\n            Self::MoveInternal => (\"Output\", \"Send pane or window to internal display\"),\n            Self::MoveExternal => (\"Output\", \"Send pane or window to external display\"),\n            Self::WindowSwitcher => (\"Focus\", \"Fuzzy-select any window across tags and outputs\"),\n            Self::TagTerminal => (\"Focus\", \"Switch to terminal tag\"),\n            Self::TagBrowser => (\"Focus\", \"Switch to browser tag\"),\n            Self::ToggleTagTerminal => (\"Focus\", \"Toggle terminal tag\"),\n            Self::ToggleTagBrowser => (\"Focus\", \"Toggle browser tag\"),\n            Self::MoveToTagTerminal => (\"Window\", \"Move focused window to terminal tag\"),\n            Self::MoveToTagBrowser => (\"Window\", \"Move focused window to browser tag\"),\n            Self::TagPrevious => (\"Focus\", \"Switch to previous tag\"),\n            Self::BrightnessUp => (\"Hardware\", \"Increase brightness\"),\n            Self::BrightnessDown => (\"Hardware\", \"Decrease brightness\"),\n            Self::VolumeUp => (\"Hardware\", \"Increase volume\"),\n            Self::VolumeDown => (\"Hardware\", \"Decrease volume\"),\n            Self::Mute => (\"Hardware\", \"Toggle mute\"),\n            Self::EnterLayer => (\"Layer\", \"Enter bind layer\"),\n            Self::ExitLayer => (\"Layer\", \"Return to default\"),\n            Self::Reload => (\"Session\", \"Reload configuration\"),\n            Self::Quit => (\"Session\", \"Quit Pinnacle\"),\n            Self::FocusLeft => (\"Focus\", \"Focus Left\"),\n            Self::FocusRight => (\"Focus\", \"Focus Right\"),\n            Self::FocusUp => (\"Focus\", \"Focus Up\"),\n            Self::FocusDown => (\"Focus\", \"Focus Down\"),\n        }\n    }\n}\n\nimpl std::str::FromStr for Action {\n    type Err = &'static str;\n\n    fn from_str(name: &str) -> Result<Self, Self::Err> {\n        match name {\n            \"Terminal\" => Ok(Self::Terminal),\n            \"Passage\" => Ok(Self::Passage),\n            \"WifiMenu\" => Ok(Self::WifiMenu),\n            \"WifiTui\" => Ok(Self::WifiTui),\n            \"BluetoothMenu\" => Ok(Self::BluetoothMenu),\n            \"BluetoothTui\" => Ok(Self::BluetoothTui),\n            \"AudioMenu\" => Ok(Self::AudioMenu),\n            \"AudioTui\" => Ok(Self::AudioTui),\n            \"VpnTui\" => Ok(Self::VpnTui),\n            \"Close\" => Ok(Self::Close),\n            \"Float\" => Ok(Self::Float),\n            \"Maximize\" => Ok(Self::Maximize),\n            \"Fullscreen\" => Ok(Self::Fullscreen),\n            \"MoveGrab\" => Ok(Self::MoveGrab),\n            \"ResizeGrab\" => Ok(Self::ResizeGrab),\n            \"FocusInternal\" => Ok(Self::FocusInternal),\n            \"FocusExternal\" => Ok(Self::FocusExternal),\n            \"MoveInternal\" => Ok(Self::MoveInternal),\n            \"MoveExternal\" => Ok(Self::MoveExternal),\n            \"WindowSwitcher\" => Ok(Self::WindowSwitcher),\n            \"TagTerminal\" => Ok(Self::TagTerminal),\n            \"TagBrowser\" => Ok(Self::TagBrowser),\n            \"ToggleTagTerminal\" => Ok(Self::ToggleTagTerminal),\n            \"ToggleTagBrowser\" => Ok(Self::ToggleTagBrowser),\n            \"MoveToTagTerminal\" => Ok(Self::MoveToTagTerminal),\n            \"MoveToTagBrowser\" => Ok(Self::MoveToTagBrowser),\n            \"TagPrevious\" => Ok(Self::TagPrevious),\n            \"BrightnessUp\" => Ok(Self::BrightnessUp),\n            \"BrightnessDown\" => Ok(Self::BrightnessDown),\n            \"VolumeUp\" => Ok(Self::VolumeUp),\n            \"VolumeDown\" => Ok(Self::VolumeDown),\n            \"Mute\" => Ok(Self::Mute),\n            \"EnterLayer\" => Ok(Self::EnterLayer),\n            \"ExitLayer\" => Ok(Self::ExitLayer),\n            \"Reload\" => Ok(Self::Reload),\n            \"Quit\" => Ok(Self::Quit),\n            \"FocusLeft\" => Ok(Self::FocusLeft),\n            \"FocusRight\" => Ok(Self::FocusRight),\n            \"FocusUp\" => Ok(Self::FocusUp),\n            \"FocusDown\" => Ok(Self::FocusDown),\n            _ => Err(\"unknown Pinnacle action\"),\n        }\n    }\n}"
         },
         "generated/pinnacle.toml": {
             "encoding": "text",

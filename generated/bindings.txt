@@ -21,6 +21,14 @@ default          | Super+h                  | Output   | Focus internal display
 default          | Super+l                  | Output   | Focus external display
 default          | Super+Shift+h            | Output   | Send pane or window to internal display
 default          | Super+Shift+l            | Output   | Send pane or window to external display
+default          | Super+Space              | Focus    | Fuzzy-select any window across tags and outputs
+default          | Super+1                  | Focus    | Switch to terminal tag
+default          | Super+2                  | Focus    | Switch to browser tag
+default          | Super+Ctrl+1             | Focus    | Toggle terminal tag
+default          | Super+Ctrl+2             | Focus    | Toggle browser tag
+default          | Super+Shift+1            | Window   | Move focused window to terminal tag
+default          | Super+Shift+2            | Window   | Move focused window to browser tag
+default          | Super+Tab                | Focus    | Switch to previous tag
 default          | Super+Mouse1             | Window   | Drag window
 default          | Super+Mouse3             | Window   | Resize window
 default          | XF86MonBrightnessUp      | Hardware | Increase brightness

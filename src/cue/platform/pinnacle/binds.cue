@@ -33,8 +33,16 @@ package pinnacle
 	ResizeGrab:    {group: "Window", capability: "windows", description: "Resize window"}
 	FocusInternal: {group: "Output", capability: "outputs", description: "Focus internal display"}
 	FocusExternal: {group: "Output", capability: "outputs", description: "Focus external display"}
-	MoveInternal:  {group: "Output", capability: "outputs", description: "Send pane or window to internal display"}
-	MoveExternal:  {group: "Output", capability: "outputs", description: "Send pane or window to external display"}
+	MoveInternal:      {group: "Output", capability: "outputs", description: "Send pane or window to internal display"}
+	MoveExternal:      {group: "Output", capability: "outputs", description: "Send pane or window to external display"}
+	WindowSwitcher:    {group: "Focus", capability: "windows", description: "Fuzzy-select any window across tags and outputs"}
+	TagTerminal:       {group: "Focus", capability: "windows", description: "Switch to terminal tag"}
+	TagBrowser:        {group: "Focus", capability: "windows", description: "Switch to browser tag"}
+	ToggleTagTerminal: {group: "Focus", capability: "windows", description: "Toggle terminal tag"}
+	ToggleTagBrowser:  {group: "Focus", capability: "windows", description: "Toggle browser tag"}
+	MoveToTagTerminal: {group: "Window", capability: "windows", description: "Move focused window to terminal tag"}
+	MoveToTagBrowser:  {group: "Window", capability: "windows", description: "Move focused window to browser tag"}
+	TagPrevious:       {group: "Focus", capability: "windows", description: "Switch to previous tag"}
 	for dir in ["Left", "Right", "Up", "Down"] {
 		"Focus\(dir)": {group: "Focus", capability: "windows", description: "Focus \(dir)"}
 	}

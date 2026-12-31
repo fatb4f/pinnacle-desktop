@@ -25,8 +25,8 @@ package pinnacle
 		onDisconnect:  "drop"
 		payload:       "action-id"
 	}
-	// One internal active tag per output is required for mapped windows.
-	tags:    ["main"]
+	// Default role tags per output. First tag is active on startup.
+	tags:    ["terminal", "browser"]
 	bar:     false
 	widgets: false
 }
