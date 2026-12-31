@@ -44,6 +44,9 @@ impl<'de> Deserialize<'de> for Action {
 
 const WEZTERM: &str = "/usr/bin/wezterm";
 const WEZTERM_APP_ID: &str = "org.wezfurlong.wezterm";
+const FUZZEL: &str = "/usr/bin/fuzzel";
+const TAG_TERMINAL: &str = "terminal";
+const TAG_BROWSER: &str = "browser";
 const PROFILE_ENV: &str = "PINNACLE_DESKTOP_PROFILE";
 const APP_STATE_ENV: &str = "PINNACLE_APP_STATE";
 const SOCKET_ENV: &str = "PINNACLE_GRPC_SOCKET";
@@ -874,6 +877,149 @@ struct Context {
     internal: String,
     external: String,
     pointer: Arc<PointerCarry>,
+    prev_tag: Mutex<HashMap<String, String>>,
+}
+
+fn default_tag_for_app(app_id: &str) -> Option<&'static str> {
+    if is_wezterm(app_id) {
+        return Some(TAG_TERMINAL);
+    }
+    let lower = app_id.to_ascii_lowercase();
+    if lower.contains("google-chrome") || lower.contains("chromium") || lower.contains("mullvad") {
+        return Some(TAG_BROWSER);
+    }
+    None
+}
+
+fn format_window_entry(id: u32, output: &str, tag: &str, app_id: &str, title: &str) -> String {
+    format!("{id}\t[{output} | {tag}] {app_id} — {title}")
+}
+
+fn parse_window_entry_id(line: &str) -> Option<u32> {
+    line.split('\t').next()?.trim().parse::<u32>().ok()
+}
+
+fn find_tag_on_output(out: &OutputHandle, name: &str) -> Option<tag::TagHandle> {
+    tag::get_all().find(|t| t.output() == *out && t.name() == name)
+}
+
+fn switch_tag_on_output(ctx: &Context, out: &OutputHandle, target_name: &str) {
+    let out_name = out.name();
+    let current = tag::get_all()
+        .find(|t| t.output() == *out && t.active())
+        .map(|t| t.name());
+    let Some(target) = find_tag_on_output(out, target_name) else {
+        return;
+    };
+    if let Some(cur) = current
+        && cur != target_name
+    {
+        ctx.prev_tag
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(out_name, cur);
+    }
+    target.switch_to();
+}
+
+fn switch_tag(ctx: &Context, target_name: &str) {
+    let Some(out) = output::get_focused() else {
+        return;
+    };
+    switch_tag_on_output(ctx, &out, target_name);
+}
+
+fn toggle_tag(target_name: &str) {
+    let Some(out) = output::get_focused() else {
+        return;
+    };
+    if let Some(target) = find_tag_on_output(&out, target_name) {
+        target.toggle_active();
+    }
+}
+
+fn move_focused_to_tag(target_name: &str) {
+    let Some(win) = window::get_focused() else {
+        return;
+    };
+    let Some(out) = visible_output(&win).or_else(output::get_focused) else {
+        return;
+    };
+    if let Some(target) = find_tag_on_output(&out, target_name) {
+        win.move_to_tag(&target);
+    }
+}
+
+fn switch_previous_tag(ctx: &Context) {
+    let Some(out) = output::get_focused() else {
+        return;
+    };
+    let prev = ctx
+        .prev_tag
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get(&out.name())
+        .cloned();
+    if let Some(prev_name) = prev {
+        switch_tag_on_output(ctx, &out, &prev_name);
+    }
+}
+
+async fn open_window_switcher(ctx: Arc<Context>) {
+    let entries: Vec<String> = window::get_all()
+        .map(|w| {
+            let out_name = w
+                .output()
+                .map(|o| o.name())
+                .unwrap_or_else(|| "?".to_owned());
+            let tag_name = w
+                .tags()
+                .next()
+                .map(|t| t.name())
+                .unwrap_or_else(|| "-".to_owned());
+            format_window_entry(w.id(), &out_name, &tag_name, &w.app_id(), &w.title())
+        })
+        .collect();
+    if entries.is_empty() {
+        return;
+    }
+    let input = entries.join("\n") + "\n";
+    let selection = tokio::task::spawn_blocking(move || {
+        let mut child = std::process::Command::new(FUZZEL)
+            .args(["--dmenu", "--prompt", "window> "])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .ok()?;
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(input.as_bytes());
+        }
+        let output = child.wait_with_output().ok()?;
+        if !output.status.success() {
+            return None;
+        }
+        let line = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+        parse_window_entry_id(&line)
+    })
+    .await
+    .ok()
+    .flatten();
+    let Some(win_id) = selection else {
+        return;
+    };
+    let Some(win) = window::get_all().find(|w| w.id() == win_id) else {
+        return;
+    };
+    let Some(out) = win.output() else {
+        return;
+    };
+    if let Some(target_tag) = win.tags().next()
+        && !target_tag.active()
+    {
+        switch_tag_on_output(&ctx, &out, &target_tag.name());
+    }
+    follow(&ctx, &win, &out);
 }
 
 fn launch(ctx: &Context, launch: &Launch) {
@@ -907,6 +1053,16 @@ fn dispatch(ctx: &Arc<Context>, action: Action) {
         Action::MoveExternal => {
             tokio::spawn(move_focused_to(ctx.clone(), ctx.external.clone()));
         }
+        Action::WindowSwitcher => {
+            tokio::spawn(open_window_switcher(ctx.clone()));
+        }
+        Action::TagTerminal => switch_tag(ctx, TAG_TERMINAL),
+        Action::TagBrowser => switch_tag(ctx, TAG_BROWSER),
+        Action::ToggleTagTerminal => toggle_tag(TAG_TERMINAL),
+        Action::ToggleTagBrowser => toggle_tag(TAG_BROWSER),
+        Action::MoveToTagTerminal => move_focused_to_tag(TAG_TERMINAL),
+        Action::MoveToTagBrowser => move_focused_to_tag(TAG_BROWSER),
+        Action::TagPrevious => switch_previous_tag(ctx),
         Action::MoveGrab
         | Action::ResizeGrab
         | Action::EnterLayer
@@ -940,6 +1096,16 @@ async fn main() -> Result<(), Box<dyn Error>> {
             tag.set_active(true);
         }
     });
+    window::add_window_rule(|win| {
+        let Some(tag_name) = default_tag_for_app(&win.app_id()) else {
+            return;
+        };
+        if let Some(out) = win.output().or_else(output::get_focused)
+            && let Some(tag) = find_tag_on_output(&out, tag_name)
+        {
+            win.set_tags([tag]);
+        }
+    });
     let _requester = layout::manage(|args| {
         if args.tags.first().is_none() {
             LayoutResponse {
@@ -960,6 +1126,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         internal: profile.windows.outputs.internal.clone(),
         external: profile.windows.outputs.external.clone(),
         pointer: Arc::new(PointerCarry::new()),
+        prev_tag: Mutex::new(HashMap::new()),
     });
     let _pointer_enter = if backend == Backend::Tty {
         let pointer = ctx.pointer.clone();
@@ -1070,6 +1237,22 @@ mod tests {
     }
 
     #[test]
+    fn default_tag_assigns_terminal_and_browser() {
+        assert_eq!(default_tag_for_app(WEZTERM_APP_ID), Some(TAG_TERMINAL));
+        assert_eq!(default_tag_for_app("Google-chrome"), Some(TAG_BROWSER));
+        assert_eq!(default_tag_for_app("google-chrome"), Some(TAG_BROWSER));
+        assert_eq!(default_tag_for_app("chromium"), Some(TAG_BROWSER));
+        assert_eq!(default_tag_for_app("other-app"), None);
+    }
+
+    #[test]
+    fn window_entry_round_trips_id() {
+        let line = format_window_entry(42, "eDP-1", "terminal", WEZTERM_APP_ID, "shell");
+        assert_eq!(parse_window_entry_id(&line), Some(42));
+        assert_eq!(parse_window_entry_id("no-id"), None);
+    }
+
+    #[test]
     fn marker_rejects_malformed_titles() {
         for title in [
             "",
@@ -1098,7 +1281,7 @@ mod tests {
     #[test]
     fn profile_reads_generated_projection() {
         let p = Profile::read(DESKTOP).unwrap();
-        assert_eq!(p.tags, ["main"]);
+        assert_eq!(p.tags, ["terminal", "browser"]);
         assert_eq!(p.windows.outputs.internal, "eDP-1");
         assert_eq!(p.binds.layers, ["default", "system"]);
         assert!(p.binds.keys.iter().any(|b| b.action == Action::WifiTui && b.mods == "shift"));
