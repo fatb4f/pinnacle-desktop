@@ -19,7 +19,7 @@ assert plan==json.loads(Path("generated/plan.json").read_text())
 for patch in [
     {"extra":{}},{"pinnacle":{"bar":True}},{"pinnacle":{"widgets":True}},
     {"pinnacle":{"tags":["term","chat","web","more"]}},{"systemd":{"scope":"system"}},
-    {"otel":{"host":"0.0.0.0"}},{"otel":{"protocol":"http"}},
+    {"otel":{"host":"0.0.0.0"}},{"otel":{"protocol":"http"}},{"otel":{"signals":["metrics"]}},
     {"privacy":{"retain_app_id":True}},{"notifications":{"persistence":True}},
     {"rust":{"workers":0}},{"python":{"runner":"pip"}}]:
     export({"desired":patch},fail=True)

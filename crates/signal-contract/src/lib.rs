@@ -9,6 +9,12 @@ fn names(){
  assert_eq!(Signal::WindowDestroyed.name(),"window.destroyed");
 }
 #[test]
+fn emit_span_noop(){
+ use opentelemetry::trace::TracerProvider;
+ let tracer = opentelemetry::trace::noop::NoopTracerProvider::new().tracer("desktop.pinnacle");
+ Event { kind: Signal::WindowFocused, window_id: 42 }.emit_span(&tracer);
+}
+#[test]
 fn parity(){
  let corpus: Vec<(serde_json::Value,bool)>=serde_json::from_str(include_str!("../../../generated/corpus.json")).unwrap();
  assert_eq!(corpus.len(),11);

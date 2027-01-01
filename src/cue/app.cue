@@ -60,7 +60,7 @@ desired: platform.#System & {
 			]
 		}
 	}
-	otel:          {host: "127.0.0.1", port: 4317, protocol: "grpc", signal: "logs"}
+	otel:          {host: "127.0.0.1", port: 4317, protocol: "grpc", signals: ["logs", "traces"]}
 	rust:          {runtime: "tokio", binding: "pyo3", workers: 1}
 	python:        {runner: "uv", bus: "dbus-fast", loop: "asyncio"}
 	notifications: {owner: "org.freedesktop.Notifications", visual: false, persistence: false}

@@ -4,7 +4,7 @@ import pc "example.org/desktop/src/cue/platform/pinnacle"
 
 #System: {
 	pinnacle:      pc.#Contract
-	otel:          {host: string, port: int & >=1024 & <=65535, protocol: "grpc", signal: "logs"}
+	otel:          {host: string, port: int & >=1024 & <=65535, protocol: "grpc", signals: ["logs", "traces"]}
 	rust:          {runtime: "tokio", binding: "pyo3", workers: int & >=1 & <=4}
 	python:        {runner: "uv", bus: "dbus-fast", loop: "asyncio"}
 	notifications: {owner: pinnacle.session.notifications.bus, visual: bool, persistence: bool}
