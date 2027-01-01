@@ -1031,7 +1031,10 @@
         "host": "127.0.0.1",
         "port": 4317,
         "protocol": "grpc",
-        "signal": "logs"
+        "signals": [
+            "logs",
+            "traces"
+        ]
     },
     "rust": {
         "runtime": "tokio",

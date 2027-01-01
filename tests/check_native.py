@@ -6,6 +6,7 @@ for call in [lambda:engine.record_signal(b'{"kind":"window.focused","window_id":
     try: call()
     except ValueError: pass
     else: raise AssertionError("invalid record accepted")
+engine.record_signal(b'{"kind":"window.focused","window_id":2}')
 engine.shutdown()
 engine.shutdown()
 try: engine.record_signal(b'{"kind":"window.focused","window_id":2}')

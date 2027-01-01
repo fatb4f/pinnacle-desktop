@@ -14,7 +14,11 @@ plan: create: {
 		contents: {
 			receivers: otlp: protocols: grpc: endpoint: delivery.endpoint.listen
 			exporters: debug: verbosity: "basic"
-			service: pipelines: logs:    {receivers: ["otlp"], exporters: ["debug"]}
+			service: pipelines: {
+				for sig in desired.otel.signals {
+					(sig): {receivers: ["otlp"], exporters: ["debug"]}
+				}
+			}
 		}
 	}
 	for name, unit in delivery.units {

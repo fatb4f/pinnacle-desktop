@@ -1043,7 +1043,10 @@
                     "host": "127.0.0.1",
                     "port": 4317,
                     "protocol": "grpc",
-                    "signal": "logs"
+                    "signals": [
+                        "logs",
+                        "traces"
+                    ]
                 },
                 "rust": {
                     "runtime": "tokio",
@@ -2114,7 +2117,7 @@
         },
         "generated/events.rs": {
             "encoding": "text",
-            "contents": "use opentelemetry::logs::{LogRecord, Logger};\n#[derive(serde::Deserialize)]\n#[serde(deny_unknown_fields)]\npub struct Event { pub kind: Signal, pub window_id: u32 }\nimpl Event {\n    pub fn emit(self, logger: &impl Logger) { self.kind.emit(logger,self.window_id); }\n}\n#[derive(Clone, Copy, serde::Deserialize)]\npub enum Signal { #[serde(rename = \"window.focused\")] WindowFocused, #[serde(rename = \"window.created\")] WindowCreated, #[serde(rename = \"window.destroyed\")] WindowDestroyed }\nimpl Signal {\n    pub fn name(self) -> &'static str {\n        match self {\n            Self::WindowFocused => \"window.focused\",\n            Self::WindowCreated => \"window.created\",\n            Self::WindowDestroyed => \"window.destroyed\",\n        }\n    }\n    pub fn emit(self, logger: &impl Logger, window_id: u32) {\n        let mut record = logger.create_log_record();\n        record.set_event_name(self.name());\n        record.add_attribute(\"window.id\", i64::from(window_id));\n        logger.emit(record);\n    }\n}\n"
+            "contents": "use opentelemetry::logs::{LogRecord, Logger};\nuse opentelemetry::trace::{Span, Tracer};\nuse opentelemetry::KeyValue;\n#[derive(Clone, Copy, serde::Deserialize)]\n#[serde(deny_unknown_fields)]\npub struct Event { pub kind: Signal, pub window_id: u32 }\nimpl Event {\n    pub fn emit(self, logger: &impl Logger) { self.kind.emit(logger,self.window_id); }\n    pub fn emit_span(self, tracer: &impl Tracer) { self.kind.emit_span(tracer,self.window_id); }\n}\n#[derive(Clone, Copy, serde::Deserialize)]\npub enum Signal { #[serde(rename = \"window.focused\")] WindowFocused, #[serde(rename = \"window.created\")] WindowCreated, #[serde(rename = \"window.destroyed\")] WindowDestroyed }\nimpl Signal {\n    pub fn name(self) -> &'static str {\n        match self {\n            Self::WindowFocused => \"window.focused\",\n            Self::WindowCreated => \"window.created\",\n            Self::WindowDestroyed => \"window.destroyed\",\n        }\n    }\n    pub fn emit(self, logger: &impl Logger, window_id: u32) {\n        let mut record = logger.create_log_record();\n        record.set_event_name(self.name());\n        record.add_attribute(\"window.id\", i64::from(window_id));\n        logger.emit(record);\n    }\n    pub fn emit_span(self, tracer: &impl Tracer, window_id: u32) {\n        let mut span = tracer.start(self.name());\n        span.set_attribute(KeyValue::new(\"window.id\", i64::from(window_id)));\n        span.end();\n    }\n}\n"
         },
         "generated/native.rs": {
             "encoding": "text",
@@ -2140,6 +2143,14 @@
                 "service": {
                     "pipelines": {
                         "logs": {
+                            "receivers": [
+                                "otlp"
+                            ],
+                            "exporters": [
+                                "debug"
+                            ]
+                        },
+                        "traces": {
                             "receivers": [
                                 "otlp"
                             ],
